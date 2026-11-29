@@ -822,6 +822,78 @@
       border: 1px solid var(--border-color)
     }
 
+    /* ═══ MESSAGING — chat panel, attachments, emoji, reactions, typing ═══ */
+    /* Right-side alignment for the sender's OWN messages is controlled by
+       .msg-row.own below (align-items: flex-end) together with the `own`
+       flag computed in renderMessages(). To flip sides, swap flex-end and
+       flex-start on .msg-row.own / .msg-row.other, or invert the `own` test. */
+    .chat-panel { display: flex; flex-direction: column; overflow: hidden; height: clamp(420px, calc(100vh - 200px), 78vh); }
+    .chat-header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: 1rem; border-bottom: 1px solid var(--border-color); }
+    .chat-messages { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1rem; scroll-behavior: smooth; }
+
+    .composer-wrap { position: relative; padding: .75rem; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: .5rem; }
+    .composer-bar { display: flex; align-items: flex-end; gap: .5rem; }
+
+    .msg-row { position: relative; display: flex; flex-direction: column; margin-bottom: .6rem; }
+    .msg-row.own { align-items: flex-end; }
+    .msg-row.other { align-items: flex-start; }
+    .msg-bubble { max-width: 85%; padding: .6rem .85rem; border-radius: 1rem; font-size: .875rem; line-height: 1.35; word-wrap: break-word; overflow-wrap: anywhere; }
+    .msg-row.own .msg-bubble { background: linear-gradient(135deg, rgba(250, 204, 21, .22), rgba(251, 146, 60, .16)); border: 1px solid rgba(250, 204, 21, .25); color: var(--text-main); border-bottom-right-radius: .35rem; }
+    .msg-row.other .msg-bubble { background: var(--bg-secondary); border: 1px solid var(--border-color); border-bottom-left-radius: .35rem; }
+    .msg-meta { font-size: .6rem; margin-top: .25rem; color: var(--text-muted); }
+    .msg-meta .read-check { color: var(--c-green); margin-left: .25rem; }
+
+    .reply-quote { font-size: .75rem; padding: .35rem .55rem; margin-bottom: .4rem; border-left: 2px solid var(--gold); background: rgba(250, 204, 21, .08); border-radius: .35rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    .msg-attachments { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+    .msg-attachment-img { display: block; }
+    .msg-attachment-img img { max-width: min(220px, 70vw); max-height: 220px; border-radius: .6rem; object-fit: cover; cursor: zoom-in; border: 1px solid var(--border-color); }
+    .msg-attachment-file { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .6rem; border-radius: .5rem; background: rgba(255, 255, 255, .05); border: 1px solid var(--border-color); font-size: .75rem; color: var(--text-main); text-decoration: none; }
+    .msg-attachment-file:hover { background: rgba(255, 255, 255, .1); }
+
+    .msg-reactions { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .35rem; }
+    .reaction-pill { font-size: .7rem; padding: .1rem .45rem; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid var(--border-color); color: var(--text-main); cursor: pointer; transition: .15s; }
+    .reaction-pill.mine { background: rgba(250, 204, 21, .18); border-color: rgba(250, 204, 21, .4); }
+    .reaction-pill:hover { background: rgba(255, 255, 255, .12); }
+
+    .msg-hover-reactions { position: absolute; top: -1.7rem; display: flex; align-items: center; gap: .15rem; padding: .2rem .35rem; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); opacity: 0; transform: translateY(4px); transition: .15s; pointer-events: none; z-index: 5; }
+    .msg-row.own .msg-hover-reactions { right: 0; }
+    .msg-row.other .msg-hover-reactions { left: 0; }
+    .msg-row:hover .msg-hover-reactions { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .msg-hover-reactions button { background: transparent; border: none; cursor: pointer; font-size: .9rem; padding: 0 .15rem; border-radius: .25rem; color: var(--text-main); display: inline-flex; align-items: center; }
+    .msg-hover-reactions button:hover { background: rgba(255, 255, 255, .12); }
+
+    .attach-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .55rem; border-radius: 999px; background: rgba(250, 204, 21, .1); border: 1px solid rgba(250, 204, 21, .3); font-size: .75rem; color: var(--text-main); }
+    .attach-chip.loading { background: rgba(96, 165, 250, .1); border-color: rgba(96, 165, 250, .3); }
+    .attach-chip.error { background: rgba(248, 113, 113, .12); border-color: rgba(248, 113, 113, .3); color: var(--c-red); }
+    .attach-chip button { background: transparent; border: none; cursor: pointer; color: var(--text-muted); padding: 0; display: inline-flex; }
+    .attach-chip button:hover { color: var(--c-red); }
+
+    .emoji-picker { position: absolute; bottom: 100%; left: 0; margin-bottom: .5rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: .75rem; padding: .5rem; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); z-index: 20; }
+    .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: .2rem; max-width: min(280px, 92vw); max-height: 200px; overflow-y: auto; }
+    .emoji-grid button { background: transparent; border: none; cursor: pointer; font-size: 1.1rem; padding: .25rem; border-radius: .35rem; }
+    .emoji-grid button:hover { background: rgba(255, 255, 255, .1); }
+
+    .typing-dots { display: inline-flex; align-items: center; gap: .15rem; margin-left: .25rem; }
+    .typing-dot { display: inline-block; width: .3rem; height: .3rem; border-radius: 50%; background: var(--c-green); animation: typingBlink 1.2s infinite; }
+    .typing-dot:nth-child(2) { animation-delay: .2s; }
+    .typing-dot:nth-child(3) { animation-delay: .4s; }
+    @keyframes typingBlink { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+
+    .spinner { display: inline-block; border: 2px solid rgba(255, 255, 255, .25); border-top-color: var(--gold); border-radius: 50%; width: 1rem; height: 1rem; animation: spin .8s linear infinite; }
+    .spinner.big { width: 2rem; height: 2rem; border-width: 3px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* responsive: tighten the chat panel on small screens */
+    @media (max-width: 480px) {
+      .chat-panel { height: clamp(360px, calc(100vh - 180px), 72vh); }
+      .chat-header { padding: .75rem; }
+      .chat-messages { padding: .75rem; }
+      .composer-wrap { padding: .6rem; }
+      .composer-bar { gap: .35rem; }
+      .msg-bubble { max-width: 92%; }
+      .emoji-grid { grid-template-columns: repeat(6, 1fr); }
+    }
+
     .prog-track {
       height: 6px;
       border-radius: 999px;
@@ -948,7 +1020,8 @@
       <a href="#" class="sidebar-link" data-section="bookings"><i data-lucide="calendar"
           class="w-5 h-5"></i><span>Bookings</span></a>
       <a href="#" class="sidebar-link" data-section="messages"><i data-lucide="message-square"
-          class="w-5 h-5"></i><span>Messages</span></a>
+          class="w-5 h-5"></i><span>Messages</span><span id="unreadBadge" class="ml-auto badge badge-red"
+          style="display:none">0</span></a>
       <a href="#" class="sidebar-link" data-section="achievements"><i data-lucide="award"
           class="w-5 h-5"></i><span>Achievements</span></a>
       <div class="border-t border-[var(--border-color)] my-4 mx-4"></div>
@@ -1154,16 +1227,86 @@
 
       <!-- ============ MESSAGES ============ -->
       <div id="messagesView" class="view-pane space-y-5">
-        <h1 class="font-display text-2xl font-semibold">Coach Messages</h1>
-        <div class="glass-card p-5">
-          <div class="h-80 overflow-y-auto border-b pb-3" id="chatMessagesContainer"></div>
-          <form class="flex gap-3 mt-4" onsubmit="event.preventDefault();sendClientMessage()">
-            <input type="text" id="messageInput" class="form-input flex-1" placeholder="Ask your coach..."
-              aria-label="Message">
-            <button type="submit" class="btn-gold px-4 py-2 rounded-xl flex items-center gap-2"
-              aria-label="Send message">
-              <i data-lucide="send" class="w-4 h-4"></i><span class="hidden sm:inline">Send</span>
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <h1 class="font-display text-2xl font-semibold">Coach Messages</h1>
+          <div class="flex flex-wrap gap-2 items-center">
+            <button id="notifBtn" class="btn-outline px-3 py-2 rounded-xl text-sm flex items-center gap-2"
+              onclick="requestNotifPermission()" title="Enable desktop notifications">
+              <i data-lucide="bell" class="w-4 h-4"></i><span class="hidden sm:inline">Notifs</span>
             </button>
+            <button id="soundToggleBtn" class="btn-outline px-3 py-2 rounded-xl text-sm flex items-center gap-2"
+              onclick="toggleSound()" title="Toggle sound notifications">
+              <i data-lucide="volume-2" class="w-4 h-4" id="soundIcon"></i><span id="soundLabel">Sound on</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-card p-0 chat-panel">
+          <!-- chat header -->
+          <div class="chat-header">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-full flex items-center justify-center text-gold font-bold shrink-0"
+                style="background:rgba(245,158,11,.2)" id="chatCoachAvatar">C</div>
+              <div class="min-w-0">
+                <h3 id="chatCoachName" class="font-semibold truncate">Your Coach</h3>
+                <p id="chatCoachRole" class="text-xs" style="color:var(--text-muted)">Fitness Coach</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span id="chatTypingIndicator" class="text-xs italic flex items-center"
+                style="color:var(--c-green);display:none">
+                Coach is typing<span class="typing-dots"><span class="typing-dot"></span><span
+                  class="typing-dot"></span><span class="typing-dot"></span></span>
+              </span>
+              <button class="icon-btn" onclick="clearConversation()" title="Clear conversation"
+                aria-label="Clear conversation">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- messages -->
+          <div id="chatMessagesContainer" class="chat-messages"></div>
+
+          <!-- reply preview -->
+          <div id="replyPreview"
+            class="px-4 py-2 border-t border-[var(--border-color)] flex justify-between items-center"
+            style="display:none;background:var(--bg-secondary)">
+            <div class="min-w-0">
+              <p class="text-xs" style="color:var(--gold)"><i data-lucide="corner-up-left"
+                  class="w-3 h-3 inline"></i> Replying to</p>
+              <p id="replyPreviewBody" class="text-sm truncate" style="color:var(--text-muted)"></p>
+            </div>
+            <button class="text-xs" style="color:var(--c-red)" onclick="cancelReply()">Cancel</button>
+          </div>
+
+          <!-- composer -->
+          <form class="composer-wrap" onsubmit="event.preventDefault();sendClientMessage()">
+            <div id="attachmentPreview" class="flex flex-wrap gap-2" style="display:none"></div>
+            <div id="emojiPicker" class="emoji-picker" style="display:none">
+              <div class="emoji-grid"></div>
+            </div>
+            <div class="composer-bar">
+              <button type="button" class="icon-btn edit" onclick="toggleEmojiPicker()" aria-label="Emoji"
+                title="Emoji picker">
+                <i data-lucide="smile" class="w-5 h-5"></i>
+              </button>
+              <button type="button" class="icon-btn edit" onclick="document.getElementById('fileInput').click()"
+                aria-label="Attach file" title="Attach file">
+                <i data-lucide="paperclip" class="w-5 h-5"></i>
+              </button>
+              <input type="file" id="fileInput" style="display:none"
+                accept="image/*,.pdf,.txt,.zip,.mp3,.mp4" onchange="handleFileSelected(event)">
+              <textarea id="messageInput" class="form-input flex-1" placeholder="Message your coach…" rows="1"
+                maxlength="4000"
+                style="resize:none;min-height:44px;max-height:120px"
+                oninput="onComposerInput()" onkeydown="onComposerKey(event)"
+                aria-label="Message"></textarea>
+              <button type="submit" class="btn-gold px-4 py-2 rounded-xl flex items-center gap-2" id="sendBtn"
+                aria-label="Send message">
+                <span id="sendBtnLabel">Send</span><i data-lucide="send" class="w-4 h-4"></i>
+              </button>
+            </div>
           </form>
         </div>
       </div>
@@ -1246,6 +1389,166 @@
         refreshTimer: null,
         booted: false
       };
+
+      /* ═══════════════════════════════════════════════════════
+         MESSAGING SUBSYSTEM  (parity with admin dashboard)
+         attachments · emoji · reactions · reply-to · typing · sound
+         · clear conversation · unread badge · desktop notifications
+         ═══════════════════════════════════════════════════════ */
+      const M = {
+        messages: [],
+        pendingAttachment: null,
+        replyTo: null,
+        soundEnabled: true,
+        typingEnabled: true,
+        reactionsEnabled: true,
+        attachmentsEnabled: true,
+        receiptsEnabled: true,
+        typingPollTimer: null,
+        audioCtx: null,
+        notifsEnabled: false,
+        lastCoachMessageId: null,
+        unreadCount: 0
+      };
+      window.ComboMessaging = M;
+
+      const EMOJI_LIST = ['👍','❤️','😂','🔥','💪','👏','🎉','😀','😍','😢','😮','🙏','💯','✅','⚡','🏋️','🥗','💧','⏰','👀','😎','🤝','🌟','🎯'];
+
+      function beep(kind) {
+        if (!M.soundEnabled) return;
+        try {
+          if (!M.audioCtx) M.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const ctx = M.audioCtx;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.type = 'sine';
+          const base = kind === 'send' ? 660 : 880;
+          osc.frequency.setValueAtTime(base, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(base * 0.7, ctx.currentTime + 0.12);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+          osc.start(); osc.stop(ctx.currentTime + 0.2);
+        } catch (_) {}
+      }
+
+      /* ---------- notifications + unread badge ---------- */
+      const ORIGINAL_TITLE = document.title;
+      let titleFlashTimer = null;
+      let markReadInFlight = false;
+
+      function updateUnreadBadge(count) {
+        const badge = $('unreadBadge');
+        if (!badge) return;
+        M.unreadCount = count;
+        badge.textContent = String(count);
+        badge.style.display = count > 0 ? 'inline-flex' : 'none';
+      }
+
+      function notifyNewMessage(m) {
+        if (!M.notifsEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
+        try {
+          const n = new Notification('New message from your coach', {
+            body: m.body || ((m.attachments && m.attachments.length) ? 'Sent an attachment' : 'You have a new message'),
+            tag: 'coach-msg-' + m.id
+          });
+          n.onclick = () => { window.focus(); switchSection('messages'); try { n.close(); } catch (_) {} };
+          setTimeout(() => { try { n.close(); } catch (_) {} }, 8000);
+        } catch (_) {}
+      }
+
+      function flashTitle() {
+        stopTitleFlash();
+        let toggle = false;
+        titleFlashTimer = setInterval(() => {
+          document.title = toggle ? ('\u{1F4AC} New message \u2014 ' + ORIGINAL_TITLE) : ORIGINAL_TITLE;
+          toggle = !toggle;
+        }, 800);
+      }
+      function stopTitleFlash() {
+        if (titleFlashTimer) { clearInterval(titleFlashTimer); titleFlashTimer = null; }
+        document.title = ORIGINAL_TITLE;
+      }
+      window.addEventListener('focus', stopTitleFlash);
+
+      function updateNotifButton() {
+        const btn = $('notifBtn');
+        if (!btn) return;
+        const supported = ('Notification' in window);
+        const granted = supported && Notification.permission === 'granted';
+        M.notifsEnabled = granted;
+        const iconName = !supported ? 'bell-off' : granted ? 'bell-ring' : 'bell';
+        const label = granted ? 'Notifs on' : 'Notifs';
+        btn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i><span class="hidden sm:inline">${label}</span>`;
+        btn.title = !supported ? 'Notifications not supported by this browser'
+          : granted ? 'Desktop notifications enabled'
+          : 'Enable desktop notifications';
+        if (window.lucide) lucide.createIcons();
+      }
+
+      window.requestNotifPermission = async function () {
+        if (!('Notification' in window)) { toast('Notifications not supported by this browser', 'warning'); return; }
+        if (Notification.permission === 'granted') {
+          M.notifsEnabled = true;
+          updateNotifButton();
+          toast('Notifications already enabled', 'success');
+          notifyNewMessage({ id: 'preview', body: 'Desktop notifications are on.' });
+          return;
+        }
+        if (Notification.permission === 'denied') {
+          toast('Notifications are blocked in your browser settings', 'warning');
+          return;
+        }
+        try {
+          const perm = await Notification.requestPermission();
+          M.notifsEnabled = perm === 'granted';
+          updateNotifButton();
+          toast(M.notifsEnabled ? 'Notifications enabled' : 'Notifications blocked', M.notifsEnabled ? 'success' : 'warning');
+          if (M.notifsEnabled) notifyNewMessage({ id: 'preview', body: 'Desktop notifications are on.' });
+        } catch (err) {
+          toast('Could not request notification permission', 'error');
+        }
+      };
+
+      function markMessagesRead() {
+        if (markReadInFlight) return;
+        // optimistic local mark so the unread badge drops immediately
+        const now = new Date().toISOString();
+        M.messages.forEach(m => { if (!m.read_at) m.read_at = now; });
+        updateUnreadBadge(0);
+        markReadInFlight = true;
+        apiCall('/client/messages/read', { method: 'POST', body: {} })
+          .catch(() => {})
+          .finally(() => { markReadInFlight = false; });
+      }
+
+      function checkNewMessages() {
+        const meId = state.user?.id ?? state.user?.user_id ?? state.profile?.id ?? state.profile?.user_id ?? null;
+        const msgs = M.messages || [];
+        const coachMsgs = msgs.filter(m => meId == null || Number(m.sender_id) !== Number(meId));
+        const lastCoach = coachMsgs.length ? coachMsgs[coachMsgs.length - 1] : null;
+        const lastCoachId = lastCoach ? (Number(lastCoach.id) || 0) : 0;
+
+        const unread = coachMsgs.filter(m => !m.read_at).length;
+        updateUnreadBadge(unread);
+
+        const messagesActive = !!$('messagesView')?.classList.contains('active-view');
+        const isFirstCheck = M.lastCoachMessageId === null;
+        if (!isFirstCheck && lastCoachId > M.lastCoachMessageId) {
+          // a new coach message arrived since the last refresh
+          if (!messagesActive || document.hidden) {
+            beep('receive');
+            notifyNewMessage(lastCoach);
+            flashTitle();
+          }
+        }
+        M.lastCoachMessageId = lastCoachId;
+
+        if (messagesActive) {
+          stopTitleFlash();
+          if (unread > 0) markMessagesRead();
+        }
+      }
 
       /* ---------- tiny helpers ---------- */
       function $(id) { return document.getElementById(id); }
@@ -1441,7 +1744,8 @@
             Loader.skeletonChart('weightProgressChart', false);
           });
         }
-        if (section === 'messages') renderMessages();
+        if (section === 'messages') { renderMessages(); startTypingPoll(); }
+        else stopTypingPoll();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
@@ -1545,6 +1849,7 @@
         state.workouts = data.workouts || [];
         state.progress = data.progress || [];
         state.messages = data.messages || [];
+        M.messages = state.messages.slice();
         state.bookings = data.bookings || [];
         state.achievements = (data.achievements && data.achievements.items) || [];
 
@@ -2024,39 +2329,294 @@ function updateProfileHeader() {
       function renderMessages() {
         const host = $('chatMessagesContainer');
         if (!host) return;
-        const meId = state.user?.id ?? state.profile?.id ?? null;
-        host.innerHTML = state.messages.length
-          ? [...state.messages].map(m => {
-            const own = meId != null && Number(m.sender_id) === Number(meId);
-            return `<div class="mb-3 ${own ? 'text-right' : 'text-left'}">
-              <div class="inline-block p-2.5 rounded-2xl text-sm max-w-[85%] ${own ? 'bubble-own' : 'bubble-other'}">
-                ${esc(m.body)}
+        // meId decides which side a message renders on:
+        //   own   -> .msg-row.own   -> RIGHT side (align-items:flex-end in CSS)
+        //   other -> .msg-row.other -> LEFT side
+        // To flip sides, swap flex-end/flex-start in the .msg-row.own /
+        // .msg-row.other CSS rules, or invert the `own` test below.
+        const meId = state.user?.id ?? state.user?.user_id ?? state.profile?.id ?? state.profile?.user_id ?? null;
+
+        // keep M.messages in sync with the latest server snapshot
+        M.messages = (state.messages && state.messages.length) ? state.messages.slice() : M.messages;
+
+        // unread badge + desktop notifications for new coach messages
+        checkNewMessages();
+
+        // coach header (falls back gracefully if the API omits coach info)
+        const coachName = state.profile?.coach_name || state.user?.coach_name || state.profile?.coachName || 'Your Coach';
+        const cn = $('chatCoachName'); if (cn) cn.textContent = coachName;
+        const av = $('chatCoachAvatar'); if (av) av.textContent = (coachName || 'C')[0].toUpperCase();
+
+        const msgs = M.messages;
+        if (!msgs.length) {
+          host.innerHTML = emptyState('message-square', 'No messages yet — say hi to your coach!');
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+
+        host.innerHTML = msgs.map(m => {
+          const own = meId != null && Number(m.sender_id) === Number(meId);
+          const replies = m.reply_to
+            ? `<div class="reply-quote">↩ ${esc(((msgs.find(x => Number(x.id) === Number(m.reply_to))?.body) || '[attachment]').slice(0, 80))}</div>`
+            : '';
+          const attachmentsHtml = (m.attachments || []).map(a => {
+            if ((a.mime_type || '').startsWith('image/')) {
+              return `<a href="${esc(a.url)}" target="_blank" class="msg-attachment-img"><img src="${esc(a.url)}" alt="${esc(a.original_name)}" loading="lazy"></a>`;
+            }
+            return `<a href="${esc(a.url)}" target="_blank" class="msg-attachment-file"><i data-lucide="paperclip" class="w-4 h-4"></i><span>${esc(a.original_name)}</span><span class="text-xs opacity-60">${Math.round((a.size_bytes || 0) / 1024)} KB</span></a>`;
+          }).join('');
+          const reactionMap = {};
+          (m.reactions || []).forEach(r => { (reactionMap[r.emoji] ||= []).push(r); });
+          const reactionsHtml = Object.entries(reactionMap).map(([emoji, list]) => {
+            const mine = list.some(r => meId != null && Number(r.user_id) === Number(meId));
+            return `<button class="reaction-pill ${mine ? 'mine' : ''}" onclick="toggleReaction(${m.id}, '${emoji}')">${emoji} ${list.length}</button>`;
+          }).join('');
+          const canInteract = !String(m.id).startsWith('temp-');
+          const hoverReactions = (M.reactionsEnabled && canInteract) ? `
+            <div class="msg-hover-reactions">
+              ${['👍','❤️','😂'].map(e => `<button onclick="toggleReaction(${m.id}, '${e}')">${e}</button>`).join('')}
+              <button onclick="startReply(${m.id})" title="Reply"><i data-lucide="corner-up-left" class="w-3.5 h-3.5"></i></button>
+            </div>` : '';
+          const readCheck = (own && M.receiptsEnabled && m.read_at)
+            ? `<span class="read-check" title="Read ${fmtTime(m.read_at)}"><i data-lucide="check-check" class="w-3 h-3 inline"></i></span>`
+            : '';
+          return `
+            <div class="msg-row ${own ? 'own' : 'other'}" data-msg-id="${m.id}">
+              <div class="msg-bubble">
+                ${replies}
+                ${m.body ? `<div class="msg-body">${esc(m.body)}</div>` : ''}
+                ${attachmentsHtml ? `<div class="msg-attachments">${attachmentsHtml}</div>` : ''}
+                ${reactionsHtml ? `<div class="msg-reactions">${reactionsHtml}</div>` : ''}
               </div>
-              <div class="text-[0.6rem] mt-1" style="color:var(--text-muted)">
-                ${own ? 'You' : 'Coach'} · ${fmtDate(m.created_at)} ${fmtTime(m.created_at)}
-              </div>
+              ${hoverReactions}
+              <div class="msg-meta">${own ? 'You' : 'Coach'} · ${fmtDate(m.created_at)} ${fmtTime(m.created_at)}${readCheck}</div>
             </div>`;
-          }).join('')
-          : emptyState('message-square', 'No messages yet — say hi to your coach!');
+        }).join('');
         host.scrollTop = host.scrollHeight;
         if (window.lucide) lucide.createIcons();
       }
+      window.renderMessages = renderMessages;
 
       window.sendClientMessage = async function () {
         const input = $('messageInput');
-        const body = input?.value.trim();
-        if (!body) { toast('Message cannot be empty', 'warning'); return; }
+        const body = input?.value.trim() || '';
+        if (!body && !M.pendingAttachment) { toast('Message cannot be empty', 'warning'); return; }
+
+        const sendBtn = $('sendBtn');
+        const sendLabel = $('sendBtnLabel');
+        if (sendBtn) sendBtn.disabled = true;
+        if (sendLabel) sendLabel.textContent = 'Sending…';
+
+        const meId = state.user?.id ?? state.user?.user_id ?? state.profile?.id ?? state.profile?.user_id ?? 0;
+        const optimistic = {
+          id: 'temp-' + Date.now(),
+          sender_id: meId,
+          body,
+          reply_to: M.replyTo ? M.replyTo.id : null,
+          attachments: M.pendingAttachment ? [M.pendingAttachment] : [],
+          reactions: [],
+          created_at: new Date().toISOString()
+        };
+        M.messages.push(optimistic);
+        renderMessages();
+        beep('send');
         input.value = '';
-        Loader.showTop();
+        input.style.height = 'auto';
+
         try {
-          await apiCall('/client/messages', { method: 'POST', body: { body } });
+          const payload = { body };
+          if (M.replyTo) payload.reply_to = M.replyTo.id;
+          if (M.pendingAttachment) payload.attachment_id = M.pendingAttachment.id;
+          await apiCall('/client/messages', { method: 'POST', body: payload });
+          M.replyTo = null;
+          M.pendingAttachment = null;
+          cancelReply();
+          updateAttachmentPreview();
           await loadDashboard({ silent: true });
         } catch (err) {
+          M.messages = M.messages.filter(x => x.id !== optimistic.id);
+          renderMessages();
           toast(err.message || 'Could not send message', 'error');
           input.value = body;
+          onComposerInput();
         } finally {
-          Loader.hideTop();
+          if (sendBtn) sendBtn.disabled = false;
+          if (sendLabel) sendLabel.textContent = 'Send';
         }
+      };
+
+      /* ---------- clear conversation ---------- */
+      window.clearConversation = async function () {
+        const ok = await showConfirm({
+          title: 'Clear conversation?',
+          message: 'This removes every message in this chat on your end. Your coach keeps their copy.',
+          confirmText: 'Clear',
+          cancelText: 'Cancel',
+          variant: 'danger',
+          icon: 'trash-2'
+        });
+        if (!ok) return;
+        try {
+          await apiCall('/client/messages', { method: 'DELETE' });
+          M.messages = [];
+          state.messages = [];
+          M.lastCoachMessageId = null;
+          cancelReply();
+          cancelAttachment();
+          renderMessages();
+          toast('Conversation cleared', 'success');
+        } catch (err) {
+          toast(err.message || 'Could not clear conversation', 'error');
+        }
+      };
+
+      /* ---------- messaging helpers ---------- */
+      window.handleFileSelected = async function (event) {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        if (!M.attachmentsEnabled) { toast('Attachments disabled', 'warning'); return; }
+        if (file.size > 10 * 1024 * 1024) { toast('File too large (max 10 MB)', 'error'); return; }
+
+        const preview = $('attachmentPreview');
+        if (!preview) return;
+        preview.style.display = 'flex';
+        preview.innerHTML = `<div class="attach-chip loading"><span class="spinner" style="width:12px;height:12px"></span> Uploading ${esc(file.name)}…</div>`;
+
+        try {
+          const fd = new FormData();
+          fd.append('file', file);
+          const res = await fetch('/api/client/messages/attachments', { method: 'POST', credentials: 'same-origin', body: fd });
+          if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Upload failed (${res.status})`);
+          const data = await res.json();
+          M.pendingAttachment = data.attachment;
+          updateAttachmentPreview();
+          toast('File ready to send', 'success');
+        } catch (err) {
+          preview.innerHTML = `<div class="attach-chip error">Upload failed</div>`;
+          toast(err.message || 'Upload failed', 'error');
+          setTimeout(() => { preview.style.display = 'none'; }, 2000);
+        }
+      };
+
+      function updateAttachmentPreview() {
+        const preview = $('attachmentPreview');
+        if (!preview) return;
+        if (!M.pendingAttachment) { preview.style.display = 'none'; preview.innerHTML = ''; return; }
+        const a = M.pendingAttachment;
+        preview.style.display = 'flex';
+        preview.innerHTML = `
+          <div class="attach-chip">
+            <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
+            <span>${esc(a.original_name)}</span>
+            <button onclick="cancelAttachment()" aria-label="Remove"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          </div>`;
+        if (window.lucide) lucide.createIcons();
+      }
+      window.updateAttachmentPreview = updateAttachmentPreview;
+
+      window.cancelAttachment = function () { M.pendingAttachment = null; updateAttachmentPreview(); };
+
+      window.toggleEmojiPicker = function () {
+        const picker = $('emojiPicker');
+        if (!picker) return;
+        const open = picker.style.display !== 'none';
+        if (open) { picker.style.display = 'none'; return; }
+        const grid = picker.querySelector('.emoji-grid');
+        if (grid && !grid.dataset.built) {
+          grid.innerHTML = EMOJI_LIST.map(e => `<button type="button" onclick="insertEmoji('${e}')">${e}</button>`).join('');
+          grid.dataset.built = '1';
+        }
+        picker.style.display = 'block';
+      };
+
+      window.insertEmoji = function (emoji) {
+        const input = $('messageInput');
+        if (!input) return;
+        input.value += emoji;
+        $('emojiPicker').style.display = 'none';
+        input.focus();
+        onComposerInput();
+      };
+
+      window.startReply = function (messageId) {
+        const m = M.messages.find(x => Number(x.id) === Number(messageId));
+        if (!m) return;
+        M.replyTo = { id: m.id, body: m.body || '[attachment]' };
+        const preview = $('replyPreview');
+        const bodyEl = $('replyPreviewBody');
+        if (preview && bodyEl) {
+          bodyEl.textContent = M.replyTo.body.slice(0, 100);
+          preview.style.display = 'flex';
+        }
+        $('messageInput')?.focus();
+      };
+
+      window.cancelReply = function () {
+        M.replyTo = null;
+        const preview = $('replyPreview');
+        if (preview) preview.style.display = 'none';
+      };
+
+      window.toggleReaction = async function (messageId, emoji) {
+        if (!M.reactionsEnabled) { toast('Reactions disabled', 'warning'); return; }
+        const m = M.messages.find(x => Number(x.id) === Number(messageId));
+        if (!m) return;
+        const meId = state.user?.id ?? state.user?.user_id ?? state.profile?.id ?? state.profile?.user_id ?? 0;
+        m.reactions = m.reactions || [];
+        const idx = m.reactions.findIndex(r => Number(r.user_id) === Number(meId) && r.emoji === emoji);
+        if (idx >= 0) m.reactions.splice(idx, 1);
+        else m.reactions.push({ user_id: meId, emoji });
+        renderMessages();
+        try {
+          await apiCall(`/client/messages/${encodeURIComponent(messageId)}/reactions`, { method: 'POST', body: { emoji } });
+        } catch (err) {
+          toast(err.message || 'Could not react', 'error');
+          await loadDashboard({ silent: true });
+        }
+      };
+
+      let typingSignalTimer = null;
+      window.onComposerInput = function () {
+        if (M.typingEnabled) {
+          clearTimeout(typingSignalTimer);
+          apiCall('/client/messages/typing', { method: 'POST', body: {} }).catch(() => {});
+          typingSignalTimer = setTimeout(() => { typingSignalTimer = null; }, 2000);
+        }
+        const ta = $('messageInput');
+        if (ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; }
+      };
+
+      window.onComposerKey = function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendClientMessage(); }
+      };
+
+      function startTypingPoll() {
+        stopTypingPoll();
+        if (!M.typingEnabled) return;
+        M.typingPollTimer = setInterval(async () => {
+          if (!$('messagesView')?.classList.contains('active-view')) return;
+          try {
+            const { typing } = await apiCall('/client/messages/typing');
+            const el = $('chatTypingIndicator');
+            if (el) el.style.display = typing ? 'inline-flex' : 'none';
+          } catch (_) {}
+        }, 3000);
+      }
+      function stopTypingPoll() {
+        if (M.typingPollTimer) { clearInterval(M.typingPollTimer); M.typingPollTimer = null; }
+        const el = $('chatTypingIndicator');
+        if (el) el.style.display = 'none';
+      }
+
+      window.toggleSound = function () {
+        M.soundEnabled = !M.soundEnabled;
+        const icon = $('soundIcon');
+        const label = $('soundLabel');
+        if (icon) icon.setAttribute('data-lucide', M.soundEnabled ? 'volume-2' : 'volume-x');
+        if (label) label.textContent = M.soundEnabled ? 'Sound on' : 'Sound off';
+        if (window.lucide) lucide.createIcons();
+        toast(M.soundEnabled ? 'Sound enabled' : 'Sound muted', 'info');
       };
 
       /* ---------- BOOKINGS ---------- */
@@ -2493,13 +3053,7 @@ function updateProfileHeader() {
             if (modal.classList.contains('active') && !modal.querySelector('.confirm-ico-wrap')) closeModal();
           }
         });
-        const input = $('messageInput');
-        input?.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            sendClientMessage();
-          }
-        });
+        // message composer keyboard handling lives on the textarea (onComposerKey)
       }
 
       /* ---------- PAYMENTS ---------- */
@@ -2558,6 +3112,7 @@ function updateProfileHeader() {
       function boot() {
         loadTheme();
         initClientNav();
+        updateNotifButton();
         initLogout();
         initKeyboard();
         initPayments();

@@ -31,12 +31,12 @@ const products = [
 }));
 
 const mealPlans = [
-  ['Weight Loss Meal Plan', 'Calorie-controlled meals with balanced macros for sustainable fat loss.', '$29', 'https://images.herzindagi.info/image/2024/Jan/Paleo-Diet-for-weight-loss.jpg'],
-  ['Muscle Gain Meal Plan', 'High-protein surplus meals to fuel muscle growth and recovery.', '$35', 'https://fitnessvolt.com/wp-content/uploads/2017/03/perfect-meals.jpg'],
-  ['Competition Diet', 'Peak week protocols, carb loading, and stage-ready nutrition.', '$79', 'https://i.pinimg.com/originals/cb/ab/c7/cbabc743201057af1ab8b86ba57889bc.jpg'],
-  ['Healthy Lifestyle Plan', 'Balanced nutrition for everyday wellness and weight maintenance.', '$25', 'https://static.vecteezy.com/system/resources/previews/038/810/976/non_2x/ai-generated-a-well-portioned-plate-featuring-grilled-chicken-quinoa-and-steamed-vegetables-free-photo.jpeg'],
+  ['Weight Loss Meal Plan', 'Calorie-controlled meals with balanced macros for sustainable fat loss.', 'K300', 'https://images.herzindagi.info/image/2024/Jan/Paleo-Diet-for-weight-loss.jpg'],
+  ['Muscle Gain Meal Plan', 'High-protein surplus meals to fuel muscle growth and recovery.', 'K380', 'https://fitnessvolt.com/wp-content/uploads/2017/03/perfect-meals.jpg'],
+  ['Competition Diet', 'Peak week protocols, carb loading, and stage-ready nutrition.', 'K700', 'https://i.pinimg.com/originals/cb/ab/c7/cbabc743201057af1ab8b86ba57889bc.jpg'],
+  ['Healthy Lifestyle Plan', 'Balanced nutrition for everyday wellness and weight maintenance.', 'K250', 'https://static.vecteezy.com/system/resources/previews/038/810/976/non_2x/ai-generated-a-well-portioned-plate-featuring-grilled-chicken-quinoa-and-steamed-vegetables-free-photo.jpeg'],
   ['Free Nutrition E-Book', 'Download our free “10 Rules of Effective Fat Loss” guide. Start making smarter food choices today.', null, null],
-  ['Customized Meal Plan', 'Fully personalized around your dietary preferences, allergies, schedule, and specific fitness goals. Includes weekly adjustments.', '$59/mo', 'https://tse1.mm.bing.net/th/id/OIP.gMIrXxZflDTSCeYIAkwpzQHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3']
+  ['Custom Meal Plan', 'Fully personalized around your dietary preferences, allergies, schedule, and specific fitness goals. Includes weekly adjustments.', 'K480', 'https://tse1.mm.bing.net/th/id/OIP.gMIrXxZflDTSCeYIAkwpzQHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3']
 ].map(([title, description, price, imageUrl]) => ({
   page: 'mealplans',
   kind: 'meal_plan',

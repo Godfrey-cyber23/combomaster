@@ -1,0 +1,124 @@
+/* ═══ admin-comms.css — styles for the communications extension
+   Uses the dashboard's existing CSS variables (--gold, --bg-card,
+   --bg-secondary, --text-main, --text-muted, --border-color,
+   --c-green, --c-red) so the new UI matches the existing theme.
+   Light-theme overrides inherit from body.light-theme automatically
+   because every color is a var().
+   ═══════════════════════════════════════════════════════ */
+
+/* Bulk-action bar (sticky above the clients table) */
+.comms-bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .75rem 1rem;
+  margin-bottom: .75rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: .75rem;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+}
+.comms-bulk-bar.hidden { display: none; }
+.comms-bulk-count {
+  font-weight: 600;
+  color: var(--gold);
+  font-family: 'Oswald', sans-serif;
+  font-size: .95rem;
+  letter-spacing: .02em;
+}
+.comms-bulk-count span { font-size: 1.15rem; margin-right: .25rem; }
+.comms-bulk-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+
+/* Row checkboxes inherit the dash-table cell padding */
+.comms-row-check { width: 1.05rem; height: 1.05rem; accent-color: var(--gold); cursor: pointer; }
+#commsSelectAll { width: 1.05rem; height: 1.05rem; accent-color: var(--gold); cursor: pointer; }
+
+/* Composer modal */
+.comms-composer { display: flex; flex-direction: column; gap: 1rem; }
+.comms-tabs { display: flex; gap: .25rem; border-bottom: 1px solid var(--border-color); margin-bottom: .25rem; }
+.comms-tab {
+  padding: .55rem 1.1rem;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-weight: 600;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  font-size: .9rem;
+  font-family: 'Oswald', sans-serif;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.comms-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+.comms-recipients {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .5rem; padding: .6rem .85rem;
+  background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: .5rem;
+}
+.comms-recipients-count { display: flex; align-items: center; gap: .4rem; font-weight: 600; color: var(--text-main); }
+.comms-recipients-toggle { font-size: .75rem; padding: .3rem .65rem; }
+
+.comms-recipient-preview {
+  max-height: 220px; overflow-y: auto;
+  background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: .5rem;
+  padding: .5rem .75rem;
+}
+.comms-recipient-preview.hidden { display: none; }
+.comms-recipient-preview table { font-size: .8rem; }
+.comms-recipient-preview th { text-align: left; padding: .25rem; color: var(--text-muted); font-weight: 500; }
+.comms-recipient-preview td { padding: .25rem; border-top: 1px solid var(--border-color); }
+.comms-consent { font-weight: 600; }
+.comms-consent.ok { color: var(--c-green); }
+.comms-consent.bad { color: var(--c-red); }
+.comms-consent.warn { color: #f59e0b; }
+
+.comms-field { display: flex; flex-direction: column; gap: .35rem; }
+.comms-field > span { font-size: .8rem; color: var(--text-muted); font-weight: 500; }
+.comms-body { resize: vertical; font-family: inherit; min-height: 9rem; }
+.comms-charcount { font-size: .72rem; color: var(--text-muted); }
+
+.comms-schedule-wrap { display: flex; align-items: center; gap: .65rem; }
+.comms-schedule-wrap span { display: flex; align-items: center; gap: .4rem; }
+.comms-schedule-wrap input[type=datetime-local].hidden { display: none; }
+
+.comms-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; margin-top: .5rem; }
+.comms-actions .btn-gold { display: inline-flex; align-items: center; gap: .4rem; }
+.comms-actions .btn-danger { display: inline-flex; align-items: center; gap: .4rem; }
+
+/* Campaign list */
+.comms-campaign-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .75rem; padding: .85rem 1rem;
+  background: var(--bg-card); border: 1px solid var(--border-color);
+  border-radius: .65rem; cursor: pointer; transition: .15s;
+  margin-bottom: .5rem;
+}
+.comms-campaign-row:hover { background: var(--bg-secondary); border-color: var(--gold); }
+.cc-title { font-weight: 600; color: var(--text-main); margin-bottom: .35rem; }
+.cc-meta { display: flex; align-items: center; gap: .4rem; font-size: .75rem; flex-wrap: wrap; }
+.cc-right { display: flex; gap: .85rem; font-size: .78rem; font-weight: 500; }
+
+/* Campaign detail */
+.comms-campaign-detail { display: flex; flex-direction: column; gap: .85rem; }
+.ccd-head h3 { font-size: 1.1rem; margin: .35rem 0 .15rem; }
+.ccd-body { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: .5rem; padding: .65rem; }
+.comms-pre { white-space: pre-wrap; font-family: inherit; font-size: .85rem; margin: 0; color: var(--text-main); }
+
+/* Templates manager */
+.comms-templates { display: flex; flex-direction: column; gap: .85rem; }
+.comms-tpl-form { display: flex; flex-direction: column; gap: .85rem; }
+
+/* Responsive: stack the bulk bar on phones */
+@media (max-width: 640px) {
+  .comms-bulk-bar { position: static; }
+  .comms-bulk-actions { width: 100%; justify-content: stretch; }
+  .comms-bulk-actions button { flex: 1 1 auto; justify-content: center; }
+  .comms-campaign-row { flex-direction: column; align-items: flex-start; }
+  .cc-right { gap: .5rem; }
+}

@@ -5,6 +5,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MyCompass · Client Dashboard</title>
+  <meta name="description" content="MyCompass client dashboard — your personalised meal plans, workouts, progress tracking, billing, bookings and coach messages.">
+  <meta name="theme-color" content="#070910">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" href="/assets/images/gym_logo.jpg">
+  <link rel="apple-touch-icon" href="/assets/images/gym_logo.jpg">
+  <meta property="og:title" content="MyCompass · Client Dashboard">
+  <meta property="og:description" content="Personalised meal plans, workouts, progress tracking, billing and coach messages.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="MyCompass · Client Dashboard">
+  <meta name="twitter:description" content="Personalised meal plans, workouts, progress tracking, billing and coach messages.">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link
@@ -748,6 +759,170 @@
       background: rgba(255, 255, 255, .82)
     }
 
+    /* ═══ NOTIFICATION BELL + DROPDOWN ═══ */
+    .notif-bell {
+      position: relative;
+      padding: .5rem;
+      border-radius: .6rem;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: .15s;
+      line-height: 0;
+    }
+
+    .notif-bell:hover {
+      color: var(--gold);
+      background: rgba(250, 204, 21, .08)
+    }
+
+    .notif-bell[aria-expanded="true"] {
+      color: var(--gold);
+      background: rgba(250, 204, 21, .12)
+    }
+
+    .notif-dot {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--c-red);
+      color: #fff;
+      font-size: .6rem;
+      font-weight: 700;
+      line-height: 17px;
+      text-align: center;
+      border: 2px solid var(--bg-base);
+      pointer-events: none;
+    }
+
+    body.light-theme .notif-dot {
+      border-color: var(--bg-base);
+    }
+
+    .notif-dot.hidden {
+      display: none
+    }
+
+    .notif-panel {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: min(360px, 92vw);
+      max-height: min(70vh, 520px);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 1rem;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .5);
+      z-index: 50;
+      opacity: 0;
+      transform: translateY(-6px) scale(.98);
+      transform-origin: top right;
+      pointer-events: none;
+      transition: opacity .18s, transform .18s;
+    }
+
+    .notif-panel.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto
+    }
+
+    .notif-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: .85rem 1rem;
+      border-bottom: 1px solid var(--border-color)
+    }
+
+    .notif-panel-body {
+      overflow-y: auto;
+      padding: .4rem
+    }
+
+    .notif-item {
+      display: flex;
+      gap: .7rem;
+      padding: .7rem .8rem;
+      border-radius: .7rem;
+      cursor: pointer;
+      transition: .15s;
+      align-items: flex-start
+    }
+
+    .notif-item:hover {
+      background: rgba(250, 204, 21, .07)
+    }
+
+    .notif-item-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: .6rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: rgba(250, 204, 21, .14);
+      color: var(--gold)
+    }
+
+    .notif-item-ico.booking {
+      background: rgba(96, 165, 250, .14);
+      color: var(--c-blue)
+    }
+
+    .notif-item-meta {
+      font-size: .72rem;
+      color: var(--text-muted);
+      margin-top: .15rem
+    }
+
+    .notif-panel-foot {
+      padding: .55rem .9rem;
+      border-top: 1px solid var(--border-color);
+      font-size: .72rem;
+      color: var(--text-muted);
+      text-align: center
+    }
+
+    /* ═══ INVOICE ROW ═══ */
+    .invoice-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      padding: .8rem .95rem;
+      border-radius: .8rem;
+      background: var(--bg-secondary);
+      border: 1px solid transparent;
+      transition: .15s
+    }
+
+    .invoice-row + .invoice-row {
+      margin-top: .5rem
+    }
+
+    .invoice-row:hover {
+      border-color: rgba(var(--gold-rgb), .22)
+    }
+
+    .invoice-row .inv-meta {
+      font-size: .72rem;
+      color: var(--text-muted)
+    }
+
+    .invoice-row .inv-amount {
+      font-weight: 700;
+      font-family: 'Oswald', sans-serif
+    }
+
     .feed-row {
       display: flex;
       align-items: center;
@@ -827,71 +1002,500 @@
        .msg-row.own below (align-items: flex-end) together with the `own`
        flag computed in renderMessages(). To flip sides, swap flex-end and
        flex-start on .msg-row.own / .msg-row.other, or invert the `own` test. */
-    .chat-panel { display: flex; flex-direction: column; overflow: hidden; height: clamp(420px, calc(100vh - 200px), 78vh); }
-    .chat-header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: 1rem; border-bottom: 1px solid var(--border-color); }
-    .chat-messages { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1rem; scroll-behavior: smooth; }
+    .chat-panel {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      height: clamp(420px, calc(100vh - 200px), 78vh);
+    }
 
-    .composer-wrap { position: relative; padding: .75rem; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: .5rem; }
-    .composer-bar { display: flex; align-items: flex-end; gap: .5rem; }
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: .75rem;
+      padding: 1rem;
+      border-bottom: 1px solid var(--border-color);
+    }
 
-    .msg-row { position: relative; display: flex; flex-direction: column; margin-bottom: .6rem; }
-    .msg-row.own { align-items: flex-end; }
-    .msg-row.other { align-items: flex-start; }
-    .msg-bubble { max-width: 85%; padding: .6rem .85rem; border-radius: 1rem; font-size: .875rem; line-height: 1.35; word-wrap: break-word; overflow-wrap: anywhere; }
-    .msg-row.own .msg-bubble { background: linear-gradient(135deg, rgba(250, 204, 21, .22), rgba(251, 146, 60, .16)); border: 1px solid rgba(250, 204, 21, .25); color: var(--text-main); border-bottom-right-radius: .35rem; }
-    .msg-row.other .msg-bubble { background: var(--bg-secondary); border: 1px solid var(--border-color); border-bottom-left-radius: .35rem; }
-    .msg-meta { font-size: .6rem; margin-top: .25rem; color: var(--text-muted); }
-    .msg-meta .read-check { color: var(--c-green); margin-left: .25rem; }
+    .chat-messages {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 1rem;
+      scroll-behavior: smooth;
+    }
 
-    .reply-quote { font-size: .75rem; padding: .35rem .55rem; margin-bottom: .4rem; border-left: 2px solid var(--gold); background: rgba(250, 204, 21, .08); border-radius: .35rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-    .msg-attachments { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
-    .msg-attachment-img { display: block; }
-    .msg-attachment-img img { max-width: min(220px, 70vw); max-height: 220px; border-radius: .6rem; object-fit: cover; cursor: zoom-in; border: 1px solid var(--border-color); }
-    .msg-attachment-file { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .6rem; border-radius: .5rem; background: rgba(255, 255, 255, .05); border: 1px solid var(--border-color); font-size: .75rem; color: var(--text-main); text-decoration: none; }
-    .msg-attachment-file:hover { background: rgba(255, 255, 255, .1); }
+    .composer-wrap {
+      position: relative;
+      padding: .75rem;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: .5rem;
+    }
 
-    .msg-reactions { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .35rem; }
-    .reaction-pill { font-size: .7rem; padding: .1rem .45rem; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid var(--border-color); color: var(--text-main); cursor: pointer; transition: .15s; }
-    .reaction-pill.mine { background: rgba(250, 204, 21, .18); border-color: rgba(250, 204, 21, .4); }
-    .reaction-pill:hover { background: rgba(255, 255, 255, .12); }
+    .composer-bar {
+      display: flex;
+      align-items: flex-end;
+      gap: .5rem;
+    }
 
-    .msg-hover-reactions { position: absolute; top: -1.7rem; display: flex; align-items: center; gap: .15rem; padding: .2rem .35rem; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); opacity: 0; transform: translateY(4px); transition: .15s; pointer-events: none; z-index: 5; }
-    .msg-row.own .msg-hover-reactions { right: 0; }
-    .msg-row.other .msg-hover-reactions { left: 0; }
-    .msg-row:hover .msg-hover-reactions { opacity: 1; transform: translateY(0); pointer-events: auto; }
-    .msg-hover-reactions button { background: transparent; border: none; cursor: pointer; font-size: .9rem; padding: 0 .15rem; border-radius: .25rem; color: var(--text-main); display: inline-flex; align-items: center; }
-    .msg-hover-reactions button:hover { background: rgba(255, 255, 255, .12); }
+    .msg-row {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      margin-bottom: .6rem;
+    }
 
-    .attach-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .55rem; border-radius: 999px; background: rgba(250, 204, 21, .1); border: 1px solid rgba(250, 204, 21, .3); font-size: .75rem; color: var(--text-main); }
-    .attach-chip.loading { background: rgba(96, 165, 250, .1); border-color: rgba(96, 165, 250, .3); }
-    .attach-chip.error { background: rgba(248, 113, 113, .12); border-color: rgba(248, 113, 113, .3); color: var(--c-red); }
-    .attach-chip button { background: transparent; border: none; cursor: pointer; color: var(--text-muted); padding: 0; display: inline-flex; }
-    .attach-chip button:hover { color: var(--c-red); }
+    .msg-row.own {
+      align-items: flex-end;
+    }
 
-    .emoji-picker { position: absolute; bottom: 100%; left: 0; margin-bottom: .5rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: .75rem; padding: .5rem; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); z-index: 20; }
-    .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: .2rem; max-width: min(280px, 92vw); max-height: 200px; overflow-y: auto; }
-    .emoji-grid button { background: transparent; border: none; cursor: pointer; font-size: 1.1rem; padding: .25rem; border-radius: .35rem; }
-    .emoji-grid button:hover { background: rgba(255, 255, 255, .1); }
+    .msg-row.other {
+      align-items: flex-start;
+    }
 
-    .typing-dots { display: inline-flex; align-items: center; gap: .15rem; margin-left: .25rem; }
-    .typing-dot { display: inline-block; width: .3rem; height: .3rem; border-radius: 50%; background: var(--c-green); animation: typingBlink 1.2s infinite; }
-    .typing-dot:nth-child(2) { animation-delay: .2s; }
-    .typing-dot:nth-child(3) { animation-delay: .4s; }
-    @keyframes typingBlink { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+    .msg-bubble {
+      max-width: 85%;
+      padding: .6rem .85rem;
+      border-radius: 1rem;
+      font-size: .875rem;
+      line-height: 1.35;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
 
-    .spinner { display: inline-block; border: 2px solid rgba(255, 255, 255, .25); border-top-color: var(--gold); border-radius: 50%; width: 1rem; height: 1rem; animation: spin .8s linear infinite; }
-    .spinner.big { width: 2rem; height: 2rem; border-width: 3px; }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    .msg-row.own .msg-bubble {
+      background: linear-gradient(135deg, rgba(250, 204, 21, .22), rgba(251, 146, 60, .16));
+      border: 1px solid rgba(250, 204, 21, .25);
+      color: var(--text-main);
+      border-bottom-right-radius: .35rem;
+    }
+
+    .msg-row.other .msg-bubble {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-bottom-left-radius: .35rem;
+    }
+
+    .msg-meta {
+      font-size: .6rem;
+      margin-top: .25rem;
+      color: var(--text-muted);
+    }
+
+    .msg-meta .read-check {
+      color: var(--c-green);
+      margin-left: .25rem;
+    }
+
+    .reply-quote {
+      font-size: .75rem;
+      padding: .35rem .55rem;
+      margin-bottom: .4rem;
+      border-left: 2px solid var(--gold);
+      background: rgba(250, 204, 21, .08);
+      border-radius: .35rem;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .msg-attachments {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem;
+      margin-top: .4rem;
+    }
+
+    .msg-attachment-img {
+      display: block;
+    }
+
+    .msg-attachment-img img {
+      max-width: min(220px, 70vw);
+      max-height: 220px;
+      border-radius: .6rem;
+      object-fit: cover;
+      cursor: zoom-in;
+      border: 1px solid var(--border-color);
+    }
+
+    .msg-attachment-file {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .4rem .6rem;
+      border-radius: .5rem;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid var(--border-color);
+      font-size: .75rem;
+      color: var(--text-main);
+      text-decoration: none;
+    }
+
+    .msg-attachment-file:hover {
+      background: rgba(255, 255, 255, .1);
+    }
+
+    .msg-reactions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .25rem;
+      margin-top: .35rem;
+    }
+
+    .reaction-pill {
+      font-size: .7rem;
+      padding: .1rem .45rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: .15s;
+    }
+
+    .reaction-pill.mine {
+      background: rgba(250, 204, 21, .18);
+      border-color: rgba(250, 204, 21, .4);
+    }
+
+    .reaction-pill:hover {
+      background: rgba(255, 255, 255, .12);
+    }
+
+    .msg-hover-reactions {
+      position: absolute;
+      top: -1.7rem;
+      display: flex;
+      align-items: center;
+      gap: .15rem;
+      padding: .2rem .35rem;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: .15s;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .msg-row.own .msg-hover-reactions {
+      right: 0;
+    }
+
+    .msg-row.other .msg-hover-reactions {
+      left: 0;
+    }
+
+    .msg-row:hover .msg-hover-reactions {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .msg-hover-reactions button {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: .9rem;
+      padding: 0 .15rem;
+      border-radius: .25rem;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .msg-hover-reactions button:hover {
+      background: rgba(255, 255, 255, .12);
+    }
+
+    .attach-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      padding: .3rem .55rem;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, .1);
+      border: 1px solid rgba(250, 204, 21, .3);
+      font-size: .75rem;
+      color: var(--text-main);
+    }
+
+    .attach-chip.loading {
+      background: rgba(96, 165, 250, .1);
+      border-color: rgba(96, 165, 250, .3);
+    }
+
+    .attach-chip.error {
+      background: rgba(248, 113, 113, .12);
+      border-color: rgba(248, 113, 113, .3);
+      color: var(--c-red);
+    }
+
+    .attach-chip button {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      padding: 0;
+      display: inline-flex;
+    }
+
+    .attach-chip button:hover {
+      color: var(--c-red);
+    }
+
+    .emoji-picker {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      margin-bottom: .5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: .75rem;
+      padding: .5rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+      z-index: 20;
+    }
+
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: .2rem;
+      max-width: min(280px, 92vw);
+    }
+
+    .emoji-grid button {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: .25rem;
+      border-radius: .35rem;
+    }
+
+    .emoji-grid button:hover {
+      background: rgba(255, 255, 255, .1);
+    }
+
+    .emoji-picker {
+      width: min(340px, 94vw);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .emoji-picker-head {
+      padding: .45rem .5rem .35rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .emoji-picker-head .form-input {
+      padding: .4rem .6rem;
+      font-size: .8rem;
+      border-radius: .5rem;
+    }
+
+    .emoji-picker-tabs {
+      display: flex;
+      gap: .15rem;
+      padding: .35rem .4rem;
+      border-bottom: 1px solid var(--border-color);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .emoji-picker-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .emoji-tab {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: .5rem;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: .15s;
+    }
+
+    .emoji-tab:hover {
+      background: rgba(255, 255, 255, .08);
+      color: var(--text-main);
+    }
+
+    .emoji-tab.active {
+      background: rgba(250, 204, 21, .18);
+      color: var(--gold);
+    }
+
+    .emoji-tab svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .emoji-picker-scroll {
+      max-height: 240px;
+      overflow-y: auto;
+      padding: .4rem .5rem .6rem;
+    }
+
+    .emoji-category-host .emoji-cat-group {
+      margin-bottom: .5rem;
+    }
+
+    .emoji-cat-title {
+      font-size: .6rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--text-muted);
+      font-weight: 700;
+      padding: .25rem .15rem .3rem;
+    }
+
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: .15rem;
+      max-width: 100%;
+    }
+
+    .emoji-grid button {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 1.15rem;
+      line-height: 1;
+      padding: .3rem 0;
+      border-radius: .35rem;
+      transition: .12s;
+    }
+
+    .emoji-grid button:hover {
+      background: rgba(255, 255, 255, .1);
+      transform: scale(1.15);
+    }
+
+    .emoji-empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .4rem;
+      padding: 1.25rem .5rem;
+      font-size: .78rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 480px) {
+      .emoji-grid {
+        grid-template-columns: repeat(6, 1fr);
+      }
+
+      .emoji-picker-scroll {
+        max-height: 200px;
+      }
+    }
+
+    .typing-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: .15rem;
+      margin-left: .25rem;
+    }
+
+    .typing-dot {
+      display: inline-block;
+      width: .3rem;
+      height: .3rem;
+      border-radius: 50%;
+      background: var(--c-green);
+      animation: typingBlink 1.2s infinite;
+    }
+
+    .typing-dot:nth-child(2) {
+      animation-delay: .2s;
+    }
+
+    .typing-dot:nth-child(3) {
+      animation-delay: .4s;
+    }
+
+    @keyframes typingBlink {
+
+      0%,
+      60%,
+      100% {
+        opacity: .25;
+      }
+
+      30% {
+        opacity: 1;
+      }
+    }
+
+    .spinner {
+      display: inline-block;
+      border: 2px solid rgba(255, 255, 255, .25);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      width: 1rem;
+      height: 1rem;
+      animation: spin .8s linear infinite;
+    }
+
+    .spinner.big {
+      width: 2rem;
+      height: 2rem;
+      border-width: 3px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
 
     /* responsive: tighten the chat panel on small screens */
     @media (max-width: 480px) {
-      .chat-panel { height: clamp(360px, calc(100vh - 180px), 72vh); }
-      .chat-header { padding: .75rem; }
-      .chat-messages { padding: .75rem; }
-      .composer-wrap { padding: .6rem; }
-      .composer-bar { gap: .35rem; }
-      .msg-bubble { max-width: 92%; }
-      .emoji-grid { grid-template-columns: repeat(6, 1fr); }
+      .chat-panel {
+        height: clamp(360px, calc(100vh - 180px), 72vh);
+      }
+
+      .chat-header {
+        padding: .75rem;
+      }
+
+      .chat-messages {
+        padding: .75rem;
+      }
+
+      .composer-wrap {
+        padding: .6rem;
+      }
+
+      .composer-bar {
+        gap: .35rem;
+      }
+
+      .msg-bubble {
+        max-width: 92%;
+      }
+
+      .emoji-grid {
+        grid-template-columns: repeat(6, 1fr);
+      }
     }
 
     .prog-track {
@@ -1045,6 +1649,21 @@
       <div class="flex gap-3 items-center">
         <button onclick="toggleClientTheme()" class="p-2 hover:text-gold rounded-lg" style="color:var(--text-muted)"
           aria-label="Toggle theme"><i data-lucide="moon" id="themeIcon" class="w-5 h-5"></i></button>
+        <div class="relative" id="notifBellWrap">
+          <button id="notifBell" class="notif-bell" aria-label="Notifications" aria-expanded="false"
+            aria-haspopup="true" aria-controls="notifPanel" title="Notifications">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span id="notifDot" class="notif-dot hidden" aria-label="unread notifications">0</span>
+          </button>
+          <div id="notifPanel" class="notif-panel" role="menu" aria-label="Notifications">
+            <div class="notif-panel-head">
+              <h3 class="font-display text-base font-semibold">Notifications</h3>
+              <span id="notifPanelCount" class="badge badge-gray"></span>
+            </div>
+            <div id="notifPanelBody" class="notif-panel-body"></div>
+            <div class="notif-panel-foot">Polling every 30s · {unreadMessages, bookings}</div>
+          </div>
+        </div>
         <div class="w-9 h-9 rounded-full flex items-center justify-center text-black font-bold"
           style="background:linear-gradient(135deg,var(--c-amber),var(--c-orange));box-shadow:0 3px 10px rgba(250,204,21,.35)"
           id="avatarInitial">?</div>
@@ -1175,10 +1794,8 @@
               <i data-lucide="info" class="w-5 h-5"></i>
             </div>
             <div>
-              <p class="font-semibold mb-1">No active subscription</p>
-              <p class="text-sm" style="color:var(--text-muted)">Choose a plan below to get started. Billing is
-                not yet connected to a payment provider — selecting a plan will save your interest and your coach
-                will contact you.</p>
+              <p class="font-semibold mb-1">Membership access</p>
+              <p class="text-sm" style="color:var(--text-muted)">Start your one-time 7-day free trial or choose a paid plan. After the trial, make a payment to keep access to member features.</p>
             </div>
           </div>
         </div>
@@ -1186,12 +1803,12 @@
         <div class="glass-card p-6">
           <div class="flex justify-between items-center mb-4">
             <h3 class="font-semibold">Subscription</h3>
-            <span class="badge badge-gray">Not configured</span>
+            <span class="badge badge-gray">Membership</span>
           </div>
           <div id="subscriptionInfo" class="text-sm" style="color:var(--text-muted)">
             <div class="empty-state">
               <i data-lucide="credit-card"></i>
-              <span>Pick a plan to view your subscription details.</span>
+              <span>Choose a plan or start your 7-day trial to view your membership details.</span>
             </div>
           </div>
           <div class="flex flex-wrap gap-3 mt-4">
@@ -1256,7 +1873,7 @@
               <span id="chatTypingIndicator" class="text-xs italic flex items-center"
                 style="color:var(--c-green);display:none">
                 Coach is typing<span class="typing-dots"><span class="typing-dot"></span><span
-                  class="typing-dot"></span><span class="typing-dot"></span></span>
+                    class="typing-dot"></span><span class="typing-dot"></span></span>
               </span>
               <button class="icon-btn" onclick="clearConversation()" title="Clear conversation"
                 aria-label="Clear conversation">
@@ -1273,8 +1890,8 @@
             class="px-4 py-2 border-t border-[var(--border-color)] flex justify-between items-center"
             style="display:none;background:var(--bg-secondary)">
             <div class="min-w-0">
-              <p class="text-xs" style="color:var(--gold)"><i data-lucide="corner-up-left"
-                  class="w-3 h-3 inline"></i> Replying to</p>
+              <p class="text-xs" style="color:var(--gold)"><i data-lucide="corner-up-left" class="w-3 h-3 inline"></i>
+                Replying to</p>
               <p id="replyPreviewBody" class="text-sm truncate" style="color:var(--text-muted)"></p>
             </div>
             <button class="text-xs" style="color:var(--c-red)" onclick="cancelReply()">Cancel</button>
@@ -1283,8 +1900,19 @@
           <!-- composer -->
           <form class="composer-wrap" onsubmit="event.preventDefault();sendClientMessage()">
             <div id="attachmentPreview" class="flex flex-wrap gap-2" style="display:none"></div>
-            <div id="emojiPicker" class="emoji-picker" style="display:none">
-              <div class="emoji-grid"></div>
+            <div id="emojiPicker" class="emoji-picker" style="display:none" role="dialog" aria-label="Emoji picker">
+              <div class="emoji-picker-head">
+                <input id="emojiSearch" type="text" class="form-input" placeholder="Search emoji…" autocomplete="off"
+                  aria-label="Search emoji">
+              </div>
+              <div class="emoji-picker-tabs" id="emojiTabs" role="tablist"></div>
+              <div class="emoji-picker-scroll">
+                <div id="emojiGridHost" class="emoji-category-host"></div>
+                <div id="emojiEmptyState" class="emoji-empty" style="display:none">
+                  <i data-lucide="search-x" class="w-5 h-5"></i>
+                  <span>No emoji match your search.</span>
+                </div>
+              </div>
             </div>
             <div class="composer-bar">
               <button type="button" class="icon-btn edit" onclick="toggleEmojiPicker()" aria-label="Emoji"
@@ -1295,13 +1923,11 @@
                 aria-label="Attach file" title="Attach file">
                 <i data-lucide="paperclip" class="w-5 h-5"></i>
               </button>
-              <input type="file" id="fileInput" style="display:none"
-                accept="image/*,.pdf,.txt,.zip,.mp3,.mp4" onchange="handleFileSelected(event)">
+              <input type="file" id="fileInput" style="display:none" accept="image/*,.pdf,.txt,.zip,.mp3,.mp4"
+                onchange="handleFileSelected(event)">
               <textarea id="messageInput" class="form-input flex-1" placeholder="Message your coach…" rows="1"
-                maxlength="4000"
-                style="resize:none;min-height:44px;max-height:120px"
-                oninput="onComposerInput()" onkeydown="onComposerKey(event)"
-                aria-label="Message"></textarea>
+                maxlength="4000" style="resize:none;min-height:44px;max-height:120px" oninput="onComposerInput()"
+                onkeydown="onComposerKey(event)" aria-label="Message"></textarea>
               <button type="submit" class="btn-gold px-4 py-2 rounded-xl flex items-center gap-2" id="sendBtn"
                 aria-label="Send message">
                 <span id="sendBtnLabel">Send</span><i data-lucide="send" class="w-4 h-4"></i>
@@ -1381,6 +2007,7 @@
 
       const state = {
         user: null,
+        subscription: null,
         profile: { name: '', email: '', height_cm: null },
         stats: { latestWeightKg: null, latestBodyFatPercent: null, streak: 0, badges: 0 },
         meals: [], workouts: [], progress: [], messages: [], bookings: [], achievements: [],
@@ -1412,8 +2039,66 @@
       };
       window.ComboMessaging = M;
 
-      const EMOJI_LIST = ['👍','❤️','😂','🔥','💪','👏','🎉','😀','😍','😢','😮','🙏','💯','✅','⚡','🏋️','🥗','💧','⏰','👀','😎','🤝','🌟','🎯'];
+      const EMOJI_LIST = [
+        // Reactions & Likes
+        '👍', '👎', '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤',
+        '🤍', '🤎', '💖', '💕', '💗', '💓', '💞', '💘', '💝',
+        '💯', '🔥', '👏', '🙌', '🤝', '🤟', '👌', '✌️', '🤞',
+        '💪', '🫶', '👐', '🤲',
 
+        // Emotions & Faces
+        '😀', '😃', '😄', '😁', '😆', '😂', '🤣', '😊', '😍',
+        '🥰', '😘', '😗', '😎', '🤩', '🥳', '😏', '🤔', '🤨',
+        '😐', '😑', '🙄', '😬', '🤭', '🫢', '🤫', '😴', '🥱',
+        '😢', '😭', '😤', '😡', '🤬', '😱', '😮', '😲', '🥺',
+        '😇', '🤗', '🫡', '🤯', '🤪', '😜', '😋', '🤤',
+
+        // Fitness & Health
+        '🏋️', '🏋️‍♂️', '🏋️‍♀️', '💪', '🦾', '🏃', '🏃‍♂️', '🏃‍♀️',
+        '🚴', '🧘', '🧘‍♀️', '🧘‍♂️', '🏆', '🥇', '🥈', '🥉',
+        '⚽', '🏀', '🏈', '⚾', '🎾', '🏐', '🥊', '🥋',
+        '🩺', '❤️‍🩹', '🫀', '🧠', '🦷',
+
+        // Food & Nutrition
+        '🍎', '🍏', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓',
+        '🫐', '🍒', '🍍', '🥭', '🥑', '🥦', '🥬', '🥒',
+        '🥕', '🌽', '🥗', '🥙', '🍳', '🥚', '🥩', '🍗',
+        '🍖', '🐟', '🍣', '🍕', '🍔', '🍟', '🥪', '🍞',
+        '🥐', '🧀', '🥜', '🍯', '🥛', '☕', '🧃', '💧',
+
+        // Celebration & Fun
+        '🎉', '🎊', '🎈', '🎁', '🎂', '🍾', '🥂', '🎆',
+        '🎇', '✨', '🌟', '⭐', '💫', '🎵', '🎶', '🎤',
+        '🎧', '🎮', '🎯', '🎲', '🎨', '🏅', '🎖️',
+
+        // Nature & Weather
+        '🌈', '☀️', '🌤️', '⛅', '🌧️', '⛈️', '❄️', '🌊',
+        '🌸', '🌺', '🌻', '🌹', '🌷', '🌴', '🌳', '🍀',
+        '🌿', '🍁', '🌍', '🌙', '☁️',
+
+        // Everyday & Objects
+        '⏰', '⌚', '📅', '📆', '📌', '📍', '💡', '🔔',
+        '📢', '📣', '📱', '💻', '📷', '🔒', '🔑', '💰',
+        '💵', '💎', '🛒', '🎒', '👀', '👋', '🙏', '💐',
+
+        // Symbols & Motivation
+        '✅', '❌', '⚡', '💥', '🚀', '🎯', '🔝', '🔜',
+        '♻️', '❤️‍🔥', '➕', '➖', '❗', '❓', '💤', '☑️',
+        '🆒', '🆗', '🆕', '🆙', '🏁', '🌟', '💪'
+      ];
+      // Category view over the flat EMOJI_LIST. The picker references this;
+      // defining it keeps boot() from throwing (see renderEmojiTabs/Grid).
+      const EMOJI_CATEGORIES = [
+        { id: 'recent', name: 'Recent', emojis: [] },
+        { id: 'smileys', name: 'Smileys & Faces', emojis: EMOJI_LIST.slice(33, 71) },
+        { id: 'reactions', name: 'Reactions & Likes', emojis: EMOJI_LIST.slice(0, 32) },
+        { id: 'fitness', name: 'Fitness & Health', emojis: EMOJI_LIST.slice(72, 100) },
+        { id: 'food', name: 'Food & Nutrition', emojis: EMOJI_LIST.slice(100, 144) },
+        { id: 'celebration', name: 'Celebration & Fun', emojis: EMOJI_LIST.slice(144, 167) },
+        { id: 'nature', name: 'Nature & Weather', emojis: EMOJI_LIST.slice(167, 188) },
+        { id: 'objects', name: 'Everyday & Objects', emojis: EMOJI_LIST.slice(188, 212) },
+        { id: 'symbols', name: 'Symbols & Motivation', emojis: EMOJI_LIST.slice(212) }
+      ];
       function beep(kind) {
         if (!M.soundEnabled) return;
         try {
@@ -1429,7 +2114,124 @@
           gain.gain.setValueAtTime(0.08, ctx.currentTime);
           gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
           osc.start(); osc.stop(ctx.currentTime + 0.2);
-        } catch (_) {}
+        } catch (_) { }
+      }
+
+      let emojiActiveCategory = 'recent';
+
+      function getEmojiSearchTerm() {
+        return ($('emojiSearch')?.value || '').trim().toLowerCase();
+      }
+
+      function renderEmojiTabs() {
+        const host = $('emojiTabs');
+        if (!host) return;
+        host.innerHTML = EMOJI_CATEGORIES.map(cat => `
+    <button type="button" class="emoji-tab ${cat.id === emojiActiveCategory ? 'active' : ''}"
+            data-cat="${cat.id}" title="${esc(cat.label)}" role="tab"
+            aria-selected="${cat.id === emojiActiveCategory}">
+      <i data-lucide="${cat.icon}"></i>
+    </button>
+  `).join('');
+        host.querySelectorAll('.emoji-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            emojiActiveCategory = btn.dataset.cat;
+            renderEmojiTabs();
+            renderEmojiGrid();
+          });
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderEmojiGrid() {
+        const host = $('emojiGridHost');
+        const empty = $('emojiEmptyState');
+        if (!host) return;
+
+        const term = getEmojiSearchTerm();
+
+        if (term) {
+          // Search across every category, dedupe
+          const seen = new Set();
+          const matches = [];
+          for (const cat of EMOJI_CATEGORIES) {
+            if (cat.id === 'recent') continue;
+            for (const emoji of cat.emojis) {
+              if (!seen.has(emoji) && emojiMatches(emoji, cat.label, term)) {
+                seen.add(emoji);
+                matches.push(emoji);
+              }
+            }
+          }
+          host.innerHTML = matches.length
+            ? `<div class="emoji-cat-group">
+           <div class="emoji-cat-title">Search results</div>
+           <div class="emoji-grid">${matches.map(e => emojiBtn(e)).join('')}</div>
+         </div>`
+            : '';
+          if (empty) empty.style.display = matches.length ? 'none' : 'flex';
+        } else {
+          if (empty) empty.style.display = 'none';
+          const cat = EMOJI_CATEGORIES.find(c => c.id === emojiActiveCategory) || EMOJI_CATEGORIES[0];
+          if (cat.id === 'recent') cat.emojis = loadRecentEmojis();
+
+          if (!cat.emojis.length) {
+            host.innerHTML = `<div class="emoji-empty" style="display:flex">
+        <i data-lucide="clock"></i><span>No recently used emoji yet.</span></div>`;
+          } else {
+            host.innerHTML = `<div class="emoji-cat-group">
+        <div class="emoji-cat-title">${esc(cat.label)}</div>
+        <div class="emoji-grid">${cat.emojis.map(e => emojiBtn(e)).join('')}</div>
+      </div>`;
+          }
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function emojiBtn(emoji) {
+        // data attribute avoids quoting issues with emoji in inline handlers
+        return `<button type="button" data-emoji="${esc(emoji)}" aria-label="${esc(emoji)}">${emoji}</button>`;
+      }
+
+      // Search heuristic: match by category label words or by the emoji's
+      // unicode name (via a small lookup — see note below). Falls back to
+      // matching if the raw term appears in the category label.
+      function emojiMatches(emoji, categoryLabel, term) {
+        const label = categoryLabel.toLowerCase();
+        if (label.includes(term)) return true;
+        const name = (EMOJI_NAMES[emoji] || '').toLowerCase();
+        return name.includes(term);
+      }
+
+      // Delegated click handler — works for tabs, search results, and grids
+      let emojiEventsBound = false;
+
+      function initEmojiPickerEvents() {
+        if (emojiEventsBound) return;
+        emojiEventsBound = true;
+
+        const picker = $('emojiPicker');
+        if (!picker) return;
+
+        picker.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-emoji]');
+          if (!btn) return;
+          const emoji = btn.dataset.emoji;
+          insertEmojiIntoComposer(emoji);
+          saveRecentEmoji(emoji);
+          if (emojiActiveCategory === 'recent') renderEmojiGrid();
+        });
+
+        const search = $('emojiSearch');
+        if (search) {
+          search.addEventListener('input', () => {
+            // typing a search term implicitly switches out of category mode
+            renderEmojiGrid();
+          });
+          search.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { e.stopPropagation(); closeEmojiPicker(); }
+          });
+        }
       }
 
       /* ---------- notifications + unread badge ---------- */
@@ -1452,9 +2254,9 @@
             body: m.body || ((m.attachments && m.attachments.length) ? 'Sent an attachment' : 'You have a new message'),
             tag: 'coach-msg-' + m.id
           });
-          n.onclick = () => { window.focus(); switchSection('messages'); try { n.close(); } catch (_) {} };
-          setTimeout(() => { try { n.close(); } catch (_) {} }, 8000);
-        } catch (_) {}
+          n.onclick = () => { window.focus(); switchSection('messages'); try { n.close(); } catch (_) { } };
+          setTimeout(() => { try { n.close(); } catch (_) { } }, 8000);
+        } catch (_) { }
       }
 
       function flashTitle() {
@@ -1482,8 +2284,64 @@
         btn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i><span class="hidden sm:inline">${label}</span>`;
         btn.title = !supported ? 'Notifications not supported by this browser'
           : granted ? 'Desktop notifications enabled'
-          : 'Enable desktop notifications';
+            : 'Enable desktop notifications';
         if (window.lucide) lucide.createIcons();
+      }
+
+      const RECENT_KEY = 'combo_recent_emojis';
+      const RECENT_MAX = 24;
+
+      function loadRecentEmojis() {
+        try {
+          const raw = localStorage.getItem(RECENT_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr.filter(e => typeof e === 'string') : [];
+        } catch (_) { return []; }
+      }
+
+      function toggleEmojiPicker() {
+        const picker = $('emojiPicker');
+        if (!picker) return;
+        const isHidden = picker.style.display === 'none' || !picker.style.display;
+        if (isHidden) {
+          emojiActiveCategory = 'recent';
+          const search = $('emojiSearch');
+          if (search) search.value = '';
+          renderEmojiTabs();
+          renderEmojiGrid();
+          picker.style.display = 'block';
+          initEmojiPickerEvents();
+        } else {
+          closeEmojiPicker();
+        }
+      }
+
+      function closeEmojiPicker() {
+        const picker = $('emojiPicker');
+        if (picker) picker.style.display = 'none';
+      }
+
+      function insertEmojiIntoComposer(emoji) {
+        const input = $('messageInput');
+        if (!input) return;
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? input.value.length;
+        input.value = input.value.slice(0, start) + emoji + input.value.slice(end);
+        const pos = start + emoji.length;
+        input.selectionStart = input.selectionEnd = pos;
+        input.focus();
+        if (typeof onComposerInput === 'function') onComposerInput();
+      }
+
+      function saveRecentEmoji(emoji) {
+        try {
+          let recents = loadRecentEmojis().filter(e => e !== emoji);
+          recents.unshift(emoji);
+          recents = recents.slice(0, RECENT_MAX);
+          localStorage.setItem(RECENT_KEY, JSON.stringify(recents));
+          const cat = EMOJI_CATEGORIES.find(c => c.id === 'recent');
+          if (cat) cat.emojis = recents;
+        } catch (_) { }
       }
 
       window.requestNotifPermission = async function () {
@@ -1518,7 +2376,7 @@
         updateUnreadBadge(0);
         markReadInFlight = true;
         apiCall('/client/messages/read', { method: 'POST', body: {} })
-          .catch(() => {})
+          .catch(() => { })
           .finally(() => { markReadInFlight = false; });
       }
 
@@ -1744,6 +2602,7 @@
             Loader.skeletonChart('weightProgressChart', false);
           });
         }
+        if (section === 'payments') { loadInvoices(); }
         if (section === 'messages') { renderMessages(); startTypingPoll(); }
         else stopTypingPoll();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1810,11 +2669,46 @@
       /* ═══════════════════════════════════════════════════════
          DATA LOAD
          ═══════════════════════════════════════════════════════ */
+
+      // Shared 402 SUBSCRIPTION_REQUIRED handler.
+      // Any /client/* (or /subscriptions/*, /payments/*) call that returns
+      // 402 opens the membership modal + shows a friendly toast and marks
+      // the error `handled` so callers skip the generic "Request failed"
+      // toast. The dashboard itself is never redirected on 402 — the user
+      // stays on Profile/Overview and is just prompted to choose a plan.
+      function handleSubscriptionRequired(err) {
+        if (!err || err.status !== 402) return false;
+        if (err.handled) return true;
+        err.handled = true;
+        try {
+          const modal = $('globalModal');
+          if (!modal || !modal.classList.contains('active')) {
+            if (typeof window.openSubscribeModal === 'function') window.openSubscribeModal();
+          }
+        } catch (_) { /* never let UI plumbing mask the original error */ }
+        toast('Choose a plan to access this section', 'warning', { duration: 5000 });
+        return true;
+      }
+
+      // Convenience for catch blocks: report an API error unless the shared
+      // handler already dealt with it (e.g. 402).
+      function reportApiError(err, fallback) {
+        if (handleSubscriptionRequired(err)) return;
+        toast((err && err.message) || fallback || 'Something went wrong', 'error');
+      }
+
       async function apiCall(path, options = {}) {
         if (!window.API || typeof window.API.request !== 'function') {
           throw new Error('API not ready — assets/js/api.js failed to load');
         }
-        return window.API.request(path, options);
+        try {
+          return await window.API.request(path, options);
+        } catch (err) {
+          // Centralise 402 so every /client/* call prompts membership
+          // instead of bubbling a generic error toast to its caller.
+          handleSubscriptionRequired(err);
+          throw err;
+        }
       }
 
       async function loadDashboard(opts = {}) {
@@ -1826,6 +2720,7 @@
         } catch (err) {
           if (err.status === 401) return location.replace('login.html');
           if (err.status === 403) return location.replace('admin-dashboard.html');
+          if (handleSubscriptionRequired(err)) return;
           toast(err.message || 'Could not load dashboard', 'error');
         } finally {
           if (!silent) Loader.hideTop();
@@ -1843,6 +2738,8 @@
 
       function applyDashboardData(data) {
         state.user = data.user || state.user;
+        state.subscription = data.subscription || null;
+        renderSubscriptionInfo();
         state.profile = { ...state.profile, ...(data.profile || {}) };
         state.stats = { ...state.stats, ...(data.stats || {}) };
         state.meals = data.meals || [];
@@ -1868,77 +2765,77 @@
       }
 
       /* ---------- PROFILE / STATS ---------- */
-      
-function formatDisplayName(value) {
-  if (typeof value !== 'string') return '';
 
-  return value
-    .trim()
-    .replace(/\s+/g, ' ')
-    .toLowerCase()
-    .replace(/(^|[\s'-])([a-z])/g, (_, separator, letter) =>
-      separator + letter.toUpperCase()
-    );
-}
+      function formatDisplayName(value) {
+        if (typeof value !== 'string') return '';
 
-function getDisplayName() {
-  const profile = state.profile || {};
-  const user = state.user || {};
-
-  // Prefer the member's saved full profile name.
-  const fullName =
-    profile.name ||
-    profile.full_name ||
-    user.name ||
-    user.full_name ||
-    user.display_name ||
-    [user.first_name, user.last_name].filter(Boolean).join(' ') ||
-    [user.firstName, user.lastName].filter(Boolean).join(' ');
-
-  return formatDisplayName(fullName) || 'Member';
-}
-
-function updateProfileHeader() {
-  const fullName = getDisplayName();
-
-  // Display the complete professional name.
-  const nameElement = $('clientNameSpan');
-  if (nameElement) {
-    nameElement.textContent = fullName;
-    nameElement.title = fullName;
-  }
-
-  // Use the first and last initials for the avatar.
-  const avatar = $('avatarInitial');
-
-  if (avatar) {
-    const initials = fullName === 'Member'
-      ? 'M'
-      : fullName
-          .split(' ')
-          .filter(Boolean)
-          .slice(0, 2)
-          .map(part => part[0])
-          .join('');
-
-    avatar.textContent = initials.toUpperCase();
-  }
-
-  // Current date.
-  const dateElement = $('currentDate');
-
-  if (dateElement) {
-    dateElement.textContent = new Date().toLocaleDateString(
-      'en-ZM',
-      {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
+        return value
+          .trim()
+          .replace(/\s+/g, ' ')
+          .toLowerCase()
+          .replace(/(^|[\s'-])([a-z])/g, (_, separator, letter) =>
+            separator + letter.toUpperCase()
+          );
       }
-    );
-  }
-}
+
+      function getDisplayName() {
+        const profile = state.profile || {};
+        const user = state.user || {};
+
+        // Prefer the member's saved full profile name.
+        const fullName =
+          profile.name ||
+          profile.full_name ||
+          user.name ||
+          user.full_name ||
+          user.display_name ||
+          [user.first_name, user.last_name].filter(Boolean).join(' ') ||
+          [user.firstName, user.lastName].filter(Boolean).join(' ');
+
+        return formatDisplayName(fullName) || 'Member';
+      }
+
+      function updateProfileHeader() {
+        const fullName = getDisplayName();
+
+        // Display the complete professional name.
+        const nameElement = $('clientNameSpan');
+        if (nameElement) {
+          nameElement.textContent = fullName;
+          nameElement.title = fullName;
+        }
+
+        // Use the first and last initials for the avatar.
+        const avatar = $('avatarInitial');
+
+        if (avatar) {
+          const initials = fullName === 'Member'
+            ? 'M'
+            : fullName
+              .split(' ')
+              .filter(Boolean)
+              .slice(0, 2)
+              .map(part => part[0])
+              .join('');
+
+          avatar.textContent = initials.toUpperCase();
+        }
+
+        // Current date.
+        const dateElement = $('currentDate');
+
+        if (dateElement) {
+          dateElement.textContent = new Date().toLocaleDateString(
+            'en-ZM',
+            {
+              weekday: 'long',
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric'
+            }
+          );
+        }
+      }
 
       function updateStatsCards() {
         const { latestWeightKg, latestBodyFatPercent, streak, badges } = state.stats;
@@ -2073,7 +2970,7 @@ function updateProfileHeader() {
           toast(`"${name}" logged successfully`, 'success');
           await loadDashboard();
         } catch (err) {
-          toast(err.message || 'Could not log meal', 'error');
+          if (!err.handled) toast(err.message || 'Could not log meal', 'error');
         } finally {
           Loader.button(btn, false);
         }
@@ -2093,7 +2990,7 @@ function updateProfileHeader() {
           await apiCall('/client/meals/' + encodeURIComponent(id), { method: 'DELETE' });
           toast('Meal deleted', 'success');
           await loadDashboard();
-        } catch (err) { toast(err.message || 'Could not delete meal', 'error'); }
+        } catch (err) { if (!err.handled) toast(err.message || 'Could not delete meal', 'error'); }
       };
 
       /* ---------- WORKOUTS ---------- */
@@ -2143,7 +3040,7 @@ function updateProfileHeader() {
           toast(`"${name}" logged successfully`, 'success');
           await loadDashboard();
         } catch (err) {
-          toast(err.message || 'Could not log workout', 'error');
+          if (!err.handled) toast(err.message || 'Could not log workout', 'error');
         } finally {
           Loader.button(btn, false);
         }
@@ -2163,7 +3060,7 @@ function updateProfileHeader() {
           await apiCall('/client/workouts/' + encodeURIComponent(id), { method: 'DELETE' });
           toast('Workout deleted', 'success');
           await loadDashboard();
-        } catch (err) { toast(err.message || 'Could not delete workout', 'error'); }
+        } catch (err) { if (!err.handled) toast(err.message || 'Could not delete workout', 'error'); }
       };
 
       window.completeWorkout = async function (name) {
@@ -2180,7 +3077,7 @@ function updateProfileHeader() {
           await apiCall('/client/workouts', { method: 'POST', body: { workout_name: name, duration_minutes: 60 } });
           toast(`"${name}" completed!`, 'success');
           await loadDashboard();
-        } catch (err) { toast(err.message || 'Could not log workout', 'error'); }
+        } catch (err) { if (!err.handled) toast(err.message || 'Could not log workout', 'error'); }
       };
 
       window.logQuickMeal = async function (mealName) {
@@ -2197,7 +3094,7 @@ function updateProfileHeader() {
           await apiCall('/client/meals', { method: 'POST', body: { meal_name: mealName, calories: 0 } });
           toast(`"${mealName}" logged`, 'success');
           await loadDashboard();
-        } catch (err) { toast(err.message || 'Could not log meal', 'error'); }
+        } catch (err) { if (!err.handled) toast(err.message || 'Could not log meal', 'error'); }
       };
 
       /* ---------- ASSIGNED PLANS ---------- */
@@ -2319,7 +3216,7 @@ function updateProfileHeader() {
           toast(`Logged ${val} kg`, 'success');
           await loadDashboard();
         } catch (err) {
-          toast(err.message || 'Could not log weight', 'error');
+          if (!err.handled) toast(err.message || 'Could not log weight', 'error');
         } finally {
           Loader.button(btn, false);
         }
@@ -2374,7 +3271,7 @@ function updateProfileHeader() {
           const canInteract = !String(m.id).startsWith('temp-');
           const hoverReactions = (M.reactionsEnabled && canInteract) ? `
             <div class="msg-hover-reactions">
-              ${['👍','❤️','😂'].map(e => `<button onclick="toggleReaction(${m.id}, '${e}')">${e}</button>`).join('')}
+              ${['👍', '❤️', '😂'].map(e => `<button onclick="toggleReaction(${m.id}, '${e}')">${e}</button>`).join('')}
               <button onclick="startReply(${m.id})" title="Reply"><i data-lucide="corner-up-left" class="w-3.5 h-3.5"></i></button>
             </div>` : '';
           const readCheck = (own && M.receiptsEnabled && m.read_at)
@@ -2436,7 +3333,7 @@ function updateProfileHeader() {
         } catch (err) {
           M.messages = M.messages.filter(x => x.id !== optimistic.id);
           renderMessages();
-          toast(err.message || 'Could not send message', 'error');
+          if (!err.handled) toast(err.message || 'Could not send message', 'error');
           input.value = body;
           onComposerInput();
         } finally {
@@ -2466,7 +3363,7 @@ function updateProfileHeader() {
           renderMessages();
           toast('Conversation cleared', 'success');
         } catch (err) {
-          toast(err.message || 'Could not clear conversation', 'error');
+          if (!err.handled) toast(err.message || 'Could not clear conversation', 'error');
         }
       };
 
@@ -2494,7 +3391,7 @@ function updateProfileHeader() {
           toast('File ready to send', 'success');
         } catch (err) {
           preview.innerHTML = `<div class="attach-chip error">Upload failed</div>`;
-          toast(err.message || 'Upload failed', 'error');
+          if (!err.handled) toast(err.message || 'Upload failed', 'error');
           setTimeout(() => { preview.style.display = 'none'; }, 2000);
         }
       };
@@ -2517,18 +3414,61 @@ function updateProfileHeader() {
 
       window.cancelAttachment = function () { M.pendingAttachment = null; updateAttachmentPreview(); };
 
-      window.toggleEmojiPicker = function () {
+      function toggleEmojiPicker() {
         const picker = $('emojiPicker');
         if (!picker) return;
-        const open = picker.style.display !== 'none';
-        if (open) { picker.style.display = 'none'; return; }
-        const grid = picker.querySelector('.emoji-grid');
-        if (grid && !grid.dataset.built) {
-          grid.innerHTML = EMOJI_LIST.map(e => `<button type="button" onclick="insertEmoji('${e}')">${e}</button>`).join('');
-          grid.dataset.built = '1';
+        const isHidden = picker.style.display === 'none' || !picker.style.display;
+        if (isHidden) {
+          emojiActiveCategory = 'recent';
+          const search = $('emojiSearch');
+          if (search) search.value = '';
+          renderEmojiTabs();
+          renderEmojiGrid();
+          picker.style.display = 'block';
+          initEmojiPickerEvents();
+        } else {
+          closeEmojiPicker();
         }
-        picker.style.display = 'block';
-      };
+      }
+
+      function closeEmojiPicker() {
+        const picker = $('emojiPicker');
+        if (picker) picker.style.display = 'none';
+      }
+
+      function toggleEmojiPicker() {
+        const picker = $('emojiPicker');
+        if (!picker) return;
+        const isHidden = picker.style.display === 'none' || !picker.style.display;
+        if (isHidden) {
+          emojiActiveCategory = 'recent';
+          const search = $('emojiSearch');
+          if (search) search.value = '';
+          renderEmojiTabs();
+          renderEmojiGrid();
+          picker.style.display = 'block';
+          initEmojiPickerEvents();
+        } else {
+          closeEmojiPicker();
+        }
+      }
+
+      function closeEmojiPicker() {
+        const picker = $('emojiPicker');
+        if (picker) picker.style.display = 'none';
+      }
+
+      function insertEmojiIntoComposer(emoji) {
+        const input = $('messageInput');
+        if (!input) return;
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? input.value.length;
+        input.value = input.value.slice(0, start) + emoji + input.value.slice(end);
+        const pos = start + emoji.length;
+        input.selectionStart = input.selectionEnd = pos;
+        input.focus();
+        if (typeof onComposerInput === 'function') onComposerInput();
+      }
 
       window.insertEmoji = function (emoji) {
         const input = $('messageInput');
@@ -2571,7 +3511,7 @@ function updateProfileHeader() {
         try {
           await apiCall(`/client/messages/${encodeURIComponent(messageId)}/reactions`, { method: 'POST', body: { emoji } });
         } catch (err) {
-          toast(err.message || 'Could not react', 'error');
+          if (!err.handled) toast(err.message || 'Could not react', 'error');
           await loadDashboard({ silent: true });
         }
       };
@@ -2580,7 +3520,7 @@ function updateProfileHeader() {
       window.onComposerInput = function () {
         if (M.typingEnabled) {
           clearTimeout(typingSignalTimer);
-          apiCall('/client/messages/typing', { method: 'POST', body: {} }).catch(() => {});
+          apiCall('/client/messages/typing', { method: 'POST', body: {} }).catch(() => { });
           typingSignalTimer = setTimeout(() => { typingSignalTimer = null; }, 2000);
         }
         const ta = $('messageInput');
@@ -2600,7 +3540,7 @@ function updateProfileHeader() {
             const { typing } = await apiCall('/client/messages/typing');
             const el = $('chatTypingIndicator');
             if (el) el.style.display = typing ? 'inline-flex' : 'none';
-          } catch (_) {}
+          } catch (_) { }
         }, 3000);
       }
       function stopTypingPoll() {
@@ -2714,7 +3654,7 @@ function updateProfileHeader() {
           toast('Booking request sent — your coach will confirm shortly', 'success');
           await loadDashboard();
         } catch (err) {
-          toast(err.message || 'Could not send booking', 'error');
+          if (!err.handled) toast(err.message || 'Could not send booking', 'error');
         } finally {
           Loader.button(btn, false);
         }
@@ -2771,7 +3711,7 @@ function updateProfileHeader() {
           toast('Booking updated', 'success');
           await loadDashboard();
         } catch (err) {
-          toast(err.message || 'Could not update booking', 'error');
+          if (!err.handled) toast(err.message || 'Could not update booking', 'error');
         } finally {
           Loader.button(btn, false);
         }
@@ -2795,7 +3735,7 @@ function updateProfileHeader() {
           await apiCall('/client/bookings/' + encodeURIComponent(id), { method: 'DELETE' });
           toast(isApproved ? 'Session cancelled' : 'Booking deleted', 'success');
           await loadDashboard();
-        } catch (err) { toast(err.message || 'Could not delete booking', 'error'); }
+        } catch (err) { if (!err.handled) toast(err.message || 'Could not delete booking', 'error'); }
       };
 
       /* ---------- ACHIEVEMENTS ---------- */
@@ -2834,7 +3774,7 @@ function updateProfileHeader() {
 
       /* ---------- SETTINGS ---------- */
       function hydrateSettings() {
-        $('settingsName').value = getDisplayName() === 'Member'? '' : getDisplayName();
+        $('settingsName').value = getDisplayName() === 'Member' ? '' : getDisplayName();
         $('settingsEmail').value = state.profile.email || state.user?.email || '';
         $('settingsHeight').value = state.profile.height_cm || '';
         $('settingsWeight').value = state.stats.latestWeightKg || '';
@@ -2869,7 +3809,7 @@ function updateProfileHeader() {
           toast('Profile updated successfully', 'success');
           await loadDashboard();
         } catch (err) {
-          toast(err.message || 'Could not save profile', 'error');
+          if (!err.handled) toast(err.message || 'Could not save profile', 'error');
         } finally {
           Loader.button(btn, false);
         }
@@ -2909,52 +3849,100 @@ function updateProfileHeader() {
         });
         if (!second) return;
 
-        // No backend endpoint exists yet — warn the user and stop.
-        toast('Account deletion requires backend support. Please contact support to complete this.', 'warning', { duration: 6000 });
-
-        // When you add DELETE /api/auth/account on the server, swap the line
-        // above for:
-        //
-        // try {
-        //   await apiCall('/auth/account', { method: 'DELETE' });
-        //   toast('Account deleted. Goodbye!', 'success');
-        //   setTimeout(() => location.replace('login.html'), 1500);
-        // } catch (err) {
-        //   toast(err.message || 'Could not delete account', 'error');
-        // }
+        // DELETE /auth/account exists on the backend (self-delete w/ cascade).
+        // After both confirms: call it, then clear any session cache and
+        // bounce to the login page.
+        try {
+          await apiCall('/auth/account', { method: 'DELETE' });
+          toast('Account deleted', 'success');
+          Loader.page('Closing your account…');
+          try {
+            if (window.ComboSession) window.ComboSession.clear();
+            try { localStorage.removeItem('combo_recent_emojis'); } catch (_) { }
+            try { sessionStorage.clear(); } catch (_) { }
+          } catch (_) { /* session cleanup is best-effort */ }
+          setTimeout(() => location.replace('login.html'), 800);
+        } catch (err) {
+          Loader.hidePage();
+          if (!err.handled) toast(err.message || 'Could not delete account', 'error');
+        }
       };
 
-      /* ---------- SUBSCRIBE ---------- */
+      /* ---------- SUBSCRIPTIONS & BILLING ---------- */
       const PLANS = [
-        { id: 'starter', name: 'Starter', desc: 'Meal + workout plans, monthly check-in', price: 39, interval: 'mo' },
-        { id: 'premium', name: 'Premium Coaching', desc: 'Weekly check-ins, priority messaging', price: 89, interval: 'mo' },
-        { id: 'elite', name: 'Elite', desc: 'Daily support, custom program design', price: 149, interval: 'mo' }
+        { id: 'starter', name: 'Starter', desc: 'Standard workout plans', prices: { monthly: 350, quarterly: 315, yearly: 280 } },
+        { id: 'premium', name: 'Premium', desc: 'Personalised workout and meal plans', prices: { monthly: 475, quarterly: 425, yearly: 380 } },
+        { id: 'elite', name: 'Elite', desc: 'Full coaching and priority support', prices: { monthly: 600, quarterly: 540, yearly: 480 } }
       ];
+      const BILLING = {
+        monthly: { label: 'Monthly', months: 1, discount: 0 },
+        quarterly: { label: 'Quarterly', months: 3, discount: 0.10 },
+        yearly: { label: 'Yearly', months: 12, discount: 0.20 }
+      };
       let selectedPlanId = 'premium';
+      let selectedBillingPeriod = 'monthly';
+
+      function money(value) {
+        return 'K' + Number(value || 0).toLocaleString('en-ZM', { maximumFractionDigits: 2 });
+      }
+      function membershipPrice(plan, period) {
+        const billing = BILLING[period];
+        return plan.prices[period] * billing.months;
+      }
+      function renderSubscriptionInfo() {
+        const host = $('subscriptionInfo');
+        const badge = host?.closest('.glass-card')?.querySelector('.badge');
+        if (!host) return;
+        const sub = state.subscription;
+        if (!sub) {
+          if (badge) { badge.textContent = 'No membership'; badge.className = 'badge badge-gray'; }
+          host.innerHTML = '<div class="empty-state"><i data-lucide="credit-card"></i><span>No membership yet. Start your 7-day free trial or choose a paid plan.</span></div>';
+        } else {
+          const end = sub.ends_at ? new Date(sub.ends_at) : null;
+          const rawStatus = sub.status || 'inactive';
+          const active = ['active', 'trialing'].includes(rawStatus) && end && end > new Date();
+          const status = active ? rawStatus : 'expired';
+          if (badge) {
+            badge.textContent = active ? (status === 'trialing' ? 'Free trial' : 'Active') : 'Expired';
+            badge.className = 'badge ' + (active ? 'badge-green' : 'badge-gray');
+          }
+          host.innerHTML = `
+            <div class="space-y-2">
+              <p><strong>${esc(sub.plan_name || sub.plan_id || 'Membership')}</strong></p>
+              <p>Status: <strong>${esc(status.replace('_', ' '))}</strong></p>
+              <p>Billing: ${esc(sub.billing_period || 'monthly')}</p>
+              <p>${status === 'trialing' ? 'Trial ends' : 'Access until'}: ${end && !Number.isNaN(end.getTime()) ? esc(end.toLocaleDateString()) : 'Not available'}</p>
+              ${sub.cancel_at_period_end ? '<p class="text-amber-500">Cancellation scheduled. Your access remains until the expiry date.</p>' : ''}
+              ${!active ? '<p class="text-amber-500">Your membership has expired. Renew to restore access to member features.</p>' : ''}
+              ${active && !sub.cancel_at_period_end ? '<button type="button" class="btn-outline mt-3 px-3 py-2 rounded-lg text-xs" onclick="cancelMembership()">Cancel at expiry</button>' : ''}
+            </div>`;
+        }
+        if (window.lucide) lucide.createIcons();
+      }
 
       window.openSubscribeModal = function () {
-        openModal('Choose a plan', `
-          <p class="text-sm mb-3" style="color:var(--text-muted)">
-            Billing isn't connected yet — selecting a plan will notify your coach so they can set you up.
-          </p>
+        openModal('Membership & billing', `
+          <p class="text-sm mb-3" style="color:var(--text-muted)">Choose a plan and billing period. All eligible new members receive one 7-day free trial.</p>
+          <div class="grid grid-cols-3 gap-2 mb-4">
+            ${Object.entries(BILLING).map(([id, b]) => `
+              <button type="button" class="btn-outline py-2 rounded-lg text-xs ${id === selectedBillingPeriod ? 'active' : ''}" data-period="${id}">
+                ${b.label}${b.discount ? ' · ' + (b.discount * 100) + '% off' : ''}
+              </button>`).join('')}
+          </div>
           <div id="planList" class="space-y-2 mb-4">
-            ${PLANS.map(p => `
-              <div class="plan-option ${p.id === selectedPlanId ? 'selected' : ''}" data-plan="${p.id}" tabindex="0">
-                <div class="min-w-0">
-                  <div class="plan-name">${esc(p.name)}</div>
-                  <div class="plan-desc">${esc(p.desc)}</div>
-                </div>
-                <div class="plan-price">$${p.price}<small>/${p.interval}</small></div>
+            ${PLANS.map(plan => `
+              <div class="plan-option ${plan.id === selectedPlanId ? 'selected' : ''}" data-plan="${plan.id}" tabindex="0">
+                <div class="min-w-0"><div class="plan-name">${esc(plan.name)}</div><div class="plan-desc">${esc(plan.desc)}</div></div>
+                <div class="plan-price">${money(membershipPrice(plan, selectedBillingPeriod))}<small>/${selectedBillingPeriod === 'monthly' ? 'mo' : selectedBillingPeriod === 'quarterly' ? '3 mo' : 'yr'}</small></div>
               </div>`).join('')}
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-col sm:flex-row gap-2">
             <button type="button" class="btn-neutral flex-1 py-2 rounded-xl text-sm" onclick="closeModal()">Cancel</button>
-            <button type="button" class="btn-gold flex-1 py-2 rounded-xl" onclick="confirmSubscribe()">
-              Continue
-            </button>
+            <button type="button" class="btn-outline flex-1 py-2 rounded-xl text-sm" onclick="startMembershipTrial()">Start 7-day trial</button>
+            <button type="button" class="btn-gold flex-1 py-2 rounded-xl text-sm" onclick="confirmSubscribe()">Pay now</button>
           </div>
+          <p class="text-xs mt-3" style="color:var(--text-muted)">Payments are processed securely by Flutterwave. Mobile-money renewals are made manually; automatic recurring billing is not assumed.</p>
         `);
-        // wire plan selection
         setTimeout(() => {
           const list = $('planList');
           list?.querySelectorAll('.plan-option').forEach(opt => {
@@ -2964,26 +3952,75 @@ function updateProfileHeader() {
               opt.classList.add('selected');
             };
             opt.addEventListener('click', choose);
-            opt.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } });
+            opt.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } });
+          });
+          document.querySelectorAll('[data-period]').forEach(button => {
+            button.addEventListener('click', () => {
+              selectedBillingPeriod = button.dataset.period;
+              window.openSubscribeModal();
+            });
           });
         }, 30);
+      };
+
+      window.cancelMembership = async function () {
+        const ok = await showConfirm({
+          title: 'Cancel membership renewal?',
+          message: 'Your membership will remain active until its current expiry date. It will not renew automatically.',
+          confirmText: 'Schedule cancellation',
+          cancelText: 'Keep membership',
+          variant: 'warning',
+          icon: 'calendar-x'
+        });
+        if (!ok) return;
+        try {
+          const result = await apiCall('/subscriptions/cancel', { method: 'POST', body: {} });
+          state.subscription = result.subscription;
+          renderSubscriptionInfo();
+          toast(result.message || 'Cancellation scheduled.', 'success');
+        } catch (error) {
+          toast(error.message || 'Could not cancel membership.', 'error');
+        }
+      };
+
+      window.startMembershipTrial = async function () {
+        try {
+          const result = await apiCall('/subscriptions/trial', {
+            method: 'POST', body: { plan_id: selectedPlanId }
+          });
+          state.subscription = result.subscription;
+          closeModal();
+          renderSubscriptionInfo();
+          toast(result.message || 'Your 7-day trial has started.', 'success');
+          await loadDashboard({ silent: true });
+        } catch (error) {
+          toast(error.message || 'Could not start your trial.', 'error');
+        }
       };
 
       window.confirmSubscribe = async function () {
         const plan = PLANS.find(p => p.id === selectedPlanId);
         if (!plan) return;
+        const amount = membershipPrice(plan, selectedBillingPeriod);
         const ok = await showConfirm({
-          title: `Subscribe to ${plan.name}?`,
-          message: `You'll be signed up for the <b>${esc(plan.name)}</b> plan at <b>$${plan.price}/${plan.interval}</b>. Your coach will be notified to activate billing.`,
-          confirmText: 'Confirm',
+          title: `Continue to ${plan.name}?`,
+          message: `You will pay <b>${money(amount)}</b> for ${esc(BILLING[selectedBillingPeriod].label.toLowerCase())} ${esc(plan.name)} membership.`,
+          confirmText: 'Continue to payment',
           cancelText: 'Back',
           variant: 'info',
           icon: 'credit-card'
         });
         if (!ok) return;
-        closeModal();
-        // No payment endpoint yet — this is a real UI hand-off only.
-        toast(`Interest in "${plan.name}" recorded. Your coach will contact you.`, 'success', { duration: 5000 });
+        try {
+          const result = await apiCall('/payments/subscribe', {
+            method: 'POST',
+            body: { plan_id: selectedPlanId, billing_period: selectedBillingPeriod }
+          });
+          closeModal();
+          window.location.href = result.checkout_url;
+        } catch (error) {
+          toast(error.message || 'Could not start checkout.', 'error');
+        }
       };
 
       /* ---------- CHECK-IN ---------- */
@@ -3013,7 +4050,7 @@ function updateProfileHeader() {
           closeModal();
           toast('Check-in submitted — your coach has been notified', 'success');
         } catch (err) {
-          toast(err.message || 'Could not submit check-in', 'error');
+          if (!err.handled) toast(err.message || 'Could not submit check-in', 'error');
         } finally {
           Loader.button(btn, false);
         }
@@ -3056,12 +4093,327 @@ function updateProfileHeader() {
         // message composer keyboard handling lives on the textarea (onComposerKey)
       }
 
-      /* ---------- PAYMENTS ---------- */
+      /* ---------- PAYMENTS · INVOICES · NOTIFICATIONS ---------- */
+
+      // Invoices come from GET /client/payments (subscription + shop history).
+      // The list lives in #invoicesList; #downloadInvoiceBtn stays disabled
+      // until at least one successful payment exists, then opens a print-ready
+      // receipt window (no PDF endpoint on the backend).
+      state.payments = state.payments || [];
+      state.notifications = state.notifications || { unreadMessages: 0, total: 0, items: [] };
+      let notifPollTimer = null;
+
+      function paymentStatusBadge(status) {
+        const s = String(status || '').toLowerCase();
+        const map = {
+          successful: 'badge-green', success: 'badge-green', paid: 'badge-green',
+          pending: 'badge-gold', processing: 'badge-gold',
+          failed: 'badge-red', cancelled: 'badge-red', canceled: 'badge-red', refunded: 'badge-gray',
+          expired: 'badge-gray'
+        };
+        const cls = map[s] || 'badge-gray';
+        return `<span class="badge ${cls}">${esc(s || 'unknown')}</span>`;
+      }
+
+      function formatPaymentDate(value) {
+        if (!value) return '—';
+        const d = new Date(value);
+        return Number.isNaN(d.getTime()) ? esc(String(value)) : esc(d.toLocaleDateString('en-ZM', { year: 'numeric', month: 'short', day: 'numeric' }));
+      }
+
+      function formatPaymentAmount(amount, currency) {
+        const amt = Number(amount || 0).toLocaleString('en-ZM', { maximumFractionDigits: 2 });
+        const cur = (currency || 'ZMW').toUpperCase();
+        // ZMW / K both seen in the wild — show the raw currency code, fall back to K.
+        if (cur === 'ZMW' || cur === 'ZK' || cur === 'K') return 'K' + amt;
+        return amt + ' ' + esc(cur);
+      }
+
+      function renderInvoices(payments) {
+        const host = $('invoicesList');
+        if (!host) return;
+        const list = Array.isArray(payments) ? payments : [];
+        state.payments = list;
+        if (!list.length) {
+          host.innerHTML = `<div class="empty-state"><i data-lucide="file-text"></i><span>No invoices yet — once you make a payment, your receipts will appear here.</span></div>`;
+          setInvoiceButtonState();
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+        host.innerHTML = list.map(p => {
+          const label = p.plan_name || (p.kind === 'subscription' ? 'Membership' : p.kind ? esc(String(p.kind)) : 'Payment');
+          return `
+            <div class="invoice-row" data-payment-id="${esc(p.id)}">
+              <div class="min-w-0">
+                <p class="font-semibold text-sm truncate">${esc(label)}</p>
+                <p class="inv-meta">${formatPaymentDate(p.created_at)}${p.kind ? ' · ' + esc(String(p.kind)) : ''}</p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="inv-amount">${formatPaymentAmount(p.amount, p.currency)}</span>
+                ${paymentStatusBadge(p.status)}
+              </div>
+            </div>`;
+        }).join('');
+        setInvoiceButtonState();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // Enable the "Download Latest Invoice" button only when there is at
+      // least one successful payment to print.
+      function setInvoiceButtonState() {
+        const btn = $('downloadInvoiceBtn');
+        if (!btn) return;
+        const hasSuccessful = (state.payments || []).some(p => {
+          const s = String(p.status || '').toLowerCase();
+          return s === 'successful' || s === 'success' || s === 'paid';
+        });
+        btn.disabled = !hasSuccessful;
+        btn.style.opacity = hasSuccessful ? '1' : '.5';
+        btn.style.cursor = hasSuccessful ? 'pointer' : 'not-allowed';
+        btn.title = hasSuccessful ? 'Print a receipt for your latest payment' : 'No successful payments to print yet';
+      }
+
+      async function loadInvoices() {
+        const host = $('invoicesList');
+        if (host) Loader.skeleton(host, { rows: 3, height: 56 });
+        try {
+          const data = await apiCall('/client/payments');
+          renderInvoices((data && data.payments) || []);
+        } catch (err) {
+          if (err && err.status === 401) return;
+          if (handleSubscriptionRequired(err)) {
+            // membership-gated — keep the skeleton cleared with a friendly hint
+            if (host) host.innerHTML = `<div class="empty-state"><i data-lucide="lock"></i><span>Choose a plan to view your invoices.</span></div>`;
+            if (window.lucide) lucide.createIcons();
+            return;
+          }
+          if (host) host.innerHTML = `<div class="empty-state"><i data-lucide="alert-circle"></i><span>Could not load invoices. Tap to retry.</span></div>`;
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+
+      // Print-friendly receipt window for the latest successful payment.
+      function openInvoiceReceipt() {
+        const successful = (state.payments || []).filter(p => {
+          const s = String(p.status || '').toLowerCase();
+          return s === 'successful' || s === 'success' || s === 'paid';
+        });
+        if (!successful.length) {
+          toast('No successful payments to print yet', 'info');
+          return;
+        }
+        // most recent first — stable sort by created_at desc
+        const sorted = successful.slice().sort((a, b) => {
+          const ta = new Date(a.created_at).getTime() || 0;
+          const tb = new Date(b.created_at).getTime() || 0;
+          return tb - ta;
+        });
+        const p = sorted[0];
+        const member = getDisplayName();
+        const email = state.profile.email || state.user?.email || '';
+        const label = p.plan_name || (p.kind === 'subscription' ? 'Membership subscription' : p.kind ? String(p.kind) : 'Payment');
+        const dateStr = formatPaymentDate(p.created_at);
+        const amt = formatPaymentAmount(p.amount, p.currency);
+        const receiptNo = ('CM-' + String(p.id || '').slice(0, 8)).toUpperCase();
+        const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Receipt ${esc(receiptNo)}</title>
+          <style>
+            *{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#0f172a;background:#f4f7fc;margin:0;padding:24px}
+            .sheet{max-width:680px;margin:0 auto;background:#fff;border-radius:16px;padding:36px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+            .brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+            .brand .dot{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#facc15,#fb923c);display:grid;place-items:center;color:#1a1200;font-weight:800}
+            .brand h1{font-family:Oswald,Arial,sans-serif;font-size:22px;margin:0;letter-spacing:.02em}
+            h2{font-family:Oswald,Arial,sans-serif;font-size:18px;margin:24px 0 8px;color:#b45309;text-transform:uppercase;letter-spacing:.08em}
+            .meta{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:#475569;font-size:14px;margin-bottom:18px}
+            table{width:100%;border-collapse:collapse;margin-top:8px}
+            th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #e2e8f0;font-size:14px}
+            th{color:#64748b;font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.06em}
+            td.amt{font-weight:700;font-family:Oswald,Arial,sans-serif;font-size:16px}
+            .total{display:flex;justify-content:space-between;margin-top:18px;padding:14px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-weight:800;font-size:18px;font-family:Oswald,Arial,sans-serif}
+            .status{display:inline-block;padding:4px 12px;border-radius:999px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700}
+            .foot{margin-top:26px;color:#64748b;font-size:12px;line-height:1.5;border-top:1px solid #e2e8f0;padding-top:16px}
+            .actions{margin-top:22px;text-align:center}
+            .btn{display:inline-block;background:#facc15;color:#1a1200;font-weight:700;border:none;padding:12px 22px;border-radius:10px;cursor:pointer;font-size:14px}
+            .btn:hover{background:#eab308}
+            @media print{.actions{display:none}body{background:#fff;padding:0}.sheet{box-shadow:none}}
+          </style></head>
+          <body><div class="sheet">
+            <div class="brand"><div class="dot">M</div><h1>MyCompass</h1></div>
+            <p style="color:#64748b;font-size:13px;margin:0">Payment receipt</p>
+            <div class="meta">
+              <div><div>Receipt №</div><strong>${esc(receiptNo)}</strong></div>
+              <div><div>Date</div><strong>${dateStr}</strong></div>
+              <div><div>Status</div><span class="status">${esc(String(p.status || 'successful'))}</span></div>
+            </div>
+            <h2>Billed to</h2>
+            <p style="margin:0;font-weight:600">${esc(member)}</p>
+            <p style="margin:0;color:#475569;font-size:14px">${esc(email)}</p>
+            <h2>Line items</h2>
+            <table><thead><tr><th>Description</th><th>Type</th><th style="text-align:right">Amount</th></tr></thead>
+            <tbody><tr><td>${esc(label)}</td><td>${esc(String(p.kind || 'subscription'))}</td><td class="amt" style="text-align:right">${amt}</td></tr></tbody></table>
+            <div class="total"><span>Total paid</span><span>${amt}</span></div>
+            <div class="foot">This receipt was generated by MyCompass and is valid for your records. Payments are processed securely by Flutterwave. For questions about this charge, contact your coach or MyCompass support.</div>
+            <div class="actions"><button class="btn" onclick="window.print()">Print / Save as PDF</button></div>
+          </div></body></html>`;
+        const w = window.open('', '_blank');
+        if (!w) {
+          toast('Pop-up blocked — allow pop-ups to view the receipt', 'warning');
+          return;
+        }
+        w.document.open();
+        w.document.write(html);
+        w.document.close();
+        w.focus();
+      }
+
       function initPayments() {
-        $('downloadInvoiceBtn')?.addEventListener('click', () => {
-          toast('No invoices available yet.', 'info');
+        const btn = $('downloadInvoiceBtn');
+        if (btn) btn.addEventListener('click', openInvoiceReceipt);
+        setInvoiceButtonState();
+      }
+
+      /* ---------- NOTIFICATION BELL ---------- */
+      function setNotifDot(total) {
+        const dot = $('notifDot');
+        const count = Math.max(0, Number(total) || 0);
+        if (!dot) return;
+        if (count > 0) {
+          dot.textContent = count > 99 ? '99+' : String(count);
+          dot.classList.remove('hidden');
+          dot.setAttribute('aria-label', count + ' unread notifications');
+        } else {
+          dot.classList.add('hidden');
+          dot.setAttribute('aria-label', 'no unread notifications');
+        }
+      }
+
+      function notifItemIcon(type) {
+        if (type === 'booking') return 'calendar-check';
+        if (type === 'message') return 'message-square';
+        return 'bell';
+      }
+
+      function renderNotifPanel(items, unreadMessages) {
+        const body = $('notifPanelBody');
+        const countEl = $('notifPanelCount');
+        const list = Array.isArray(items) ? items : [];
+        state.notifications = { unreadMessages: Number(unreadMessages) || 0, total: list.length, items: list };
+        if (countEl) {
+          const total = list.length + (Number(unreadMessages) || 0);
+          countEl.textContent = total > 0 ? (total + ' item' + (total === 1 ? '' : 's')) : 'Inbox zero';
+        }
+        if (!body) return;
+        if (!list.length) {
+          body.innerHTML = `<div class="empty-state"><i data-lucide="bell-off"></i><span>You're all caught up — no notifications.</span></div>`;
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+        body.innerHTML = list.map(it => {
+          const isBooking = it.type === 'booking';
+          const ico = notifItemIcon(it.type);
+          return `
+            <div class="notif-item" data-notif-id="${esc(it.id)}" data-notif-type="${esc(it.type)}" role="menuitem" tabindex="0">
+              <div class="notif-item-ico ${isBooking ? 'booking' : ''}"><i data-lucide="${ico}" class="w-4 h-4"></i></div>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold truncate">${esc(it.title || (isBooking ? 'Booking update' : 'New message'))}</p>
+                <p class="text-xs" style="color:var(--text-muted)">${esc(it.body || '')}</p>
+                <p class="notif-item-meta">${formatPaymentDate(it.created_at)}</p>
+              </div>
+            </div>`;
+        }).join('');
+        if (window.lucide) lucide.createIcons();
+        body.querySelectorAll('.notif-item').forEach(el => {
+          const open = () => {
+            const type = el.dataset.notifType;
+            closeNotifPanel();
+            switchSection(type === 'booking' ? 'bookings' : 'messages');
+          };
+          el.addEventListener('click', open);
+          el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
         });
       }
+
+      async function loadNotifications() {
+        try {
+          const data = await apiCall('/client/notifications');
+          const items = (data && data.items) || [];
+          const unread = Number(data && data.unreadMessages) || 0;
+          // total badge = unread messages + all booking/message items surfaced
+          const total = unread + items.length;
+          setNotifDot(total);
+          renderNotifPanel(items, unread);
+        } catch (err) {
+          if (err && err.status === 401) return;
+          // notifications are non-critical — never spam the user on failure
+          setNotifDot(0);
+          const body = $('notifPanelBody');
+          if (body) body.innerHTML = `<div class="empty-state"><i data-lucide="bell-off"></i><span>Could not load notifications.</span></div>`;
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+
+      function openNotifPanel() {
+        const panel = $('notifPanel');
+        const bell = $('notifBell');
+        if (!panel || !bell) return;
+        panel.classList.add('open');
+        bell.setAttribute('aria-expanded', 'true');
+        // refresh the moment the panel opens so the user sees fresh items
+        loadNotifications();
+      }
+
+      function closeNotifPanel() {
+        const panel = $('notifPanel');
+        const bell = $('notifBell');
+        if (panel) panel.classList.remove('open');
+        if (bell) bell.setAttribute('aria-expanded', 'false');
+      }
+
+      function toggleNotifPanel() {
+        const panel = $('notifPanel');
+        if (!panel) return;
+        if (panel.classList.contains('open')) closeNotifPanel();
+        else openNotifPanel();
+      }
+
+      function initNotifBell() {
+        const bell = $('notifBell');
+        if (!bell) return;
+        bell.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleNotifPanel();
+        });
+        // outside-click close — use composedPath() so a node removed during
+        // the same event cycle (detached target) still resolves correctly.
+        document.addEventListener('click', (e) => {
+          const panel = $('notifPanel');
+          if (!panel || !panel.classList.contains('open')) return;
+          const wrap = $('notifBellWrap');
+          const path = e.composedPath ? e.composedPath() : [];
+          if (wrap && (path.length ? path.includes(wrap) : wrap.contains(e.target))) return;
+          closeNotifPanel();
+        });
+        // Escape closes the panel
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') closeNotifPanel();
+        });
+      }
+
+      function startNotifPoll() {
+        if (notifPollTimer) clearInterval(notifPollTimer);
+        notifPollTimer = setInterval(() => {
+          // skip while a modal is open to avoid stealing focus / duplicate prompts
+          if ($('globalModal')?.classList.contains('active')) return;
+          loadNotifications();
+        }, 30000);
+      }
+
+      document.addEventListener('click', (e) => {
+        const picker = $('emojiPicker');
+        if (!picker || picker.style.display === 'none') return;
+        if (picker.contains(e.target)) return;
+        if (e.target.closest('button[onclick*="toggleEmojiPicker"]')) return;
+        closeEmojiPicker();
+      });
 
       /* ---------- BOOT ---------- */
       async function startDashboard() {
@@ -3084,6 +4436,7 @@ function updateProfileHeader() {
         Loader.skeleton('recentMeasurements', { rows: 2 });
         Loader.skeleton('bookingsList', { rows: 2 });
         Loader.skeleton('achievementsGrid', { rows: 4, height: 84 });
+        Loader.skeleton('invoicesList', { rows: 3, height: 56 });
         Loader.skeletonChart('activityChart', true);
         Loader.skeletonChart('weightProgressChart', true);
 
@@ -3097,6 +4450,12 @@ function updateProfileHeader() {
           Loader.skeletonChart('weightProgressChart', false);
         }
 
+        // Boot-load invoices + notifications (run after the dashboard batch
+        // so they don't contend with the initial render), then poll notifs.
+        loadInvoices();
+        loadNotifications();
+        startNotifPoll();
+
         clearInterval(state.refreshTimer);
         state.refreshTimer = setInterval(async () => {
           if ($('globalModal')?.classList.contains('active')) return;
@@ -3107,6 +4466,19 @@ function updateProfileHeader() {
             if (err.status === 401) location.replace('login.html');
           }
         }, 30000);
+
+        // If the user picked a plan on login/signup (?plan=), pre-select it
+        // and auto-open the subscribe modal, then clear the pending value.
+        try {
+          const pendingPlan = sessionStorage.getItem('combo.selectedPlan');
+          if (pendingPlan) {
+            sessionStorage.removeItem('combo.selectedPlan');
+            if (PLANS.some(p => p.id === pendingPlan)) {
+              selectedPlanId = pendingPlan;
+              window.openSubscribeModal();
+            }
+          }
+        } catch (_) { /* sessionStorage unavailable — ignore */ }
       }
 
       function boot() {
@@ -3116,6 +4488,13 @@ function updateProfileHeader() {
         initLogout();
         initKeyboard();
         initPayments();
+        initNotifBell();
+
+        const recentCat = EMOJI_CATEGORIES.find(c => c.id === 'recent');
+        if (recentCat) recentCat.emojis = loadRecentEmojis();
+        renderEmojiTabs();
+        renderEmojiGrid();
+
         if (window.lucide) lucide.createIcons();
 
         if (window.currentUser) {
@@ -3133,6 +4512,7 @@ function updateProfileHeader() {
 
       window.addEventListener('beforeunload', () => {
         if (state.refreshTimer) clearInterval(state.refreshTimer);
+        if (notifPollTimer) clearInterval(notifPollTimer);
       });
     })();
   </script>

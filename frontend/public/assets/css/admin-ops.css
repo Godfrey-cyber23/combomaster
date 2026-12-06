@@ -1,0 +1,100 @@
+/* ═══ admin-ops.css — styles for the operations extension
+   Uses the dashboard's existing CSS variables so the new UI
+   matches the dark theme. Light theme inherits automatically.
+   ═══════════════════════════════════════════════════════ */
+
+/* Connection banner — fixed top, full width */
+.ops-conn-banner {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: center; gap: .5rem;
+  padding: .55rem 1rem;
+  background: #b45309; color: #fff;
+  font-size: .85rem; font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+  transition: opacity .25s;
+}
+.ops-conn-banner.ops-conn-ok { background: var(--c-green, #16a34a); }
+.ops-conn-banner.ops-conn-lost { background: var(--c-red, #dc2626); }
+.ops-conn-banner.hidden { display: none; }
+
+/* Generic toolbar (search + filters + apply/reset) */
+.ops-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+  padding: .65rem .85rem; margin-bottom: .75rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: .65rem;
+}
+.ops-toolbar .ops-search { flex: 1 1 14rem; min-width: 12rem; }
+.ops-toolbar .form-input { font-size: .85rem; padding: .4rem .6rem; }
+.ops-toolbar button { font-size: .85rem; padding: .4rem .8rem; }
+
+/* Bulk action bar (shared shape with comms-bulk-bar) */
+.ops-bulk-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .75rem; padding: .75rem 1rem; margin-bottom: .75rem;
+  background: var(--bg-card);
+  border: 1px solid var(--gold);
+  border-radius: .75rem;
+  position: sticky; top: 0; z-index: 20;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+}
+.ops-bulk-bar.hidden { display: none; }
+.ops-bulk-bar .comms-bulk-count { font-weight: 600; color: var(--gold); font-family: 'Oswald', sans-serif; }
+.ops-bulk-bar .comms-bulk-count span { font-size: 1.15rem; margin-right: .25rem; }
+.ops-bulk-bar .comms-bulk-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* Row checkbox column */
+.ops-row-check { width: 1.05rem; height: 1.05rem; accent-color: var(--gold); cursor: pointer; }
+
+/* Pagination */
+.ops-pager {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .3rem;
+  padding: .85rem 0 .25rem; justify-content: center;
+}
+.ops-pager .ops-page-info { color: var(--text-muted); font-size: .8rem; margin-right: .5rem; }
+.ops-pager .ops-page-btn {
+  min-width: 2rem; padding: .3rem .55rem;
+  font-size: .8rem; border-radius: .4rem;
+}
+.ops-pager .ops-page-btn.active {
+  background: var(--gold); color: #0b0b0b; border-color: var(--gold);
+}
+.ops-pager .ops-page-btn:disabled { opacity: .4; cursor: not-allowed; }
+.ops-pager span { color: var(--text-muted); padding: 0 .15rem; }
+
+/* Edit-client modal grid */
+.ops-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
+.ops-edit-grid .comms-field { display: flex; flex-direction: column; gap: .3rem; }
+.ops-edit-grid .comms-field > span { font-size: .8rem; color: var(--text-muted); font-weight: 500; }
+.ops-edit-actions { grid-column: 1 / -1; display: flex; gap: .5rem; justify-content: flex-end; }
+
+/* Idle / forget warning modal */
+.ops-idle { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .35rem; padding: 1rem; }
+.ops-idle .ops-actions { display: flex; gap: .5rem; }
+
+/* Notes */
+.ops-notes { display: flex; flex-direction: column; gap: .85rem; }
+.ops-note-composer { display: flex; flex-direction: column; gap: .5rem; }
+.ops-note-composer textarea { resize: vertical; min-height: 5rem; }
+.ops-note-pin { display: flex; align-items: center; gap: .4rem; font-size: .8rem; color: var(--text-muted); }
+.ops-notes-list { display: flex; flex-direction: column; gap: .5rem; max-height: 50vh; overflow-y: auto; }
+.ops-note {
+  padding: .55rem .75rem; background: var(--bg-secondary);
+  border: 1px solid var(--border-color); border-radius: .5rem;
+}
+.ops-note.pinned { border-left: 3px solid var(--gold); }
+.ops-note-body { font-size: .88rem; color: var(--text-main); white-space: pre-wrap; word-wrap: break-word; }
+.ops-note-meta { font-size: .72rem; color: var(--text-muted); margin-top: .25rem; }
+
+/* Plan assignment + generic form */
+.ops-edit-grid label.ops-note-pin { grid-column: 1 / -1; }
+
+/* Responsive */
+@media (max-width: 640px) {
+  .ops-toolbar { flex-direction: column; align-items: stretch; }
+  .ops-toolbar .ops-search { width: 100%; }
+  .ops-edit-grid { grid-template-columns: 1fr; }
+  .ops-bulk-bar { position: static; }
+  .ops-bulk-bar .comms-bulk-actions button { flex: 1 1 auto; }
+}

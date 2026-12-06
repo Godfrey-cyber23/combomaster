@@ -94,6 +94,12 @@
             font-family: 'Oswald', sans-serif;
         }
 
+        #plans-filter .active-filter {
+            background: rgba(var(--gold-rgb), 0.15);
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
         /* ===== NAVIGATION ===== */
         nav {
             z-index: 50;
@@ -222,117 +228,47 @@
 
         /* ===== HERO ANIMATIONS ===== */
         @keyframes heroFadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-                filter: blur(6px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-                filter: blur(0);
-            }
+            from { opacity: 0; transform: translateY(30px); filter: blur(6px); }
+            to   { opacity: 1; transform: translateY(0);    filter: blur(0); }
         }
 
         @keyframes wordSlideUp {
-            from {
-                opacity: 0;
-                transform: translateY(100%);
-                filter: blur(10px);
-            }
-
-            60% {
-                opacity: 1;
-                filter: blur(0);
-            }
-
-            80% {
-                transform: translateY(-4%);
-            }
-
-            100% {
-                opacity: 1;
-                transform: translateY(0);
-                filter: blur(0);
-            }
+            from { opacity: 0; transform: translateY(100%); filter: blur(10px); }
+            60%  { opacity: 1; filter: blur(0); }
+            80%  { transform: translateY(-4%); }
+            100% { opacity: 1; transform: translateY(0); filter: blur(0); }
         }
 
         @keyframes lineExpand {
-            from {
-                width: 0;
-                opacity: 0;
-            }
-
-            to {
-                width: 80px;
-                opacity: 1;
-            }
+            from { width: 0;    opacity: 0; }
+            to   { width: 80px; opacity: 1; }
         }
 
         @keyframes heroImageZoom {
-            from {
-                transform: scale(1.15);
-            }
-
-            to {
-                transform: scale(1.05);
-            }
+            from { transform: scale(1.15); }
+            to   { transform: scale(1.05); }
         }
 
         @keyframes particleFloat {
-            0% {
-                opacity: 0;
-                transform: translateY(0) translateX(0) scale(0);
-            }
-
-            15% {
-                opacity: 0.7;
-                transform: scale(1);
-            }
-
-            50% {
-                opacity: 0.4;
-            }
-
-            100% {
-                opacity: 0;
-                transform: translateY(-200px) translateX(var(--drift, 20px)) scale(0);
-            }
+            0%   { opacity: 0;   transform: translateY(0) translateX(0) scale(0); }
+            15%  { opacity: 0.7; transform: scale(1); }
+            50%  { opacity: 0.4; }
+            100% { opacity: 0;   transform: translateY(-200px) translateX(var(--drift, 20px)) scale(0); }
         }
 
         @keyframes goldShimmer {
-            0% {
-                background-position: 200% center;
-            }
-
-            100% {
-                background-position: -200% center;
-            }
+            0%   { background-position: 200% center; }
+            100% { background-position: -200% center; }
         }
 
         @keyframes scrollBounce {
-
-            0%,
-            100% {
-                transform: translateY(0);
-            }
-
-            50% {
-                transform: translateY(8px);
-            }
+            0%, 100% { transform: translateY(0); }
+            50%      { transform: translateY(8px); }
         }
 
         @keyframes pulse-gold {
-
-            0%,
-            100% {
-                box-shadow: 0 0 0 0 rgba(var(--gold-rgb), 0.4);
-            }
-
-            50% {
-                box-shadow: 0 0 20px 5px rgba(var(--gold-rgb), 0.15);
-            }
+            0%, 100% { box-shadow: 0 0 0 0 rgba(var(--gold-rgb), 0.4); }
+            50%      { box-shadow: 0 0 20px 5px rgba(var(--gold-rgb), 0.15); }
         }
 
         .hero-animate {
@@ -539,11 +475,9 @@
             .custom-meal-card {
                 grid-template-columns: 1fr 1fr;
             }
-
             .custom-meal-card .card-image {
                 height: 100%;
             }
-
             .custom-meal-card .card-image img {
                 height: 100%;
                 object-fit: cover;
@@ -552,11 +486,9 @@
 
         /* ===== COMPACT MOBILE MEAL CARDS ===== */
         .meal-card {
-            /* Prevent content overflow on narrow screens */
             min-width: 0;
         }
 
-        /* Feature list: tighter on mobile, normal on larger */
         .feature-list li {
             display: flex;
             align-items: flex-start;
@@ -580,7 +512,6 @@
                 gap: 0.5rem;
                 align-items: center;
             }
-
             .feature-list li svg {
                 width: 1rem;
                 height: 1rem;
@@ -588,7 +519,6 @@
             }
         }
 
-        /* Custom meal card: smaller image on mobile */
         .custom-meal-card .card-image {
             height: 12rem;
         }
@@ -599,7 +529,6 @@
             }
         }
 
-        /* Line clamp helper for mobile descriptions */
         .line-clamp-2 {
             display: -webkit-box;
             -webkit-line-clamp: 2;
@@ -608,7 +537,6 @@
         }
 
         @media (min-width: 640px) {
-
             .line-clamp-2,
             .sm\:line-clamp-none {
                 display: block;
@@ -617,7 +545,6 @@
             }
         }
 
-        /* Tighter section spacing on mobile */
         @media (max-width: 640px) {
             .section-padding {
                 padding-top: 1.5rem;
@@ -627,7 +554,6 @@
 
         /* ===== REDUCED MOTION ===== */
         @media (prefers-reduced-motion: reduce) {
-
             .hero-animate,
             .hero-word,
             .hero-line,
@@ -639,7 +565,6 @@
                 transform: none !important;
                 filter: none !important;
             }
-
             .reveal-on-scroll {
                 opacity: 1 !important;
                 transform: none !important;
@@ -659,7 +584,11 @@
     </div>
 
     <!-- Prevent theme flash before layout.js loads -->
-    <script>if (localStorage.getItem('cm-theme') === 'light') document.body.classList.add('light-theme');</script>
+    <script>
+        if (localStorage.getItem('cm-theme') === 'light' || localStorage.getItem('theme') === 'light') {
+            document.body.classList.add('light-theme');
+        }
+    </script>
 
     <!-- Shared navbar injected here -->
     <div id="site-navbar"></div>
@@ -671,8 +600,9 @@
 
         <!-- Background Image -->
         <div class="absolute inset-0">
-            <img src="res.cloudinary.com/xfcqi4ts/image/upload/v1793988397/Meal_prep.jpg" alt="" class="hero-bg-img w-full h-full object-cover select-none"
-                draggable="false" onerror="this.src='https://res.cloudinary.com/xfcqi4ts/image/upload/v1793988397/Meal_prep.jpg'">
+            <img src="https://res.cloudinary.com/xfcqi4ts/image/upload/v1793988397/Meal_prep.jpg" alt=""
+                class="hero-bg-img w-full h-full object-cover select-none" draggable="false"
+                onerror="this.src='https://picsum.photos/seed/mealprep-hero/1600/900.jpg'">
         </div>
 
         <!-- Overlays -->
@@ -758,195 +688,60 @@
     <section id="plans" class="py-8 sm:py-12 md:py-16 section-padding">
         <div class="max-w-7xl mx-auto px-3 sm:px-6">
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 lg:gap-6 mb-6 sm:mb-8">
+            <!-- Filter chips -->
+            <div id="plans-filter" class="flex flex-wrap justify-center gap-2 mb-8">
+                <button class="btn-outline px-4 py-1.5 rounded-full text-xs font-semibold active-filter"
+                    data-filter="all">All</button>
+                <button class="btn-outline px-4 py-1.5 rounded-full text-xs font-semibold"
+                    data-filter="weight-loss">Weight Loss</button>
+                <button class="btn-outline px-4 py-1.5 rounded-full text-xs font-semibold"
+                    data-filter="muscle-gain">Muscle Gain</button>
+                <button class="btn-outline px-4 py-1.5 rounded-full text-xs font-semibold"
+                    data-filter="competition">Competition</button>
+                <button class="btn-outline px-4 py-1.5 rounded-full text-xs font-semibold"
+                    data-filter="lifestyle">Lifestyle</button>
+            </div>
 
-                <!-- Weight Loss Plan -->
-                <div class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden reveal-on-scroll meal-card">
-                    <!-- Mobile: horizontal layout / Desktop: vertical -->
-                    <div class="flex sm:block">
-                        <div class="w-24 h-24 sm:w-full sm:h-44 md:h-52 flex-shrink-0 overflow-hidden relative">
-                            <img src="https://images.herzindagi.info/image/2024/Jan/Paleo-Diet-for-weight-loss.jpg"
-                                alt="Weight Loss Meal Plan" class="meal-card-img w-full h-full object-cover"
-                                onerror="this.src='https://picsum.photos/seed/mealweight/600/400.jpg'">
-                            <div
-                                class="absolute inset-0 bg-gradient-to-t from-brand-card/80 to-transparent hidden sm:block">
-                            </div>
-                            <div class="absolute bottom-2 left-2 sm:bottom-4 sm:left-4">
-                                <span
-                                    class="bg-green-500/20 text-green-400 text-[0.6rem] sm:text-xs font-semibold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border border-green-500/30 backdrop-blur-sm">Weight
-                                    Loss</span>
-                            </div>
-                        </div>
-                        <div class="p-3 sm:p-5 md:p-6 flex flex-col flex-1 min-w-0">
-                            <h3
-                                class="font-display text-sm sm:text-lg md:text-xl font-semibold tracking-tight mb-1 sm:mb-2 leading-tight">
-                                Weight Loss Meal Plan</h3>
-                            <p
-                                class="text-[0.7rem] sm:text-sm text-muted-custom mb-2 sm:mb-4 flex-grow leading-snug line-clamp-2 sm:line-clamp-none">
-                                Calorie-controlled meals with balanced macros for sustainable fat loss.</p>
-                            <ul class="feature-list space-y-1 sm:space-y-2 mb-3 sm:mb-5 hidden sm:block">
-                                <li><i data-lucide="check" class="w-4 h-4"></i> 7-day meal schedule</li>
-                                <li><i data-lucide="check" class="w-4 h-4"></i> Calorie & macro breakdown</li>
-                                <li><i data-lucide="check" class="w-4 h-4"></i> Shopping lists included</li>
-                            </ul>
-                            <div class="flex items-center justify-between mt-auto gap-2">
-                                <span
-                                    class="font-display text-base sm:text-xl md:text-2xl font-semibold text-gold">K300</span>
-                                <button onclick="showToast('Weight Loss Plan added to cart!')"
-                                    class="btn-gold px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-md sm:rounded-lg text-[0.6rem] sm:text-xs font-semibold tracking-wide uppercase whitespace-nowrap">Buy</button>
-                            </div>
-                        </div>
-                    </div>
+            <!-- Populated by JS from /api/public/plans -->
+            <div id="plans-grid"
+                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 lg:gap-6 mb-6 sm:mb-8">
+                <div class="glass-card rounded-xl sm:rounded-2xl overflow-hidden animate-pulse" style="height:300px">
                 </div>
-
-                <!-- Muscle Gain Plan -->
-                <div class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden reveal-on-scroll meal-card"
-                    style="transition-delay: 0.08s;">
-                    <div class="flex sm:block">
-                        <div class="w-24 h-24 sm:w-full sm:h-44 md:h-52 flex-shrink-0 overflow-hidden relative">
-                            <img src="https://fitnessvolt.com/wp-content/uploads/2017/03/perfect-meals.jpg"
-                                alt="Muscle Gain Meal Plan" class="meal-card-img w-full h-full object-cover"
-                                onerror="this.src='https://picsum.photos/seed/mealmuscle/600/400.jpg'">
-                            <div
-                                class="absolute inset-0 bg-gradient-to-t from-brand-card/80 to-transparent hidden sm:block">
-                            </div>
-                            <div class="absolute bottom-2 left-2 sm:bottom-4 sm:left-4">
-                                <span
-                                    class="bg-blue-500/20 text-blue-400 text-[0.6rem] sm:text-xs font-semibold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border border-blue-500/30 backdrop-blur-sm">Muscle
-                                    Gain</span>
-                            </div>
-                        </div>
-                        <div class="p-3 sm:p-5 md:p-6 flex flex-col flex-1 min-w-0">
-                            <h3
-                                class="font-display text-sm sm:text-lg md:text-xl font-semibold tracking-tight mb-1 sm:mb-2 leading-tight">
-                                Muscle Gain Meal Plan</h3>
-                            <p
-                                class="text-[0.7rem] sm:text-sm text-muted-custom mb-2 sm:mb-4 flex-grow leading-snug line-clamp-2 sm:line-clamp-none">
-                                High-protein surplus meals to fuel muscle growth and recovery.</p>
-                            <ul class="feature-list space-y-1 sm:space-y-2 mb-3 sm:mb-5 hidden sm:block">
-                                <li><i data-lucide="check" class="w-4 h-4"></i> High-protein recipes</li>
-                                <li><i data-lucide="check" class="w-4 h-4"></i> Pre & post workout meals</li>
-                                <li><i data-lucide="check" class="w-4 h-4"></i> Supplement guidance</li>
-                            </ul>
-                            <div class="flex items-center justify-between mt-auto gap-2">
-                                <span
-                                    class="font-display text-base sm:text-xl md:text-2xl font-semibold text-gold">K380</span>
-                                <button onclick="showToast('Muscle Gain Plan added to cart!')"
-                                    class="btn-gold px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-md sm:rounded-lg text-[0.6rem] sm:text-xs font-semibold tracking-wide uppercase whitespace-nowrap">Buy</button>
-                            </div>
-                        </div>
-                    </div>
+                <div class="glass-card rounded-xl sm:rounded-2xl overflow-hidden animate-pulse" style="height:300px">
                 </div>
+                <div class="glass-card rounded-xl sm:rounded-2xl overflow-hidden animate-pulse" style="height:300px">
+                </div>
+            </div>
 
-                <!-- Competition Diet (Featured) -->
-                <div class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden relative reveal-on-scroll meal-card"
-                    style="transition-delay: 0.16s;">
+            <!-- Free E-Book Download -->
+            <div class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden reveal-on-scroll meal-card mb-6 sm:mb-8"
+                style="transition-delay: 0.08s;">
+                <div class="p-4 sm:p-6 md:p-8 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 md:gap-8">
                     <div
-                        class="absolute top-0 left-0 right-0 h-0.5 sm:h-1 bg-brand-gold rounded-t-xl sm:rounded-t-2xl z-10">
+                        class="flex-shrink-0 w-14 h-14 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-xl sm:rounded-2xl bg-brand-gold/10 flex items-center justify-center">
+                        <i data-lucide="download" class="w-7 h-7 sm:w-10 sm:h-10 md:w-12 md:h-12 text-gold"></i>
                     </div>
-                    <div class="flex sm:block">
-                        <div class="w-24 h-24 sm:w-full sm:h-44 md:h-52 flex-shrink-0 overflow-hidden relative">
-                            <img src="https://i.pinimg.com/originals/cb/ab/c7/cbabc743201057af1ab8b86ba57889bc.jpg"
-                                alt="Competition Diet Plan" class="meal-card-img w-full h-full object-cover"
-                                onerror="this.src='https://picsum.photos/seed/mealcomp/600/400.jpg'">
-                            <div
-                                class="absolute inset-0 bg-gradient-to-t from-brand-card/80 to-transparent hidden sm:block">
-                            </div>
-                            <div class="absolute bottom-2 left-2 sm:bottom-4 sm:left-4">
-                                <span
-                                    class="bg-brand-gold/20 text-gold text-[0.6rem] sm:text-xs font-semibold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border border-brand-gold/30 backdrop-blur-sm">Competition</span>
-                            </div>
-                        </div>
-                        <div class="p-3 sm:p-5 md:p-6 flex flex-col flex-1 min-w-0">
-                            <h3
-                                class="font-display text-sm sm:text-lg md:text-xl font-semibold tracking-tight mb-1 sm:mb-2 leading-tight">
-                                Competition Diet</h3>
-                            <p
-                                class="text-[0.7rem] sm:text-sm text-muted-custom mb-2 sm:mb-4 flex-grow leading-snug line-clamp-2 sm:line-clamp-none">
-                                Peak week protocols, carb loading, and stage-ready nutrition.</p>
-                            <ul class="feature-list space-y-1 sm:space-y-2 mb-3 sm:mb-5 hidden sm:block">
-                                <li><i data-lucide="check" class="w-4 h-4"></i> Peak week protocol</li>
-                                <li><i data-lucide="check" class="w-4 h-4"></i> Carb cycling schedule</li>
-                                <li><i data-lucide="check" class="w-4 h-4"></i> Coach support included</li>
-                            </ul>
-                            <div class="flex items-center justify-between mt-auto gap-2">
-                                <span
-                                    class="font-display text-base sm:text-xl md:text-2xl font-semibold text-gold">K700</span>
-                                <button onclick="showToast('Competition Diet added to cart!')"
-                                    class="btn-gold px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-md sm:rounded-lg text-[0.6rem] sm:text-xs font-semibold tracking-wide uppercase whitespace-nowrap">Buy</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Healthy Lifestyle Plan -->
-                <div class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden reveal-on-scroll meal-card">
-                    <div class="flex sm:block">
-                        <div class="w-24 h-24 sm:w-full sm:h-44 md:h-52 flex-shrink-0 overflow-hidden relative">
-                            <img src="https://static.vecteezy.com/system/resources/previews/038/810/976/non_2x/ai-generated-a-well-portioned-plate-featuring-grilled-chicken-quinoa-and-steamed-vegetables-free-photo.jpeg"
-                                alt="Healthy Lifestyle Plan" class="meal-card-img w-full h-full object-cover"
-                                onerror="this.src='https://picsum.photos/seed/meallife/600/400.jpg'">
-                            <div
-                                class="absolute inset-0 bg-gradient-to-t from-brand-card/80 to-transparent hidden sm:block">
-                            </div>
-                            <div class="absolute bottom-2 left-2 sm:bottom-4 sm:left-4">
-                                <span
-                                    class="bg-emerald-500/20 text-emerald-400 text-[0.6rem] sm:text-xs font-semibold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border border-emerald-500/30 backdrop-blur-sm">Lifestyle</span>
-                            </div>
-                        </div>
-                        <div class="p-3 sm:p-5 md:p-6 flex flex-col flex-1 min-w-0">
-                            <h3
-                                class="font-display text-sm sm:text-lg md:text-xl font-semibold tracking-tight mb-1 sm:mb-2 leading-tight">
-                                Healthy Lifestyle Plan</h3>
-                            <p
-                                class="text-[0.7rem] sm:text-sm text-muted-custom mb-2 sm:mb-4 flex-grow leading-snug line-clamp-2 sm:line-clamp-none">
-                                Balanced nutrition for everyday wellness and weight maintenance.</p>
-                            <ul class="feature-list space-y-1 sm:space-y-2 mb-3 sm:mb-5 hidden sm:block">
-                                <li><i data-lucide="check" class="w-4 h-4"></i> Balanced macros</li>
-                                <li><i data-lucide="check" class="w-4 h-4"></i> Family-friendly options</li>
-                                <li><i data-lucide="check" class="w-4 h-4"></i> Meal prep guides</li>
-                            </ul>
-                            <div class="flex items-center justify-between mt-auto gap-2">
-                                <span
-                                    class="font-display text-base sm:text-xl md:text-2xl font-semibold text-gold">K250</span>
-                                <button onclick="showToast('Healthy Lifestyle Plan added to cart!')"
-                                    class="btn-gold px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-md sm:rounded-lg text-[0.6rem] sm:text-xs font-semibold tracking-wide uppercase whitespace-nowrap">Buy</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Free E-Book Download -->
-                <div class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden reveal-on-scroll meal-card sm:col-span-2 lg:col-span-2"
-                    style="transition-delay: 0.08s;">
-                    <div class="p-4 sm:p-6 md:p-8 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 md:gap-8">
-                        <div
-                            class="flex-shrink-0 w-14 h-14 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-xl sm:rounded-2xl bg-brand-gold/10 flex items-center justify-center">
-                            <i data-lucide="download" class="w-7 h-7 sm:w-10 sm:h-10 md:w-12 md:h-12 text-gold"></i>
-                        </div>
-                        <div class="text-center sm:text-left flex-1 min-w-0">
-                            <h3
-                                class="font-display text-base sm:text-lg md:text-xl font-semibold tracking-tight mb-1 sm:mb-2">
-                                Free Nutrition E-Book</h3>
-                            <p class="text-[0.7rem] sm:text-sm text-muted-custom mb-3 sm:mb-4 leading-snug">Download our
-                                free "10 Rules of Effective Fat Loss" guide. Start making smarter food choices today.
-                            </p>
-                            <form onsubmit="handleNewsletter(event)"
-                                class="flex flex-col sm:flex-row gap-2 max-w-md mx-auto sm:mx-0">
-                                <input type="email" required placeholder="Enter your email"
-                                    class="flex-1 bg-[var(--input-bg)] border border-[var(--border-color)] rounded-lg px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none focus:border-brand-gold/50 transition-colors">
-                                <button type="submit"
-                                    class="btn-gold px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap">Download
-                                    Free</button>
-                            </form>
-                        </div>
+                    <div class="text-center sm:text-left flex-1 min-w-0">
+                        <h3
+                            class="font-display text-base sm:text-lg md:text-xl font-semibold tracking-tight mb-1 sm:mb-2">
+                            Free Nutrition E-Book</h3>
+                        <p class="text-[0.7rem] sm:text-sm text-muted-custom mb-3 sm:mb-4 leading-snug">Download our
+                            free "10 Rules of Effective Fat Loss" guide. Start making smarter food choices today.
+                        </p>
+                        <form onsubmit="handleNewsletter(event)"
+                            class="flex flex-col sm:flex-row gap-2 max-w-md mx-auto sm:mx-0">
+                            <input type="email" required placeholder="Enter your email"
+                                class="flex-1 bg-[var(--input-bg)] border border-[var(--border-color)] rounded-lg px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none focus:border-brand-gold/50 transition-colors">
+                            <button type="submit"
+                                class="btn-gold px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap">Download
+                                Free</button>
+                        </form>
                     </div>
                 </div>
             </div>
 
-            <!-- Custom Meal Plan Wide Card -->
-            <div
-                class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden custom-meal-card reveal-on-scroll">
+            <!-- Custom Meal Plan Wide Card (inside max-w-7xl now) -->
+            <div class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden custom-meal-card reveal-on-scroll">
                 <div class="card-image h-48 sm:h-64 lg:h-auto overflow-hidden">
                     <img src="https://tse1.mm.bing.net/th/id/OIP.gMIrXxZflDTSCeYIAkwpzQHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3"
                         alt="Custom Meal Plan" class="meal-card-img w-full h-full object-cover"
@@ -956,8 +751,7 @@
                     <span
                         class="bg-purple-500/20 text-purple-400 text-[0.6rem] sm:text-xs font-semibold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full border border-purple-500/30 w-fit mb-3 sm:mb-4">Most
                         Popular</span>
-                    <h3
-                        class="font-display text-lg sm:text-2xl font-semibold tracking-tight mb-2 sm:mb-3 leading-tight">
+                    <h3 class="font-display text-lg sm:text-2xl font-semibold tracking-tight mb-2 sm:mb-3 leading-tight">
                         Customized Meal Plan</h3>
                     <p class="text-[0.75rem] sm:text-sm text-muted-custom mb-4 sm:mb-6 leading-snug">Fully personalized
                         meal plan built around your dietary preferences, allergies, schedule, and specific fitness
@@ -969,7 +763,7 @@
                         <li><i data-lucide="check" class="w-4 h-4"></i> Recipe book included</li>
                     </ul>
                     <div class="flex flex-wrap items-center gap-3 sm:gap-4">
-                        <span class="font-display text-xl sm:text-2xl font-semibold text-gold">K480<span
+                        <span class="font-display text-xl sm:text-2xl font-semibold text-gold">$59<span
                                 class="text-sm sm:text-lg text-muted-custom">/mo</span></span>
                         <button onclick="showToast('Custom Meal Plan subscription added to cart!')"
                             class="btn-gold px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg text-xs sm:text-sm font-semibold tracking-wide uppercase">Subscribe
@@ -1026,138 +820,153 @@
 
     <!-- Footer -->
     <div id="site-footer"></div>
+
     <script src="assets/js/session.js" defer></script>
     <script src="assets/js/loader.js" defer></script>
     <script src="../components/layout.js"></script>
 
     <script>
-        // ===== THEME TOGGLE =====
-        function initTheme() {
-            var saved = localStorage.getItem('theme');
-            if (saved === 'light') document.body.classList.add('light-theme');
-            updateThemeIcons();
-        }
+        (function () {
+            let allPlans = [];
+            let activeFilter = 'all';
 
-        function toggleTheme() {
-            document.body.classList.toggle('light-theme');
-            var isLight = document.body.classList.contains('light-theme');
-            localStorage.setItem('theme', isLight ? 'light' : 'dark');
-            updateThemeIcons();
-        }
+            const TAG = {
+                green: 'bg-green-500/20 text-green-400 border-green-500/30',
+                blue: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+                gold: 'bg-brand-gold/20 text-gold border-brand-gold/30',
+                purple: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+                emerald: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+                red: 'bg-red-500/20 text-red-400 border-red-500/30',
+                slate: 'bg-slate-500/20 text-slate-300 border-slate-500/30'
+            };
 
-        function updateThemeIcons() {
-            var isLight = document.body.classList.contains('light-theme');
-            var iconName = isLight ? 'sun' : 'moon';
-            var desktopIcon = document.getElementById('theme-icon-desktop');
-            if (desktopIcon) desktopIcon.setAttribute('data-lucide', iconName);
-            var mobileIcon = document.getElementById('theme-icon-mobile');
-            if (mobileIcon) mobileIcon.setAttribute('data-lucide', iconName);
-            if (window.lucide) lucide.createIcons();
-        }
-
-        // ===== MOBILE MENU =====
-        function closeMobileMenu() {
-            var menu = document.getElementById('mobile-menu');
-            if (menu) menu.classList.remove('open');
-        }
-
-        function initMobileMenu() {
-            var toggle = document.getElementById('mobile-toggle');
-            var menu = document.getElementById('mobile-menu');
-            if (toggle && menu) {
-                toggle.addEventListener('click', function () { menu.classList.toggle('open'); });
+            function escapeHtml(s) {
+                return String(s ?? '').replace(/[&<>"']/g, c => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[c]));
             }
-        }
 
-        // ===== TOAST =====
-        function showToast(message) {
-            var toast = document.getElementById('toast');
-            var msgEl = document.getElementById('toast-message');
-            if (toast && msgEl) {
-                msgEl.textContent = message;
-                toast.classList.add('show');
-                setTimeout(function () { toast.classList.remove('show'); }, 3000);
-            }
-        }
-
-        // ===== NEWSLETTER / E-BOOK FORM =====
-        function handleNewsletter(e) {
-            e.preventDefault();
-            showToast('E-Book download link sent to your email!');
-            e.target.reset();
-        }
-
-        // ===== SCROLL REVEAL =====
-        var scrollObserver = null;
-
-        function initScrollReveal() {
-            var elements = document.querySelectorAll('.reveal-on-scroll:not(.is-visible)');
-            if (scrollObserver) scrollObserver.disconnect();
-
-            scrollObserver = new IntersectionObserver(function (entries) {
-                entries.forEach(function (entry) {
-                    if (entry.isIntersecting) {
-                        entry.target.classList.add('is-visible');
-                        scrollObserver.unobserve(entry.target);
+            async function loadPlans() {
+                const grid = document.getElementById('plans-grid');
+                try {
+                    const res = await fetch('/api/public/plans?type=meal', { credentials: 'same-origin' });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    allPlans = data.plans || [];
+                    render();
+                } catch (err) {
+                    console.error('Failed to load plans:', err);
+                    if (grid) {
+                        grid.innerHTML = `<p class="col-span-full text-center text-sm py-8" style="color:var(--text-muted)">
+                            Could not load meal plans. Please try again later.
+                        </p>`;
                     }
+                }
+            }
+
+            function render() {
+                const grid = document.getElementById('plans-grid');
+                if (!grid) return;
+
+                const filtered = allPlans.filter(p => {
+                    if (activeFilter === 'all') return true;
+                    return (p.tag || '').toLowerCase().includes(activeFilter.replace('-', ' '));
                 });
-            }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
 
-            elements.forEach(function (el) { scrollObserver.observe(el); });
-        }
-
-        // ===== NAVBAR SCROLL =====
-        function initNavScroll() {
-            var nav = document.getElementById('navbar');
-            if (!nav) return;
-            var ticking = false;
-            window.addEventListener('scroll', function () {
-                if (!ticking) {
-                    requestAnimationFrame(function () {
-                        nav.classList.toggle('nav-scrolled', window.scrollY > 60);
-                        ticking = false;
-                    });
-                    ticking = true;
+                if (!filtered.length) {
+                    const isFiltered = activeFilter !== 'all';
+                    grid.innerHTML = `
+                        <div class="col-span-full text-center py-12">
+                            <i data-lucide="${isFiltered ? 'search-x' : 'salad'}" class="w-10 h-10 mx-auto mb-3" style="color:var(--text-muted);opacity:.5"></i>
+                            <p class="text-sm" style="color:var(--text-muted)">
+                                ${isFiltered ? 'No plans match this filter.' : 'No meal plans available yet. Check back soon!'}
+                            </p>
+                            ${isFiltered ? `<button onclick="document.querySelector('#plans-filter [data-filter=\\'all\\']').click()"
+                                class="btn-outline px-4 py-1.5 rounded-full text-xs mt-3">Show all plans</button>` : ''}
+                        </div>`;
+                    if (window.lucide) lucide.createIcons();
+                    return;
                 }
-            });
-        }
 
-        // ===== HERO PARALLAX =====
-        function initHeroParallax() {
-            var heroImg = document.querySelector('.hero-bg-img');
-            if (!heroImg) return;
-            var ticking = false;
-            window.addEventListener('scroll', function () {
-                if (!ticking) {
-                    requestAnimationFrame(function () {
-                        var scrolled = window.scrollY;
-                        var heroEl = document.getElementById('hero');
-                        if (heroEl && scrolled < heroEl.offsetHeight) {
-                            heroImg.style.transform = 'scale(1.05) translateY(' + (scrolled * 0.25) + 'px)';
-                        }
-                        ticking = false;
-                    });
-                    ticking = true;
+                grid.innerHTML = filtered.map((p, idx) => `
+                    <div class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden reveal-on-scroll meal-card ${p.featured ? 'relative' : ''}"
+                         style="transition-delay: ${idx * 0.06}s">
+                        ${p.featured ? '<div class="absolute top-0 left-0 right-0 h-0.5 sm:h-1 bg-brand-gold rounded-t-xl sm:rounded-t-2xl z-10"></div>' : ''}
+                        <div class="flex sm:block">
+                            <div class="w-24 h-24 sm:w-full sm:h-44 md:h-52 flex-shrink-0 overflow-hidden relative">
+                                <img src="${escapeHtml(p.image_url || `https://picsum.photos/seed/meal-${p.id}/600/400`)}"
+                                     alt="${escapeHtml(p.name)}"
+                                     class="meal-card-img w-full h-full object-cover"
+                                     onerror="this.src='https://picsum.photos/seed/fallback/600/400'">
+                                <div class="absolute inset-0 bg-gradient-to-t from-brand-card/80 to-transparent hidden sm:block"></div>
+                                ${p.tag ? `
+                                    <div class="absolute bottom-2 left-2 sm:bottom-4 sm:left-4">
+                                        <span class="text-[0.6rem] sm:text-xs font-semibold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border backdrop-blur-sm ${TAG[p.tag_color] || TAG.gold}">
+                                            ${escapeHtml(p.tag)}
+                                        </span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            <div class="p-3 sm:p-5 md:p-6 flex flex-col flex-1 min-w-0">
+                                <h3 class="font-display text-sm sm:text-lg md:text-xl font-semibold tracking-tight mb-1 sm:mb-2 leading-tight">
+                                    ${escapeHtml(p.name)}
+                                </h3>
+                                <p class="text-[0.7rem] sm:text-sm text-muted-custom mb-2 sm:mb-4 flex-grow leading-snug line-clamp-2 sm:line-clamp-none">
+                                    ${escapeHtml(p.description || '')}
+                                </p>
+                                ${(p.features || []).length ? `
+                                    <ul class="feature-list space-y-1 sm:space-y-2 mb-3 sm:mb-5 hidden sm:block">
+                                        ${p.features.slice(0, 4).map(f => `<li><i data-lucide="check" class="w-4 h-4"></i> ${escapeHtml(f)}</li>`).join('')}
+                                    </ul>
+                                ` : ''}
+                                <div class="flex items-center justify-between mt-auto gap-2">
+                                    <span class="font-display text-base sm:text-xl md:text-2xl font-semibold text-gold">
+                                        $${Number(p.price || 0).toFixed(0)}${p.price_unit === 'month' ? '<span class="text-xs text-muted">/mo</span>' : ''}
+                                    </span>
+                                    <button onclick="window.__buyPlan('${escapeHtml(String(p.id))}', ${JSON.stringify(escapeHtml(p.name))})"
+                                            class="btn-gold px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-md sm:rounded-lg text-[0.6rem] sm:text-xs font-semibold tracking-wide uppercase whitespace-nowrap">
+                                        ${p.price_unit === 'month' ? 'Subscribe' : 'Buy'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+                if (window.lucide) lucide.createIcons();
+                if (typeof initScrollReveal === 'function') initScrollReveal();
+            }
+
+            // Safe "buy" handler — replaces the inline onclick with proper escaping
+            window.__buyPlan = function (id, name) {
+                if (typeof showToast === 'function') {
+                    showToast(`${name} added to cart!`);
+                } else {
+                    console.log(`[buy] ${name} (${id})`);
                 }
+            };
+
+            // Filter chips
+            document.getElementById('plans-filter')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-filter]');
+                if (!btn) return;
+                activeFilter = btn.dataset.filter;
+                document.querySelectorAll('#plans-filter [data-filter]').forEach(b =>
+                    b.classList.toggle('active-filter', b === btn)
+                );
+                render();
             });
-        }
 
-        // ===== INIT =====
-        document.addEventListener('DOMContentLoaded', function () {
-            initTheme();
-            initMobileMenu();
-            initScrollReveal();
-            initNavScroll();
-            initHeroParallax();
-
-            var desktopToggle = document.getElementById('theme-toggle-desktop');
-            var mobileToggle = document.getElementById('theme-toggle-mobile');
-            if (desktopToggle) desktopToggle.addEventListener('click', toggleTheme);
-            if (mobileToggle) mobileToggle.addEventListener('click', toggleTheme);
-
-            if (window.lucide) lucide.createIcons();
-        });
+            // ⚠️ FIX: run immediately, not on DOMContentLoaded
+            // The script is at the bottom of <body>, so DOM is already parsed.
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', loadPlans);
+            } else {
+                loadPlans();
+            }
+        })();
     </script>
+
     <script src="assets/js/site-cms.js"></script>
 </body>
 

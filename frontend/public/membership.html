@@ -658,7 +658,7 @@
                     <div class="mt-6 flex items-end gap-1.5">
                         <span id="price-starter"
                             class="font-display text-4xl sm:text-5xl font-semibold text-gold leading-none">K350</span>
-                        <span class="text-sm text-muted-custom mb-1">/month</span>
+                        <span id="period-starter" class="text-sm text-muted-custom mb-1">/month</span>
                     </div>
                     <p id="note-starter" class="text-xs text-muted-custom mt-2 min-h-[2.5rem] leading-relaxed">Billed
                         monthly · cancel anytime</p>
@@ -691,7 +691,7 @@
                     <div class="mt-6 flex items-end gap-1.5">
                         <span id="price-premium"
                             class="font-display text-4xl sm:text-5xl font-semibold text-gold leading-none">K475</span>
-                        <span class="text-sm text-muted-custom mb-1">/month</span>
+                        <span id="period-premium" class="text-sm text-muted-custom mb-1">/month</span>
                     </div>
                     <p id="note-premium" class="text-xs text-muted-custom mt-2 min-h-[2.5rem] leading-relaxed">Billed
                         monthly · cancel anytime</p>
@@ -726,7 +726,7 @@
                     <div class="mt-6 flex items-end gap-1.5">
                         <span id="price-elite"
                             class="font-display text-4xl sm:text-5xl font-semibold text-gold leading-none">K600</span>
-                        <span class="text-sm text-muted-custom mb-1">/month</span>
+                        <span id="period-elite" class="text-sm text-muted-custom mb-1">/month</span>
                     </div>
                     <p id="note-elite" class="text-xs text-muted-custom mt-2 min-h-[2.5rem] leading-relaxed">Billed
                         monthly · cancel anytime</p>
@@ -909,9 +909,8 @@
                     <p class="text-sm text-muted-custom leading-relaxed">Our plans range from <strong
                             class="text-gold">K350/month</strong> (Starter) to <strong
                             class="text-gold">K600/month</strong> (Elite),
-                        with the Premium plan at K475/month. Quarterly billing saves you 10% and yearly billing saves
-                        you 20% — use
-                        the toggle above to see the exact figures.</p>
+                        with the Premium plan at K475/month. Quarterly and yearly plans include savings — use the
+                        toggle above to see the exact figures.</p>
                 </div>
                 <div class="glass-card rounded-xl p-5 sm:p-6 reveal-on-scroll" style="transition-delay: 0.05s;">
                     <h3 class="font-semibold mb-2 text-sm sm:text-base">Can I switch plans or billing periods later?
@@ -1055,31 +1054,34 @@
         // ===== BILLING PERIOD TOGGLE =====
         (function () {
             var PLANS = {
-                starter: { base: 350, prices: { monthly: 350, quarterly: 315, yearly: 280 } },
-                premium: { base: 475, prices: { monthly: 475, quarterly: 425, yearly: 380 } },
-                elite: { base: 600, prices: { monthly: 600, quarterly: 540, yearly: 480 } }
+                starter: { monthly: 350, quarterly: 945, yearly: 3360 },
+                premium: { monthly: 475, quarterly: 1280, yearly: 4560 },
+                elite: { monthly: 600, quarterly: 1620, yearly: 5760 }
             };
             var PERIOD_MONTHS = { monthly: 1, quarterly: 3, yearly: 12 };
+            var PERIOD_LABELS = { monthly: '/month', quarterly: '/quarter', yearly: '/year' };
+            var PERIOD_DESCRIPTIONS = { monthly: 'monthly', quarterly: 'every 3 months', yearly: 'once a year' };
             var fmt = function (n) { return 'K' + n.toLocaleString('en-US'); };
 
             function render(period) {
                 Object.keys(PLANS).forEach(function (key) {
                     var plan = PLANS[key];
                     var priceEl = document.getElementById('price-' + key);
+                    var periodEl = document.getElementById('period-' + key);
                     var noteEl = document.getElementById('note-' + key);
-                    if (!priceEl || !noteEl) return;
+                    if (!priceEl || !periodEl || !noteEl) return;
 
-                    var price = plan.prices[period];
-                    var total = price * PERIOD_MONTHS[period];
-                    var saved = (plan.base - price) * PERIOD_MONTHS[period];
+                    var price = plan[period];
+                    var saved = plan.monthly * PERIOD_MONTHS[period] - price;
 
                     priceEl.textContent = fmt(price);
+                    periodEl.textContent = PERIOD_LABELS[period];
                     noteEl.textContent = period === 'monthly'
                         ? 'Billed monthly · cancel anytime'
-                        : fmt(total) + ' billed ' + (period === 'quarterly' ? 'every 3 months' : 'once a year') +
+                        : 'Billed ' + PERIOD_DESCRIPTIONS[period] +
                         ' · you save ' + fmt(saved);
 
-                    [priceEl, noteEl].forEach(function (el) {
+                    [priceEl, periodEl, noteEl].forEach(function (el) {
                         el.classList.remove('tab-content');
                         void el.offsetWidth;
                         el.classList.add('tab-content');

@@ -173,7 +173,10 @@ app.use('/api', (request, response) => {
    SPA FALLBACK — every other GET returns index.html so the
    frontend can handle client-side routing
    ═══════════════════════════════════════════════════════ */
-app.get('{*splat}', (_request, response) => {
+app.get('{*splat}', (request, response) => {
+  if (/\.[a-z0-9]+$/i.test(request.path)) {
+    return response.status(404).type('text/plain').send('Not found');
+  }
   response.sendFile(path.join(publicDirectory, 'index.html'));
 });
 

@@ -6,6 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Meal Plans — ComboMaster Fitness</title>
 
+    <!-- Progressive enhancement flag: reveal-on-scroll only hides if JS is active -->
+    <script>document.documentElement.classList.add('js');</script>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link
@@ -53,19 +56,26 @@
         }
 
         body.light-theme {
-            --bg-base: #f8f9fc;
+            --bg-base: #f5f6f8;
             --bg-secondary: #ffffff;
-            --bg-card: rgba(255, 255, 255, 0.8);
-            --text-main: #1e1e2a;
-            --text-muted: #4b5563;
-            --border-color: rgba(0, 0, 0, 0.08);
-            --gold-rgb: 184 134 11;
-            --gold-accent: #9a7209;
+            --bg-card: rgba(255, 255, 255, 0.96);
+
+            --text-main: #171717;
+            --text-muted: #525866;
+
+            --border-color: rgba(23, 23, 23, 0.12);
+
+            --gold-rgb: 161 112 8;
+            --gold: rgb(var(--gold-rgb));
+            --gold-accent: #805900;
+
             --card-bg-solid: #ffffff;
-            --nav-bg: rgba(255, 255, 255, 0.95);
-            --tab-inactive: rgba(0, 0, 0, 0.05);
-            --tab-text: #1e1e2a;
-            --toast-bg: rgba(255, 255, 255, 0.95);
+            --nav-bg: rgba(255, 255, 255, 0.96);
+
+            --tab-inactive: rgba(23, 23, 23, 0.06);
+            --tab-text: #171717;
+
+            --toast-bg: rgba(255, 255, 255, 0.98);
             --input-bg: #ffffff;
         }
 
@@ -114,11 +124,6 @@
             box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
         }
 
-        body.light-theme nav.nav-scrolled {
-            background-color: rgba(255, 255, 255, 0.98);
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.08);
-        }
-
         /* ===== UTILITY ===== */
         .glass-card {
             background: var(--bg-card);
@@ -132,8 +137,9 @@
             color: var(--text-muted);
         }
 
+        /* Dark-mode gradient — slightly more saturated middle so it reads on #0F0F0F */
         .text-gradient {
-            background: linear-gradient(to right, var(--gold), #f5dfa0, var(--gold));
+            background: linear-gradient(to right, var(--gold), #e8c870, var(--gold));
             background-size: 200% 100%;
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -165,7 +171,42 @@
         }
 
         body.light-theme .btn-gold {
+            background: #a17008;
             color: #ffffff;
+            font-weight: 700;
+        }
+
+        body.light-theme .btn-gold:hover {
+            background: #805900;
+            color: #ffffff;
+        }
+
+        /* ===== LIGHT MODE HERO (kept readable over photo) ===== */
+        body.light-theme #hero .bg-black\/60 {
+            background-color: rgba(0, 0, 0, 0.48);
+        }
+
+        body.light-theme #hero .bg-gradient-to-t {
+            background-image: linear-gradient(to top,
+                    rgba(15, 15, 15, 0.85),
+                    rgba(15, 15, 15, 0.18),
+                    rgba(15, 15, 15, 0.35));
+        }
+
+        body.light-theme #hero .bg-gradient-to-b {
+            background-image: linear-gradient(to bottom,
+                    rgba(15, 15, 15, 0.55),
+                    transparent,
+                    rgba(15, 15, 15, 0.65));
+        }
+
+        body.light-theme #hero h1,
+        body.light-theme #hero p {
+            color: #ffffff;
+        }
+
+        body.light-theme #hero .text-muted-custom {
+            color: #e5e7eb;
         }
 
         .btn-outline {
@@ -228,47 +269,117 @@
 
         /* ===== HERO ANIMATIONS ===== */
         @keyframes heroFadeIn {
-            from { opacity: 0; transform: translateY(30px); filter: blur(6px); }
-            to   { opacity: 1; transform: translateY(0);    filter: blur(0); }
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+                filter: blur(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+                filter: blur(0);
+            }
         }
 
         @keyframes wordSlideUp {
-            from { opacity: 0; transform: translateY(100%); filter: blur(10px); }
-            60%  { opacity: 1; filter: blur(0); }
-            80%  { transform: translateY(-4%); }
-            100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+            from {
+                opacity: 0;
+                transform: translateY(100%);
+                filter: blur(10px);
+            }
+
+            60% {
+                opacity: 1;
+                filter: blur(0);
+            }
+
+            80% {
+                transform: translateY(-4%);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+                filter: blur(0);
+            }
         }
 
         @keyframes lineExpand {
-            from { width: 0;    opacity: 0; }
-            to   { width: 80px; opacity: 1; }
+            from {
+                width: 0;
+                opacity: 0;
+            }
+
+            to {
+                width: 80px;
+                opacity: 1;
+            }
         }
 
         @keyframes heroImageZoom {
-            from { transform: scale(1.15); }
-            to   { transform: scale(1.05); }
+            from {
+                transform: scale(1.15);
+            }
+
+            to {
+                transform: scale(1.05);
+            }
         }
 
         @keyframes particleFloat {
-            0%   { opacity: 0;   transform: translateY(0) translateX(0) scale(0); }
-            15%  { opacity: 0.7; transform: scale(1); }
-            50%  { opacity: 0.4; }
-            100% { opacity: 0;   transform: translateY(-200px) translateX(var(--drift, 20px)) scale(0); }
+            0% {
+                opacity: 0;
+                transform: translateY(0) translateX(0) scale(0);
+            }
+
+            15% {
+                opacity: 0.7;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-200px) translateX(var(--drift, 20px)) scale(0);
+            }
         }
 
         @keyframes goldShimmer {
-            0%   { background-position: 200% center; }
-            100% { background-position: -200% center; }
+            0% {
+                background-position: 200% center;
+            }
+
+            100% {
+                background-position: -200% center;
+            }
         }
 
         @keyframes scrollBounce {
-            0%, 100% { transform: translateY(0); }
-            50%      { transform: translateY(8px); }
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(8px);
+            }
         }
 
         @keyframes pulse-gold {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(var(--gold-rgb), 0.4); }
-            50%      { box-shadow: 0 0 20px 5px rgba(var(--gold-rgb), 0.15); }
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(var(--gold-rgb), 0.4);
+            }
+
+            50% {
+                box-shadow: 0 0 20px 5px rgba(var(--gold-rgb), 0.15);
+            }
         }
 
         .hero-animate {
@@ -334,18 +445,31 @@
             }
         }
 
-        /* ===== SCROLL REVEAL ===== */
-        .reveal-on-scroll {
+        /* ===== SCROLL REVEAL — progressive enhancement =====
+           Content is visible by default. It only hides when the
+           <html> element has the 'js' class (added by the inline
+           script in <head>). This guarantees content is never
+           trapped invisible if JavaScript errors out. */
+        html.js .reveal-on-scroll {
             opacity: 0;
             transform: translateY(30px) scale(0.97);
             filter: blur(4px);
             transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        .reveal-on-scroll.is-visible {
+        html.js .reveal-on-scroll.is-visible {
             opacity: 1;
             transform: translateY(0) scale(1);
             filter: blur(0);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html.js .reveal-on-scroll {
+                opacity: 1 !important;
+                transform: none !important;
+                filter: none !important;
+                transition: none !important;
+            }
         }
 
         /* ===== CARD IMAGE HOVER ===== */
@@ -360,17 +484,33 @@
         /* ===== FEATURE LIST ===== */
         .feature-list li {
             display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.875rem;
+            align-items: flex-start;
+            gap: 0.375rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
+            line-height: 1.35;
         }
 
         .feature-list li svg {
-            width: 1rem;
-            height: 1rem;
+            width: 0.875rem;
+            height: 0.875rem;
             color: var(--gold);
             flex-shrink: 0;
+            margin-top: 0.125rem;
+        }
+
+        @media (min-width: 640px) {
+            .feature-list li {
+                font-size: 0.8125rem;
+                gap: 0.5rem;
+                align-items: center;
+            }
+
+            .feature-list li svg {
+                width: 1rem;
+                height: 1rem;
+                margin-top: 0;
+            }
         }
 
         /* ===== CUSTOM SCROLLBAR ===== */
@@ -401,8 +541,8 @@
 
         @media (max-width: 640px) {
             .section-padding {
-                padding-top: 3rem;
-                padding-bottom: 3rem;
+                padding-top: 1.5rem;
+                padding-bottom: 1.5rem;
             }
         }
 
@@ -445,14 +585,6 @@
             touch-action: manipulation;
         }
 
-        body.light-theme .glass-card {
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-        }
-
-        body.light-theme nav {
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-        }
-
         .section-padding {
             padding-top: 4rem;
             padding-bottom: 4rem;
@@ -475,47 +607,14 @@
             .custom-meal-card {
                 grid-template-columns: 1fr 1fr;
             }
+
             .custom-meal-card .card-image {
                 height: 100%;
             }
+
             .custom-meal-card .card-image img {
                 height: 100%;
                 object-fit: cover;
-            }
-        }
-
-        /* ===== COMPACT MOBILE MEAL CARDS ===== */
-        .meal-card {
-            min-width: 0;
-        }
-
-        .feature-list li {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.375rem;
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            line-height: 1.35;
-        }
-
-        .feature-list li svg {
-            width: 0.875rem;
-            height: 0.875rem;
-            color: var(--gold);
-            flex-shrink: 0;
-            margin-top: 0.125rem;
-        }
-
-        @media (min-width: 640px) {
-            .feature-list li {
-                font-size: 0.8125rem;
-                gap: 0.5rem;
-                align-items: center;
-            }
-            .feature-list li svg {
-                width: 1rem;
-                height: 1rem;
-                margin-top: 0;
             }
         }
 
@@ -529,6 +628,10 @@
             }
         }
 
+        .meal-card {
+            min-width: 0;
+        }
+
         .line-clamp-2 {
             display: -webkit-box;
             -webkit-line-clamp: 2;
@@ -537,6 +640,7 @@
         }
 
         @media (min-width: 640px) {
+
             .line-clamp-2,
             .sm\:line-clamp-none {
                 display: block;
@@ -545,15 +649,9 @@
             }
         }
 
-        @media (max-width: 640px) {
-            .section-padding {
-                padding-top: 1.5rem;
-                padding-bottom: 1.5rem;
-            }
-        }
-
         /* ===== REDUCED MOTION ===== */
         @media (prefers-reduced-motion: reduce) {
+
             .hero-animate,
             .hero-word,
             .hero-line,
@@ -565,12 +663,152 @@
                 transform: none !important;
                 filter: none !important;
             }
-            .reveal-on-scroll {
-                opacity: 1 !important;
-                transform: none !important;
-                filter: none !important;
-                transition: none !important;
-            }
+        }
+
+        /* ═══════════════════════════════════════════════
+           LIGHT MODE — consolidated overrides.
+           Every rule uses !important because Tailwind CDN
+           injects its stylesheet AFTER this <style> block,
+           so equal-specificity rules would otherwise lose.
+           ═══════════════════════════════════════════════ */
+
+        /* Cards */
+        body.light-theme .glass-card {
+            background: #ffffff;
+            border-color: rgba(23, 23, 23, 0.10);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.045);
+        }
+
+        body.light-theme .card-hover:hover {
+            border-color: rgba(var(--gold-rgb), 0.55);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Buttons */
+        body.light-theme .btn-outline {
+            color: #805900;
+            border-color: rgba(var(--gold-rgb), 0.55);
+        }
+
+        body.light-theme .btn-outline:hover,
+        body.light-theme #plans-filter .active-filter {
+            background: rgba(var(--gold-rgb), 0.12);
+            color: #805900;
+            border-color: #a17008;
+        }
+
+        /* Muted text */
+        body.light-theme .text-muted-custom,
+        body.light-theme .feature-list li {
+            color: #525866 !important;
+        }
+
+        /* Tag pill colours — must beat Tailwind CDN */
+        body.light-theme .text-purple-400  { color: #6b21a8 !important; }
+        body.light-theme .text-green-400   { color: #15803d !important; }
+        body.light-theme .text-blue-400    { color: #1d4ed8 !important; }
+        body.light-theme .text-emerald-400 { color: #047857 !important; }
+        body.light-theme .text-red-400     { color: #b91c1c !important; }
+        body.light-theme .text-slate-300   { color: #334155 !important; }
+        body.light-theme .text-gold        { color: #805900 !important; }
+
+        /* Gradient text — pale #f5dfa0 is invisible on white */
+        body.light-theme .text-gradient {
+            background: linear-gradient(to right, #805900, #b18426, #805900) !important;
+            -webkit-background-clip: text !important;
+            background-clip: text !important;
+            -webkit-text-fill-color: transparent !important;
+        }
+
+        /* Navigation */
+        body.light-theme nav {
+            background-color: var(--nav-bg);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        body.light-theme nav.nav-scrolled {
+            background-color: rgba(255, 255, 255, 0.98);
+        }
+
+        /* Inputs */
+        body.light-theme input,
+        body.light-theme textarea,
+        body.light-theme select {
+            background-color: var(--input-bg);
+            color: var(--text-main);
+            border-color: var(--border-color);
+        }
+
+        body.light-theme input::placeholder,
+        body.light-theme textarea::placeholder {
+            color: #737b89;
+            opacity: 1;
+        }
+
+        body.light-theme input:focus,
+        body.light-theme textarea:focus,
+        body.light-theme select:focus {
+            border-color: var(--gold);
+            outline: none;
+        }
+
+        /* Toast */
+        body.light-theme .toast {
+            background: #ffffff;
+            color: #171717;
+            border-color: var(--border-color);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+        }
+
+        body.light-theme .custom-meal-card .bg-purple-500\/20 {
+            background-color: rgba(107, 33, 168, 0.10);
+            border-color: rgba(107, 33, 168, 0.25);
+        }
+
+        /* ═══════════════════════════════════════════════
+           LIGHT MODE — "How It Works" section
+           #how-it-works gives us a stable hook (ID specificity
+           beats every Tailwind class), so no race with the
+           arbitrary-value bg-[var(--bg-secondary)] selector.
+           ═══════════════════════════════════════════════ */
+
+        body.light-theme #how-it-works {
+            background-color: #f5f6f8;
+            border-top-color: rgba(23, 23, 23, 0.12);
+        }
+
+        body.light-theme #how-it-works h2,
+        body.light-theme #how-it-works h3 {
+            color: #171717 !important;
+        }
+
+        body.light-theme #how-it-works p {
+            color: #4b5563 !important;
+        }
+
+        body.light-theme #how-it-works .text-gold {
+            color: #8a6000 !important;
+        }
+
+        body.light-theme #how-it-works .text-gradient {
+            background: linear-gradient(to right, #805900, #b18426, #805900) !important;
+            -webkit-background-clip: text !important;
+            background-clip: text !important;
+            -webkit-text-fill-color: transparent !important;
+        }
+
+        body.light-theme #how-it-works .bg-brand-gold\/10 {
+            background-color: rgba(161, 112, 8, 0.12) !important;
+        }
+
+        /* Section headings in any .section-padding */
+        body.light-theme section.section-padding h2,
+        body.light-theme section.section-padding h3 {
+            color: #171717 !important;
+        }
+
+        body.light-theme section.section-padding p {
+            color: #4b5563 !important;
         }
     </style>
 </head>
@@ -583,11 +821,18 @@
         <span id="toast-message" class="text-sm font-medium"></span>
     </div>
 
-    <!-- Prevent theme flash before layout.js loads -->
+    <!-- Prevent theme flash before layout.js loads.
+         Reads new key first, falls back to legacy key. -->
     <script>
-        if (localStorage.getItem('cm-theme') === 'light' || localStorage.getItem('theme') === 'light') {
-            document.body.classList.add('light-theme');
-        }
+        (function () {
+            var theme = 'dark';
+            try {
+                theme = localStorage.getItem('cm-theme')
+                     || localStorage.getItem('theme')
+                     || 'dark';
+            } catch (_) { }
+            if (theme === 'light') document.body.classList.add('light-theme');
+        })();
     </script>
 
     <!-- Shared navbar injected here -->
@@ -598,24 +843,20 @@
     <!-- ============================================ -->
     <section id="hero" class="relative min-h-[85vh] flex items-center justify-center overflow-hidden">
 
-        <!-- Background Image -->
         <div class="absolute inset-0">
             <img src="https://res.cloudinary.com/xfcqi4ts/image/upload/v1793988397/Meal_prep.jpg" alt=""
                 class="hero-bg-img w-full h-full object-cover select-none" draggable="false"
                 onerror="this.src='https://picsum.photos/seed/mealprep-hero/1600/900.jpg'">
         </div>
 
-        <!-- Overlays -->
         <div class="absolute inset-0 bg-black/60"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/30 to-[#050505]/60"></div>
         <div class="absolute inset-0 bg-gradient-to-b from-[#050505]/70 via-transparent to-[#050505]"></div>
 
-        <!-- Gold ambient glow -->
         <div
             class="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-amber-500/[0.04] blur-[150px] pointer-events-none">
         </div>
 
-        <!-- Gold floating particles -->
         <div class="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
             <span class="particle" style="left:10%; top:55%; --size:3px; --d:0s; --dur:14s; --drift:25px;"></span>
             <span class="particle" style="left:25%; top:30%; --size:2px; --d:3s; --dur:12s; --drift:-15px;"></span>
@@ -625,10 +866,8 @@
             <span class="particle" style="left:62%; top:40%; --size:2px; --d:7s; --dur:15s; --drift:-20px;"></span>
         </div>
 
-        <!-- Hero Content -->
         <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 text-center pt-24 pb-20 w-full">
 
-            <!-- Badge -->
             <div class="hero-animate" style="--delay: 0.1s">
                 <div
                     class="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full border border-brand-gold/30 bg-brand-gold/[0.08] backdrop-blur-sm mb-8">
@@ -638,12 +877,10 @@
                 </div>
             </div>
 
-            <!-- Decorative Gold Line -->
             <div class="flex justify-center mb-8 hero-animate" style="--delay: 0.3s">
                 <div class="hero-line" style="--delay: 0.4s"></div>
             </div>
 
-            <!-- Title — word-by-word animation -->
             <h1 class="font-display font-semibold tracking-tight mb-8 hero-title">
                 <span class="hero-title-line">
                     <span class="hero-word" style="--i:0">MEAL</span>
@@ -657,12 +894,10 @@
                 </span>
             </h1>
 
-            <!-- Second decorative line -->
             <div class="flex justify-center mb-8 hero-animate" style="--delay: 1.2s">
                 <div class="hero-line" style="--delay: 1.3s"></div>
             </div>
 
-            <!-- Description -->
             <div class="hero-animate" style="--delay: 1.1s">
                 <p
                     class="text-sm sm:text-base md:text-lg lg:text-xl text-muted-custom leading-relaxed max-w-2xl mx-auto">
@@ -671,7 +906,6 @@
                 </p>
             </div>
 
-            <!-- Scroll hint -->
             <div class="hero-animate mt-14" style="--delay: 1.8s">
                 <a href="#plans"
                     class="scroll-indicator inline-flex flex-col items-center gap-2 text-muted-custom hover:text-gold transition-colors">
@@ -688,22 +922,20 @@
     <section id="plans" class="py-8 sm:py-12 md:py-16 section-padding">
         <div class="max-w-7xl mx-auto px-3 sm:px-6">
 
-            <!-- Filter chips -->
             <div id="plans-filter" class="flex flex-wrap justify-center gap-2 mb-8">
                 <button class="btn-outline px-4 py-1.5 rounded-full text-xs font-semibold active-filter"
-                    data-filter="all">All</button>
-                <button class="btn-outline px-4 py-1.5 rounded-full text-xs font-semibold"
-                    data-filter="weight-loss">Weight Loss</button>
-                <button class="btn-outline px-4 py-1.5 rounded-full text-xs font-semibold"
-                    data-filter="muscle-gain">Muscle Gain</button>
-                <button class="btn-outline px-4 py-1.5 rounded-full text-xs font-semibold"
-                    data-filter="competition">Competition</button>
-                <button class="btn-outline px-4 py-1.5 rounded-full text-xs font-semibold"
-                    data-filter="lifestyle">Lifestyle</button>
+                    data-filter="all" aria-pressed="true">All</button>
+                <button class="btn-outline px-4 py-1.5 rounded-full text-xs font-semibold" data-filter="weight-loss"
+                    aria-pressed="false">Weight Loss</button>
+                <button class="btn-outline px-4 py-1.5 rounded-full text-xs font-semibold" data-filter="muscle-gain"
+                    aria-pressed="false">Muscle Gain</button>
+                <button class="btn-outline px-4 py-1.5 rounded-full text-xs font-semibold" data-filter="competition"
+                    aria-pressed="false">Competition</button>
+                <button class="btn-outline px-4 py-1.5 rounded-full text-xs font-semibold" data-filter="lifestyle"
+                    aria-pressed="false">Lifestyle</button>
             </div>
 
-            <!-- Populated by JS from /api/public/plans -->
-            <div id="plans-grid"
+            <div id="plans-grid" aria-live="polite" aria-busy="true"
                 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 lg:gap-6 mb-6 sm:mb-8">
                 <div class="glass-card rounded-xl sm:rounded-2xl overflow-hidden animate-pulse" style="height:300px">
                 </div>
@@ -713,7 +945,6 @@
                 </div>
             </div>
 
-            <!-- Free E-Book Download -->
             <div class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden reveal-on-scroll meal-card mb-6 sm:mb-8"
                 style="transition-delay: 0.08s;">
                 <div class="p-4 sm:p-6 md:p-8 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 md:gap-8">
@@ -728,20 +959,19 @@
                         <p class="text-[0.7rem] sm:text-sm text-muted-custom mb-3 sm:mb-4 leading-snug">Download our
                             free "10 Rules of Effective Fat Loss" guide. Start making smarter food choices today.
                         </p>
-                        <form onsubmit="handleNewsletter(event)"
-                            class="flex flex-col sm:flex-row gap-2 max-w-md mx-auto sm:mx-0">
+                        <form id="ebook-form" class="flex flex-col sm:flex-row gap-2 max-w-md mx-auto sm:mx-0">
                             <input type="email" required placeholder="Enter your email"
                                 class="flex-1 bg-[var(--input-bg)] border border-[var(--border-color)] rounded-lg px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none focus:border-brand-gold/50 transition-colors">
                             <button type="submit"
-                                class="btn-gold px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap">Download
-                                Free</button>
+                                class="btn-gold px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap">Request
+                                E-Book</button>
                         </form>
                     </div>
                 </div>
             </div>
 
-            <!-- Custom Meal Plan Wide Card (inside max-w-7xl now) -->
-            <div class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden custom-meal-card reveal-on-scroll">
+            <div
+                class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden custom-meal-card reveal-on-scroll">
                 <div class="card-image h-48 sm:h-64 lg:h-auto overflow-hidden">
                     <img src="https://tse1.mm.bing.net/th/id/OIP.gMIrXxZflDTSCeYIAkwpzQHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3"
                         alt="Custom Meal Plan" class="meal-card-img w-full h-full object-cover"
@@ -751,7 +981,8 @@
                     <span
                         class="bg-purple-500/20 text-purple-400 text-[0.6rem] sm:text-xs font-semibold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full border border-purple-500/30 w-fit mb-3 sm:mb-4">Most
                         Popular</span>
-                    <h3 class="font-display text-lg sm:text-2xl font-semibold tracking-tight mb-2 sm:mb-3 leading-tight">
+                    <h3
+                        class="font-display text-lg sm:text-2xl font-semibold tracking-tight mb-2 sm:mb-3 leading-tight">
                         Customized Meal Plan</h3>
                     <p class="text-[0.75rem] sm:text-sm text-muted-custom mb-4 sm:mb-6 leading-snug">Fully personalized
                         meal plan built around your dietary preferences, allergies, schedule, and specific fitness
@@ -763,11 +994,9 @@
                         <li><i data-lucide="check" class="w-4 h-4"></i> Recipe book included</li>
                     </ul>
                     <div class="flex flex-wrap items-center gap-3 sm:gap-4">
-                        <span class="font-display text-xl sm:text-2xl font-semibold text-gold">$59<span
-                                class="text-sm sm:text-lg text-muted-custom">/mo</span></span>
-                        <button onclick="showToast('Custom Meal Plan subscription added to cart!')"
-                            class="btn-gold px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg text-xs sm:text-sm font-semibold tracking-wide uppercase">Subscribe
-                            Now</button>
+                        <button type="button" data-custom-plan
+                            class="btn-gold px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg text-xs sm:text-sm font-semibold tracking-wide uppercase">
+                            Enquire About a Custom Plan</button>
                     </div>
                 </div>
             </div>
@@ -776,9 +1005,10 @@
     </section>
 
     <!-- ============================================ -->
-    <!-- How It Works Section -->
+    <!-- How It Works Section — stable #how-it-works hook for light mode -->
     <!-- ============================================ -->
-    <section class="py-12 sm:py-16 border-t border-[var(--border-color)] section-padding bg-[var(--bg-secondary)]">
+    <section id="how-it-works"
+        class="py-12 sm:py-16 border-t border-[var(--border-color)] section-padding bg-[var(--bg-secondary)]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6">
             <div class="text-center mb-12 reveal-on-scroll">
                 <span class="text-xs font-semibold tracking-widest uppercase text-gold">How It Works</span>
@@ -821,16 +1051,23 @@
     <!-- Footer -->
     <div id="site-footer"></div>
 
-    <script src="assets/js/session.js" defer></script>
-    <script src="assets/js/loader.js" defer></script>
-    <script src="../components/layout.js"></script>
+    <!-- Shared scripts — all deferred, in dependency order -->
+    <script src="/assets/js/session.js" defer></script>
+    <script src="/components/layout.js" defer></script>
+    <script src="/assets/js/loader.js" defer></script>
+    <script src="/assets/js/cart.js" defer></script>
+    <script src="/assets/js/site-cms.js" defer></script>
 
     <script>
         (function () {
+            'use strict';
+
             let allPlans = [];
             let activeFilter = 'all';
+            const grid = document.getElementById('plans-grid');
+            const filterBar = document.getElementById('plans-filter');
 
-            const TAG = {
+            const TAG_CLASSES = {
                 green: 'bg-green-500/20 text-green-400 border-green-500/30',
                 blue: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
                 gold: 'bg-brand-gold/20 text-gold border-brand-gold/30',
@@ -840,134 +1077,255 @@
                 slate: 'bg-slate-500/20 text-slate-300 border-slate-500/30'
             };
 
-            function escapeHtml(s) {
-                return String(s ?? '').replace(/[&<>"']/g, c => ({
+            function escapeHtml(value) {
+                return String(value ?? '').replace(/[&<>"']/g, char => ({
                     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-                }[c]));
+                }[char]));
+            }
+
+            function safeImageUrl(value, fallback) {
+                if (typeof value !== 'string' || !value.trim()) return fallback;
+                try {
+                    const url = new URL(value, window.location.origin);
+                    if (url.protocol === 'https:' || (url.protocol === 'http:' && url.origin === window.location.origin)) {
+                        return url.href;
+                    }
+                } catch (_) { }
+                return fallback;
+            }
+
+            function normaliseCategory(value) {
+                return String(value ?? '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+            }
+
+            function notify(message) {
+                const toast = document.getElementById('toast');
+                const messageNode = document.getElementById('toast-message');
+                if (!toast || !messageNode) {
+                    window.alert(message);
+                    return;
+                }
+                messageNode.textContent = message;
+                toast.classList.add('show');
+                window.clearTimeout(notify.timer);
+                notify.timer = window.setTimeout(() => toast.classList.remove('show'), 3500);
+            }
+
+            function renderLoading() {
+                if (!grid) return;
+                grid.setAttribute('aria-busy', 'true');
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-12" role="status">
+                        <div class="inline-block w-8 h-8 border-2 border-[var(--border-color)] border-t-[var(--gold)] rounded-full animate-spin mb-3" aria-hidden="true"></div>
+                        <p class="text-sm" style="color:var(--text-muted)">Loading meal plans…</p>
+                    </div>`;
+            }
+
+            function renderError() {
+                if (!grid) return;
+                grid.setAttribute('aria-busy', 'false');
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-12" role="alert">
+                        <i data-lucide="wifi-off" class="w-10 h-10 mx-auto mb-3" style="color:var(--text-muted);opacity:.6" aria-hidden="true"></i>
+                        <p class="text-sm mb-4" style="color:var(--text-muted)">We couldn't load meal plans. Check your connection and try again.</p>
+                        <button type="button" data-retry-plans class="btn-outline px-5 py-2 rounded-full text-xs font-semibold">Try Again</button>
+                    </div>`;
+                if (window.lucide) window.lucide.createIcons();
             }
 
             async function loadPlans() {
-                const grid = document.getElementById('plans-grid');
+                if (!grid) return;
+                renderLoading();
                 try {
-                    const res = await fetch('/api/public/plans?type=meal', { credentials: 'same-origin' });
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                    const data = await res.json();
-                    allPlans = data.plans || [];
-                    render();
-                } catch (err) {
-                    console.error('Failed to load plans:', err);
-                    if (grid) {
-                        grid.innerHTML = `<p class="col-span-full text-center text-sm py-8" style="color:var(--text-muted)">
-                            Could not load meal plans. Please try again later.
-                        </p>`;
+                    const response = await fetch('/api/public/plans?type=meal', {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!response.ok) throw new Error(`Meal plans request failed (${response.status})`);
+                    const data = await response.json();
+                    if (!data || !Array.isArray(data.plans)) {
+                        throw new Error('Unexpected meal plans response format');
                     }
+                    allPlans = data.plans.filter(plan => plan && typeof plan === 'object');
+                    render();
+                } catch (error) {
+                    console.error('Failed to load meal plans:', error);
+                    renderError();
                 }
             }
 
             function render() {
-                const grid = document.getElementById('plans-grid');
                 if (!grid) return;
-
-                const filtered = allPlans.filter(p => {
+                const filtered = allPlans.filter(plan => {
                     if (activeFilter === 'all') return true;
-                    return (p.tag || '').toLowerCase().includes(activeFilter.replace('-', ' '));
+                    const category = normaliseCategory(plan.tag || plan.category || plan.goal);
+                    return category.includes(normaliseCategory(activeFilter));
                 });
 
+                grid.setAttribute('aria-busy', 'false');
                 if (!filtered.length) {
-                    const isFiltered = activeFilter !== 'all';
+                    const filteredView = activeFilter !== 'all';
                     grid.innerHTML = `
                         <div class="col-span-full text-center py-12">
-                            <i data-lucide="${isFiltered ? 'search-x' : 'salad'}" class="w-10 h-10 mx-auto mb-3" style="color:var(--text-muted);opacity:.5"></i>
+                            <i data-lucide="${filteredView ? 'search-x' : 'salad'}" class="w-10 h-10 mx-auto mb-3" style="color:var(--text-muted);opacity:.5" aria-hidden="true"></i>
                             <p class="text-sm" style="color:var(--text-muted)">
-                                ${isFiltered ? 'No plans match this filter.' : 'No meal plans available yet. Check back soon!'}
+                                ${filteredView ? 'No plans match this category.' : 'No meal plans are available yet. Please check back soon.'}
                             </p>
-                            ${isFiltered ? `<button onclick="document.querySelector('#plans-filter [data-filter=\\'all\\']').click()"
-                                class="btn-outline px-4 py-1.5 rounded-full text-xs mt-3">Show all plans</button>` : ''}
+                            ${filteredView ? '<button type="button" data-show-all class="btn-outline px-4 py-1.5 rounded-full text-xs mt-3">Show all plans</button>' : ''}
                         </div>`;
-                    if (window.lucide) lucide.createIcons();
+                    if (window.lucide) window.lucide.createIcons();
                     return;
                 }
 
-                grid.innerHTML = filtered.map((p, idx) => `
-                    <div class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden reveal-on-scroll meal-card ${p.featured ? 'relative' : ''}"
-                         style="transition-delay: ${idx * 0.06}s">
-                        ${p.featured ? '<div class="absolute top-0 left-0 right-0 h-0.5 sm:h-1 bg-brand-gold rounded-t-xl sm:rounded-t-2xl z-10"></div>' : ''}
-                        <div class="flex sm:block">
-                            <div class="w-24 h-24 sm:w-full sm:h-44 md:h-52 flex-shrink-0 overflow-hidden relative">
-                                <img src="${escapeHtml(p.image_url || `https://picsum.photos/seed/meal-${p.id}/600/400`)}"
-                                     alt="${escapeHtml(p.name)}"
-                                     class="meal-card-img w-full h-full object-cover"
-                                     onerror="this.src='https://picsum.photos/seed/fallback/600/400'">
-                                <div class="absolute inset-0 bg-gradient-to-t from-brand-card/80 to-transparent hidden sm:block"></div>
-                                ${p.tag ? `
-                                    <div class="absolute bottom-2 left-2 sm:bottom-4 sm:left-4">
-                                        <span class="text-[0.6rem] sm:text-xs font-semibold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border backdrop-blur-sm ${TAG[p.tag_color] || TAG.gold}">
-                                            ${escapeHtml(p.tag)}
-                                        </span>
+                grid.innerHTML = filtered.map((plan, index) => {
+                    const id = String(plan.id ?? '');
+                    const name = String(plan.name ?? 'Meal Plan');
+                    const fallbackImage = `https://picsum.photos/seed/meal-${encodeURIComponent(id || index)}/600/400`;
+                    const image = safeImageUrl(plan.image_url, fallbackImage);
+                    const tagClass = TAG_CLASSES[String(plan.tag_color || '').toLowerCase()] || TAG_CLASSES.gold;
+                    const features = Array.isArray(plan.features) ? plan.features.slice(0, 4) : [];
+                    const price = Number(plan.price);
+                    const hasPrice = plan.price !== null && plan.price !== undefined && plan.price !== '' && Number.isFinite(price) && price >= 0;
+                    const priceMarkup = hasPrice
+                        ? `$${price.toFixed(2)}${plan.price_unit === 'month' ? '<span class="text-xs text-muted-custom">/mo</span>' : ''}`
+                        : '<span class="text-sm text-muted-custom">Contact us for pricing</span>';
+                    return `
+                        <article class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden reveal-on-scroll meal-card ${plan.featured ? 'relative' : ''}"
+                                 style="transition-delay:${index * 0.06}s">
+                            ${plan.featured ? '<div class="absolute top-0 left-0 right-0 h-0.5 sm:h-1 bg-brand-gold rounded-t-xl sm:rounded-t-2xl z-10"></div>' : ''}
+                            <div class="flex sm:block">
+                                <div class="w-24 h-24 sm:w-full sm:h-44 md:h-52 flex-shrink-0 overflow-hidden relative">
+                                    <img src="${escapeHtml(image)}" alt="${escapeHtml(name)}" loading="lazy" decoding="async"
+                                         class="meal-card-img w-full h-full object-cover"
+                                         onerror="this.onerror=null;this.src='https://picsum.photos/seed/meal-fallback/600/400'">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-brand-card/80 to-transparent hidden sm:block"></div>
+                                    ${plan.tag ? `<div class="absolute bottom-2 left-2 sm:bottom-4 sm:left-4"><span class="text-[0.6rem] sm:text-xs font-semibold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full border backdrop-blur-sm ${tagClass}">${escapeHtml(plan.tag)}</span></div>` : ''}
+                                </div>
+                                <div class="p-3 sm:p-5 md:p-6 flex flex-col flex-1 min-w-0">
+                                    <h3 class="font-display text-sm sm:text-lg md:text-xl font-semibold tracking-tight mb-1 sm:mb-2 leading-tight">${escapeHtml(name)}</h3>
+                                    <p class="text-[0.7rem] sm:text-sm text-muted-custom mb-2 sm:mb-4 flex-grow leading-snug line-clamp-2 sm:line-clamp-none">${escapeHtml(plan.description || '')}</p>
+                                    ${features.length ? `<ul class="feature-list space-y-1 sm:space-y-2 mb-3 sm:mb-5 hidden sm:block">${features.map(feature => `<li><i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>${escapeHtml(feature)}</li>`).join('')}</ul>` : ''}
+                                    <div class="flex items-center justify-between mt-auto gap-2">
+                                        <span class="font-display text-base sm:text-xl md:text-2xl font-semibold text-gold">${priceMarkup}</span>
+                                        <button type="button" class="btn-gold px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-md sm:rounded-lg text-[0.6rem] sm:text-xs font-semibold tracking-wide uppercase whitespace-nowrap"
+                                                data-plan-purchase data-plan-id="${escapeHtml(id)}" data-plan-name="${escapeHtml(name)}"
+                                                data-plan-price="${hasPrice ? price : ''}" data-plan-currency="${escapeHtml(plan.currency || 'USD')}"
+                                                data-plan-image="${escapeHtml(image)}" data-plan-unit="${escapeHtml(plan.price_unit || 'one-time')}">
+                                            ${plan.price_unit === 'month' ? 'Subscribe' : 'Buy'}
+                                        </button>
                                     </div>
-                                ` : ''}
-                            </div>
-                            <div class="p-3 sm:p-5 md:p-6 flex flex-col flex-1 min-w-0">
-                                <h3 class="font-display text-sm sm:text-lg md:text-xl font-semibold tracking-tight mb-1 sm:mb-2 leading-tight">
-                                    ${escapeHtml(p.name)}
-                                </h3>
-                                <p class="text-[0.7rem] sm:text-sm text-muted-custom mb-2 sm:mb-4 flex-grow leading-snug line-clamp-2 sm:line-clamp-none">
-                                    ${escapeHtml(p.description || '')}
-                                </p>
-                                ${(p.features || []).length ? `
-                                    <ul class="feature-list space-y-1 sm:space-y-2 mb-3 sm:mb-5 hidden sm:block">
-                                        ${p.features.slice(0, 4).map(f => `<li><i data-lucide="check" class="w-4 h-4"></i> ${escapeHtml(f)}</li>`).join('')}
-                                    </ul>
-                                ` : ''}
-                                <div class="flex items-center justify-between mt-auto gap-2">
-                                    <span class="font-display text-base sm:text-xl md:text-2xl font-semibold text-gold">
-                                        $${Number(p.price || 0).toFixed(0)}${p.price_unit === 'month' ? '<span class="text-xs text-muted">/mo</span>' : ''}
-                                    </span>
-                                    <button onclick="window.__buyPlan('${escapeHtml(String(p.id))}', ${JSON.stringify(escapeHtml(p.name))})"
-                                            class="btn-gold px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-md sm:rounded-lg text-[0.6rem] sm:text-xs font-semibold tracking-wide uppercase whitespace-nowrap">
-                                        ${p.price_unit === 'month' ? 'Subscribe' : 'Buy'}
-                                    </button>
                                 </div>
                             </div>
-                        </div>
-                    </div>
-                `).join('');
+                        </article>`;
+                }).join('');
 
-                if (window.lucide) lucide.createIcons();
-                if (typeof initScrollReveal === 'function') initScrollReveal();
+                if (window.lucide) window.lucide.createIcons();
+                observeRevealElements();
             }
 
-            // Safe "buy" handler — replaces the inline onclick with proper escaping
-            window.__buyPlan = function (id, name) {
-                if (typeof showToast === 'function') {
-                    showToast(`${name} added to cart!`);
-                } else {
-                    console.log(`[buy] ${name} (${id})`);
-                }
-            };
+            let revealObserver = null;
 
-            // Filter chips
-            document.getElementById('plans-filter')?.addEventListener('click', (e) => {
-                const btn = e.target.closest('[data-filter]');
-                if (!btn) return;
-                activeFilter = btn.dataset.filter;
-                document.querySelectorAll('#plans-filter [data-filter]').forEach(b =>
-                    b.classList.toggle('active-filter', b === btn)
-                );
+            function observeRevealElements() {
+                if (!('IntersectionObserver' in window)) {
+                    document.querySelectorAll('.reveal-on-scroll').forEach(el => el.classList.add('is-visible'));
+                    return;
+                }
+                if (!revealObserver) {
+                    revealObserver = new IntersectionObserver(entries => {
+                        entries.forEach(entry => {
+                            if (entry.isIntersecting) {
+                                entry.target.classList.add('is-visible');
+                                revealObserver.unobserve(entry.target);
+                            }
+                        });
+                    }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+                }
+                document.querySelectorAll('.reveal-on-scroll:not(.is-visible)').forEach(el => {
+                    revealObserver.observe(el);
+                });
+            }
+
+            filterBar?.addEventListener('click', event => {
+                const button = event.target.closest('[data-filter]');
+                if (!button) return;
+                activeFilter = button.dataset.filter || 'all';
+                filterBar.querySelectorAll('[data-filter]').forEach(filterButton => {
+                    const selected = filterButton === button;
+                    filterButton.classList.toggle('active-filter', selected);
+                    filterButton.setAttribute('aria-pressed', String(selected));
+                });
                 render();
             });
 
-            // ⚠️ FIX: run immediately, not on DOMContentLoaded
-            // The script is at the bottom of <body>, so DOM is already parsed.
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', loadPlans);
-            } else {
-                loadPlans();
-            }
+            grid?.addEventListener('click', event => {
+                if (event.target.closest('[data-retry-plans]')) {
+                    loadPlans();
+                    return;
+                }
+                if (event.target.closest('[data-show-all]')) {
+                    const allButton = filterBar?.querySelector('[data-filter="all"]');
+                    allButton?.click();
+                    return;
+                }
+                const purchaseButton = event.target.closest('[data-plan-purchase]');
+                if (purchaseButton) {
+                    const cart = window.ComboMasterCart;
+                    const priceValue = purchaseButton.dataset.planPrice;
+                    if (!cart) {
+                        notify('The cart service is not available. Please refresh the page and try again.');
+                        return;
+                    }
+                    if (priceValue === '' || !Number.isFinite(Number(priceValue)) || Number(priceValue) < 0) {
+                        notify('This meal plan does not have a valid price yet. Please contact us for pricing.');
+                        return;
+                    }
+                    try {
+                        cart.addItem({
+                            id: `meal-${purchaseButton.dataset.planId}`,
+                            name: purchaseButton.dataset.planName,
+                            price: Number(priceValue),
+                            currency: purchaseButton.dataset.planCurrency || 'USD',
+                            quantity: 1,
+                            image: purchaseButton.dataset.planImage || '',
+                            item_type: 'meal_plan',
+                            price_unit: purchaseButton.dataset.planUnit || 'one-time'
+                        });
+                        notify(`${purchaseButton.dataset.planName} added to your cart.`);
+                    } catch (error) {
+                        console.error('Could not add meal plan to cart:', error);
+                        notify(error.message || 'We could not add this plan to your cart.');
+                    }
+                }
+            });
+
+            document.querySelector('[data-custom-plan]')?.addEventListener('click', () => {
+                notify('Custom meal-plan enquiries are not connected yet. No subscription has been created.');
+            });
+
+            document.getElementById('ebook-form')?.addEventListener('submit', event => {
+                event.preventDefault();
+                notify('E-book delivery is not connected yet. Your email has not been submitted or stored.');
+            });
+
+            // Boot: reveal all pre-existing .reveal-on-scroll elements, then load plans.
+            observeRevealElements();
+            loadPlans();
         })();
     </script>
 
-    <script src="assets/js/site-cms.js"></script>
+    <!-- Safety net: if any .reveal-on-scroll is still hidden after 1s
+         (e.g. observer never fired due to an unrelated JS error),
+         force-reveal it so content is never trapped invisible. -->
+    <script>
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                document.querySelectorAll('.reveal-on-scroll:not(.is-visible)').forEach(function (el) {
+                    el.classList.add('is-visible');
+                });
+            }, 1000);
+        });
+    </script>
 </body>
 
 </html>

@@ -8,6 +8,7 @@
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="/assets/css/shared-layout.css">
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Oswald:wght@300;400;500;600&display=swap"
         rel="stylesheet">
@@ -856,6 +857,155 @@
             padding: 0.75rem 1rem;
             z-index: 5;
         }
+
+
+        }
+
+        #hero .text-muted-custom,
+        #hero p.text-muted-custom {
+            color: #e3e3df;
+        }
+
+        #hero .text-gold {
+            color: #f0c66e;
+        }
+
+        #hero .hero-stats .text-muted-custom {
+            color: #d4d4ce;
+        }
+
+        /* Keep the small social-proof badge legible over any image */
+        #hero .hero-content-wrapper>.hero-animate:first-child>div {
+            background-color: rgba(5, 5, 5, .82);
+            border-color: rgba(240, 198, 110, .55);
+        }
+
+        /* Final CTA: explicit white headline + gold emphasis */
+        .final-cta-section {
+            isolation: isolate;
+            color: #f8f8f5;
+        }
+
+        .final-cta-section .final-cta-title {
+            color: #ffffff;
+            text-shadow: 0 3px 18px rgba(0, 0, 0, .72);
+        }
+
+        .final-cta-section .final-cta-highlight {
+            color: #efc66b;
+            background: none;
+            -webkit-text-fill-color: currentColor;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, .65);
+        }
+
+        .final-cta-section .final-cta-copy {
+            color: #e2e2dc;
+        }
+
+        /* Gold buttons retain dark lettering for contrast */
+        #hero .btn-gold,
+        #hero .btn-outline,
+        #hero .btn-cta-coaching,
+        .final-cta-section .btn-gold,
+        .final-cta-section .btn-cta-coaching {
+            color: #111111;
+        }
+
+        #hero .btn-gold svg,
+        #hero .btn-outline svg,
+        #hero .btn-cta-coaching svg,
+        .final-cta-section .btn-gold svg,
+        .final-cta-section .btn-cta-coaching svg {
+            color: #111111;
+        }
+
+        /* Light mode: maintain readable dark text while keeping gold accents */
+        body.light-theme #hero {
+            color: #ffffff;
+        }
+
+        body.light-theme #hero .hero-title,
+        body.light-theme #hero .hero-word:not(.text-gradient) {
+            color: #ffffff;
+        }
+
+        body.light-theme #hero .text-muted-custom {
+            color: #f0f0eb;
+        }
+
+        body.light-theme .final-cta-section .final-cta-title {
+            color: #ffffff;
+        }
+
+        @media (max-width: 640px) {
+            #hero .hero-title {
+                text-shadow: 0 2px 12px rgba(0, 0, 0, .8);
+            }
+
+            #hero .hero-content-wrapper {
+                padding-top: 8.5rem;
+                padding-bottom: 6rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            #hero .hero-word.text-gradient,
+            #hero .text-gradient {
+                animation: none !important;
+            }
+        }
+
+        /* Final CTA: intentionally dark photographic treatment in both themes */
+        .final-cta-section { isolation: isolate; background: #050505; }
+        .final-cta-bg { opacity: .58; object-position: center 45%; }
+        .final-cta-overlay {
+            background: linear-gradient(90deg, rgba(0,0,0,.86), rgba(0,0,0,.66) 50%, rgba(0,0,0,.86)),
+                        linear-gradient(180deg, rgba(0,0,0,.72), rgba(0,0,0,.58) 48%, rgba(0,0,0,.82));
+        }
+        .final-cta-glow { background: rgba(212,168,83,.12); filter: blur(120px); }
+        .final-cta-eyebrow { color: #f2c96d; }
+        .final-cta-title { color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.55); }
+        .final-cta-highlight {
+            color: #f2c96d;
+            background: linear-gradient(90deg, #f8e4ae, #d4a853, #f8e4ae);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .final-cta-copy, .final-cta-trust { color: #f1f1ed; }
+        .final-cta-trust i { color: #f2c96d; }
+        .final-cta-primary, .final-cta-secondary {
+            min-height: 54px;
+            text-decoration: none;
+            transition: transform .2s ease, background .2s ease, box-shadow .2s ease, color .2s ease;
+        }
+        .final-cta-primary {
+            color: #111 !important;
+            background: linear-gradient(110deg, #c99b3b, #f5dfa0 52%, #d4a853);
+            border: 1px solid #f5dfa0;
+            box-shadow: 0 8px 24px rgba(212,168,83,.25);
+        }
+        .final-cta-primary svg { color: #111 !important; }
+        .final-cta-secondary {
+            color: #f5dfa0 !important;
+            background: rgba(0,0,0,.34);
+            border: 2px solid #d4a853;
+        }
+        .final-cta-secondary svg { color: #f5dfa0 !important; }
+        .final-cta-primary:hover, .final-cta-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 28px rgba(212,168,83,.3);
+        }
+        .final-cta-secondary:hover { color: #111 !important; background: #e2bd68; }
+        .final-cta-secondary:hover svg { color: #111 !important; }
+        @media (max-width: 639px) {
+            .final-cta-bg { object-position: 58% center; }
+            .final-cta-copy { max-width: 34rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .final-cta-primary, .final-cta-secondary { transition: none; }
+        }
     </style>
 </head>
 
@@ -1332,59 +1482,56 @@
     <!-- ============================================ -->
     <!-- FINAL CTA SECTION — The Close                -->
     <!-- ============================================ -->
-    <section class="py-20 sm:py-28 section-padding relative overflow-hidden">
-        <!-- Background image with heavy overlay -->
-        <div class="absolute inset-0">
-            <img src="images/hero-gym.jpg" alt="" class="w-full h-full object-cover opacity-20 select-none"
+    <section class="final-cta-section py-20 sm:py-28 section-padding relative overflow-hidden">
+        <!-- Full-section fitness image -->
+        <div class="absolute inset-0" aria-hidden="true">
+            <img src="https://img.freepik.com/premium-vector/contact-us-customer-support-hotline-connect_387612-858.jpg?semt=ais_hybrid" alt="" class="final-cta-bg w-full h-full object-cover select-none"
                 draggable="false">
         </div>
-        <div class="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/80 to-[#050505]"></div>
+        <!-- Dark scrim keeps all text readable in either site theme -->
+        <div class="final-cta-overlay absolute inset-0" aria-hidden="true"></div>
 
-        <!-- Gold glow -->
-        <div
-            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-amber-500/[0.06] blur-[150px] pointer-events-none">
-        </div>
+        <!-- Gold ambient glow -->
+        <div class="final-cta-glow absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full pointer-events-none"
+            aria-hidden="true"></div>
 
         <div class="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 text-center">
             <div class="reveal-on-scroll">
-                <span class="text-xs font-semibold tracking-widest uppercase text-gold">Your Move</span>
-                <h2 class="font-display text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight mt-3 mb-5">Stop
-                    Waiting for Monday.<br><span class="text-gradient">Start Today.</span></h2>
-                <p class="text-muted-custom text-sm sm:text-base leading-relaxed mb-8 max-w-xl mx-auto">In 12 weeks,
+                <span class="final-cta-eyebrow text-xs font-semibold tracking-widest uppercase">Your Move</span>
+                <h2 class="final-cta-title font-display text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight mt-3 mb-5">
+                    Stop Waiting for Monday.<br><span class="final-cta-highlight">Start Today.</span>
+                </h2>
+                <p class="final-cta-copy text-sm sm:text-base leading-relaxed mb-8 max-w-xl mx-auto">In 12 weeks,
                     you'll wish you started today. Your transformation begins the moment you say yes. No contracts. No
                     risk. Just results.</p>
 
                 <div class="flex flex-col sm:flex-row justify-center gap-4 mb-6">
                     <a href="membership.html"
-                        class="btn-gold cta-pulse px-8 sm:px-10 py-4 sm:py-5 rounded-lg text-base sm:text-lg font-bold tracking-wide uppercase flex items-center justify-center gap-2.5">
+                        class="final-cta-primary px-8 sm:px-10 py-4 sm:py-5 rounded-lg text-base sm:text-lg font-bold tracking-wide uppercase flex items-center justify-center gap-2.5">
                         <i data-lucide="crown" class="w-5 h-5"></i> Join Now — Risk Free
                     </a>
                     <a href="contact.html"
-                        class="btn-cta-coaching px-8 sm:px-10 py-4 sm:py-5 rounded-lg text-base sm:text-lg font-bold tracking-wide uppercase flex items-center justify-center gap-2.5">
+                        class="final-cta-secondary px-8 sm:px-10 py-4 sm:py-5 rounded-lg text-base sm:text-lg font-bold tracking-wide uppercase flex items-center justify-center gap-2.5">
                         <i data-lucide="headphones" class="w-5 h-5"></i> Talk to a Coach
                     </a>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-muted-custom">
-                    <span class="flex items-center gap-1.5"><i data-lucide="shield-check"
-                            class="w-3.5 h-3.5 text-gold"></i> 30-Day Guarantee</span>
-                    <span class="flex items-center gap-1.5"><i data-lucide="credit-card"
-                            class="w-3.5 h-3.5 text-gold"></i> No Contracts</span>
-                    <span class="flex items-center gap-1.5"><i data-lucide="zap" class="w-3.5 h-3.5 text-gold"></i>
-                        Instant Access</span>
-                    <span class="flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-gold"></i>
-                        Cancel Anytime</span>
+                <div class="final-cta-trust flex flex-wrap items-center justify-center gap-4 text-xs">
+                    <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i> 30-Day Guarantee</span>
+                    <span class="flex items-center gap-1.5"><i data-lucide="credit-card" class="w-3.5 h-3.5"></i> No Contracts</span>
+                    <span class="flex items-center gap-1.5"><i data-lucide="zap" class="w-3.5 h-3.5"></i> Instant Access</span>
+                    <span class="flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Cancel Anytime</span>
                 </div>
             </div>
         </div>
     </section>
-
+    
     <!-- FOOTER -->
     <div id="site-footer"></div>
 
     <script src="assets/js/loader.js" defer></script>
-    <!-- <script src="assets/js/session.js" defer></script> -->
-    <script src="/components/layout.js"></script>
+    <script src="/assets/js/session.js" defer></script>
+    <script src="/components/layout.js" defer></script>
 
     <script>
         // ===== THEME TOGGLE =====

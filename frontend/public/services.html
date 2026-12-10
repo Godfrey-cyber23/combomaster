@@ -151,6 +151,48 @@
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: var(--bg-base); }
         ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 4px; }
+
+        /* ===== Video Section Styles ===== */
+        .video-filter-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            transition: all 0.25s ease;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+        }
+        .video-filter-btn:hover {
+            border-color: rgba(212, 168, 83, 0.5);
+            color: var(--text-main);
+            transform: translateY(-1px);
+        }
+        .video-filter-btn.active {
+            background: var(--gold);
+            color: #050505;
+            border-color: var(--gold);
+        }
+        .video-card.hidden-video { display: none; }
+        .play-btn-circle {
+            background: rgba(212, 168, 83, 0.95);
+            box-shadow: 0 4px 20px rgba(212, 168, 83, 0.4);
+        }
+        .play-btn-circle:hover { transform: scale(1.12); }
+        #video-modal {
+            transition: opacity 0.3s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
+        #video-modal.show {
+            opacity: 1;
+            pointer-events: auto;
+            display: flex !important;
+        }
+        #video-modal .modal-inner {
+            transform: scale(0.92);
+            transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+        #video-modal.show .modal-inner { transform: scale(1); }
+        .modal-close-btn:hover { color: var(--gold); transform: rotate(90deg); }
         @media (max-width: 640px) { .section-padding { padding-top: 2rem; padding-bottom: 2rem; } }
     </style>
 </head>
@@ -297,6 +339,232 @@
         </div>
     </section>
 
+    <!-- ===================== PROGRAM VIDEO PREVIEWS SECTION (10 videos across all services) ===================== -->
+    <section class="py-16 sm:py-20 section-padding border-t border-[var(--border-color)]" id="video-previews">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+            <div class="text-center mb-10 reveal-on-scroll">
+                <span class="text-gold text-sm font-bold uppercase tracking-wider">— Watch Before You Buy —</span>
+                <h2 class="font-display text-3xl sm:text-4xl font-bold mt-2">Program Video Previews</h2>
+                <p class="text-muted-custom mt-3 max-w-2xl mx-auto">Real training clips from every program. 10 preview videos across all 6 services — tap any thumbnail to play.</p>
+            </div>
+
+            <!-- Category filter -->
+            <div class="flex flex-wrap justify-center gap-2 mb-10 reveal-on-scroll" id="video-filters">
+                <button onclick="filterVideos('all', this)" class="video-filter-btn active px-4 py-2 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wide">All <span class="opacity-70">(10)</span></button>
+                <button onclick="filterVideos('weight-loss', this)" class="video-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wide">Weight Loss <span class="opacity-70">(2)</span></button>
+                <button onclick="filterVideos('muscle-gain', this)" class="video-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wide">Muscle Gain <span class="opacity-70">(2)</span></button>
+                <button onclick="filterVideos('home-workout', this)" class="video-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wide">Home Workout <span class="opacity-70">(2)</span></button>
+                <button onclick="filterVideos('gym-workout', this)" class="video-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wide">Gym Workout <span class="opacity-70">(1)</span></button>
+                <button onclick="filterVideos('competition', this)" class="video-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wide">Competition <span class="opacity-70">(2)</span></button>
+                <button onclick="filterVideos('online-coaching', this)" class="video-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wide">Online Coaching <span class="opacity-70">(1)</span></button>
+            </div>
+
+            <!-- 10 video cards grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="video-grid">
+
+                <!-- Video 1 — Weight Loss -->
+                <div class="video-card glass-card card-hover rounded-2xl overflow-hidden reveal-on-scroll cursor-pointer" data-category="weight-loss" onclick="openVideoModal('https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', '8-Week Fat Burn — Program Intro', 'Weight Loss Program', 'Coach walks you through the full 8-week fat-loss blueprint: metabolic conditioning circuits, weekly progressions, and the exact nutrition framework that helped 500+ Zambian clients drop fat sustainably.')">
+                    <div class="relative h-44 overflow-hidden group">
+                        <img src="https://res.cloudinary.com/xfcqi4ts/image/upload/v1792335322/Weight_loss_program.jpg" alt="8-Week Fat Burn Intro" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://picsum.photos/seed/wl1/600/400.jpg'">
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors duration-300"></div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="play-btn-circle w-14 h-14 rounded-full flex items-center justify-center transition-transform duration-300">
+                                <i data-lucide="play" class="w-6 h-6 text-black ml-1" fill="currentColor"></i>
+                            </div>
+                        </div>
+                        <span class="absolute bottom-2 right-2 bg-black/75 text-white text-[0.7rem] px-2 py-0.5 rounded font-medium">3:24</span>
+                        <span class="absolute top-2 left-2 bg-[var(--gold)] text-black text-[0.6rem] font-black px-2 py-1 rounded uppercase tracking-wide">Weight Loss</span>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="font-display text-base font-bold mb-1 leading-snug">8-Week Fat Burn — Program Intro</h4>
+                        <p class="text-xs text-muted-custom leading-relaxed">Full blueprint: met-con circuits, weekly progressions & nutrition framework.</p>
+                    </div>
+                </div>
+
+                <!-- Video 2 — Weight Loss -->
+                <div class="video-card glass-card card-hover rounded-2xl overflow-hidden reveal-on-scroll cursor-pointer" style="transition-delay:0.05s" data-category="weight-loss" onclick="openVideoModal('https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', 'Metabolic Conditioning Sample Workout', 'Weight Loss Program', 'A full sample met-con session from Week 3 of the Weight Loss Program. Follow along with the coach — minimal equipment, maximum calorie burn in under 25 minutes.')">
+                    <div class="relative h-44 overflow-hidden group">
+                        <img src="https://images.pexels.com/photos/3822906/pexels-photo-3822906.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Metabolic Conditioning" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://picsum.photos/seed/wl2/600/400.jpg'">
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors duration-300"></div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="play-btn-circle w-14 h-14 rounded-full flex items-center justify-center transition-transform duration-300">
+                                <i data-lucide="play" class="w-6 h-6 text-black ml-1" fill="currentColor"></i>
+                            </div>
+                        </div>
+                        <span class="absolute bottom-2 right-2 bg-black/75 text-white text-[0.7rem] px-2 py-0.5 rounded font-medium">4:12</span>
+                        <span class="absolute top-2 left-2 bg-[var(--gold)] text-black text-[0.6rem] font-black px-2 py-1 rounded uppercase tracking-wide">Weight Loss</span>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="font-display text-base font-bold mb-1 leading-snug">Metabolic Conditioning Sample</h4>
+                        <p class="text-xs text-muted-custom leading-relaxed">Week 3 follow-along session — minimal equipment, max calorie burn.</p>
+                    </div>
+                </div>
+
+                <!-- Video 3 — Muscle Gain -->
+                <div class="video-card glass-card card-hover rounded-2xl overflow-hidden reveal-on-scroll cursor-pointer" style="transition-delay:0.1s" data-category="muscle-gain" onclick="openVideoModal('https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4', 'Hypertrophy Training Demo', 'Muscle Gain Program', 'Watch a full hypertrophy training day from the 12-week Muscle Gain Program. Coach explains rep ranges, tempo, and the mind-muscle connection that drives real lean-mass growth.')">
+                    <div class="relative h-44 overflow-hidden group">
+                        <img src="https://res.cloudinary.com/xfcqi4ts/image/upload/v1791740860/Muscle_gain_plan.jpg" alt="Hypertrophy Training Demo" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://picsum.photos/seed/mg1/600/400.jpg'">
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors duration-300"></div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="play-btn-circle w-14 h-14 rounded-full flex items-center justify-center transition-transform duration-300">
+                                <i data-lucide="play" class="w-6 h-6 text-black ml-1" fill="currentColor"></i>
+                            </div>
+                        </div>
+                        <span class="absolute bottom-2 right-2 bg-black/75 text-white text-[0.7rem] px-2 py-0.5 rounded font-medium">5:48</span>
+                        <span class="absolute top-2 left-2 bg-[var(--gold)] text-black text-[0.6rem] font-black px-2 py-1 rounded uppercase tracking-wide">Muscle Gain</span>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="font-display text-base font-bold mb-1 leading-snug">Hypertrophy Training Demo</h4>
+                        <p class="text-xs text-muted-custom leading-relaxed">Rep ranges, tempo & mind-muscle connection for lean-mass growth.</p>
+                    </div>
+                </div>
+
+                <!-- Video 4 — Muscle Gain -->
+                <div class="video-card glass-card card-hover rounded-2xl overflow-hidden reveal-on-scroll cursor-pointer" style="transition-delay:0.15s" data-category="muscle-gain" onclick="openVideoModal('https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4', 'Progressive Overload Explained', 'Muscle Gain Program', 'The science of progressive overload made simple. See how the program auto-regulates your weights week-to-week so you keep gaining without stalling or getting injured.')">
+                    <div class="relative h-44 overflow-hidden group">
+                        <img src="https://images.pexels.com/photos/1954524/pexels-photo-1954524.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Progressive Overload" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://picsum.photos/seed/mg2/600/400.jpg'">
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors duration-300"></div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="play-btn-circle w-14 h-14 rounded-full flex items-center justify-center transition-transform duration-300">
+                                <i data-lucide="play" class="w-6 h-6 text-black ml-1" fill="currentColor"></i>
+                            </div>
+                        </div>
+                        <span class="absolute bottom-2 right-2 bg-black/75 text-white text-[0.7rem] px-2 py-0.5 rounded font-medium">6:05</span>
+                        <span class="absolute top-2 left-2 bg-[var(--gold)] text-black text-[0.6rem] font-black px-2 py-1 rounded uppercase tracking-wide">Muscle Gain</span>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="font-display text-base font-bold mb-1 leading-snug">Progressive Overload Explained</h4>
+                        <p class="text-xs text-muted-custom leading-relaxed">How the program auto-regulates weekly load to avoid stalls & injury.</p>
+                    </div>
+                </div>
+
+                <!-- Video 5 — Home Workout -->
+                <div class="video-card glass-card card-hover rounded-2xl overflow-hidden reveal-on-scroll cursor-pointer" style="transition-delay:0.2s" data-category="home-workout" onclick="openVideoModal('https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4', 'Bodyweight Circuit Routine', 'Home Workout Program', 'A complete no-equipment bodyweight circuit from the Home Workout Program. Train your whole body in a small space — perfect for home, hotel room, or dorm.')">
+                    <div class="relative h-44 overflow-hidden group">
+                        <img src="https://res.cloudinary.com/xfcqi4ts/image/upload/v1791740764/Home_workout_plan.jpg" alt="Bodyweight Circuit" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://picsum.photos/seed/hw1/600/400.jpg'">
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors duration-300"></div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="play-btn-circle w-14 h-14 rounded-full flex items-center justify-center transition-transform duration-300">
+                                <i data-lucide="play" class="w-6 h-6 text-black ml-1" fill="currentColor"></i>
+                            </div>
+                        </div>
+                        <span class="absolute bottom-2 right-2 bg-black/75 text-white text-[0.7rem] px-2 py-0.5 rounded font-medium">3:58</span>
+                        <span class="absolute top-2 left-2 bg-[var(--gold)] text-black text-[0.6rem] font-black px-2 py-1 rounded uppercase tracking-wide">Home Workout</span>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="font-display text-base font-bold mb-1 leading-snug">Bodyweight Circuit Routine</h4>
+                        <p class="text-xs text-muted-custom leading-relaxed">No-equipment full-body circuit — works in any small space.</p>
+                    </div>
+                </div>
+
+                <!-- Video 6 — Home Workout -->
+                <div class="video-card glass-card card-hover rounded-2xl overflow-hidden reveal-on-scroll cursor-pointer" style="transition-delay:0.25s" data-category="home-workout" onclick="openVideoModal('https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4', 'Minimal Space Workout — 20 Min', 'Home Workout Program', 'Short on space and time? This 20-minute follow-along needs only a yoga-mat-sized area. Designed for busy Zambian professionals and students.')">
+                    <div class="relative h-44 overflow-hidden group">
+                        <img src="https://images.pexels.com/photos/4498482/pexels-photo-4498482.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Minimal Space Workout" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://picsum.photos/seed/hw2/600/400.jpg'">
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors duration-300"></div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="play-btn-circle w-14 h-14 rounded-full flex items-center justify-center transition-transform duration-300">
+                                <i data-lucide="play" class="w-6 h-6 text-black ml-1" fill="currentColor"></i>
+                            </div>
+                        </div>
+                        <span class="absolute bottom-2 right-2 bg-black/75 text-white text-[0.7rem] px-2 py-0.5 rounded font-medium">2:47</span>
+                        <span class="absolute top-2 left-2 bg-[var(--gold)] text-black text-[0.6rem] font-black px-2 py-1 rounded uppercase tracking-wide">Home Workout</span>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="font-display text-base font-bold mb-1 leading-snug">Minimal Space Workout — 20 Min</h4>
+                        <p class="text-xs text-muted-custom leading-relaxed">Follow-along needs only a yoga-mat-sized area. For busy schedules.</p>
+                    </div>
+                </div>
+
+                <!-- Video 7 — Gym Workout -->
+                <div class="video-card glass-card card-hover rounded-2xl overflow-hidden reveal-on-scroll cursor-pointer" style="transition-delay:0.3s" data-category="gym-workout" onclick="openVideoModal('https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4', 'Push Day Split Walkthrough', 'Gym Workout Program', 'Full walkthrough of a Push day from the 10-week Gym Workout Program. Coach demos every exercise, sets the loading scheme, and shows the accessory work that builds a balanced physique.')">
+                    <div class="relative h-44 overflow-hidden group">
+                        <img src="https://res.cloudinary.com/xfcqi4ts/image/upload/v1791740736/Gym_workout_plan.jpg" alt="Push Day Split" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://picsum.photos/seed/gw1/600/400.jpg'">
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors duration-300"></div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="play-btn-circle w-14 h-14 rounded-full flex items-center justify-center transition-transform duration-300">
+                                <i data-lucide="play" class="w-6 h-6 text-black ml-1" fill="currentColor"></i>
+                            </div>
+                        </div>
+                        <span class="absolute bottom-2 right-2 bg-black/75 text-white text-[0.7rem] px-2 py-0.5 rounded font-medium">7:21</span>
+                        <span class="absolute top-2 left-2 bg-[var(--gold)] text-black text-[0.6rem] font-black px-2 py-1 rounded uppercase tracking-wide">Gym Workout</span>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="font-display text-base font-bold mb-1 leading-snug">Push Day Split Walkthrough</h4>
+                        <p class="text-xs text-muted-custom leading-relaxed">Every push-day exercise demoed with loading scheme & accessories.</p>
+                    </div>
+                </div>
+
+                <!-- Video 8 — Competition -->
+                <div class="video-card glass-card card-hover rounded-2xl overflow-hidden reveal-on-scroll cursor-pointer" style="transition-delay:0.35s" data-category="competition" onclick="openVideoModal('https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4', 'Peak Week Strategy Session', 'Competition Preparation', 'An inside look at peak week from the Competition Prep camp. Coach breaks down water manipulation, sodium loading, and the final training taper before stepping on stage.')">
+                    <div class="relative h-44 overflow-hidden group">
+                        <img src="https://images.pexels.com/photos/260447/pexels-photo-260447.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Peak Week Strategy" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://picsum.photos/seed/cp1/600/400.jpg'">
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors duration-300"></div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="play-btn-circle w-14 h-14 rounded-full flex items-center justify-center transition-transform duration-300">
+                                <i data-lucide="play" class="w-6 h-6 text-black ml-1" fill="currentColor"></i>
+                            </div>
+                        </div>
+                        <span class="absolute bottom-2 right-2 bg-black/75 text-white text-[0.7rem] px-2 py-0.5 rounded font-medium">8:33</span>
+                        <span class="absolute top-2 left-2 bg-[var(--gold)] text-black text-[0.6rem] font-black px-2 py-1 rounded uppercase tracking-wide">Competition</span>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="font-display text-base font-bold mb-1 leading-snug">Peak Week Strategy Session</h4>
+                        <p class="text-xs text-muted-custom leading-relaxed">Water manipulation, sodium loading & final taper before stage.</p>
+                    </div>
+                </div>
+
+                <!-- Video 9 — Competition -->
+                <div class="video-card glass-card card-hover rounded-2xl overflow-hidden reveal-on-scroll cursor-pointer" style="transition-delay:0.4s" data-category="competition" onclick="openVideoModal('https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4', 'Posing Practice & Stage Presence', 'Competition Preparation', 'Posing is half the score. Watch a full posing practice session — mandatory poses, transitions, and stage-walk choreography that makes you look polished under the lights.')">
+                    <div class="relative h-44 overflow-hidden group">
+                        <img src="https://images.pexels.com/photos/1552252/pexels-photo-1552252.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Posing Practice" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://picsum.photos/seed/cp2/600/400.jpg'">
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors duration-300"></div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="play-btn-circle w-14 h-14 rounded-full flex items-center justify-center transition-transform duration-300">
+                                <i data-lucide="play" class="w-6 h-6 text-black ml-1" fill="currentColor"></i>
+                            </div>
+                        </div>
+                        <span class="absolute bottom-2 right-2 bg-black/75 text-white text-[0.7rem] px-2 py-0.5 rounded font-medium">6:50</span>
+                        <span class="absolute top-2 left-2 bg-[var(--gold)] text-black text-[0.6rem] font-black px-2 py-1 rounded uppercase tracking-wide">Competition</span>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="font-display text-base font-bold mb-1 leading-snug">Posing Practice & Stage Presence</h4>
+                        <p class="text-xs text-muted-custom leading-relaxed">Mandatory poses, transitions & stage-walk choreography.</p>
+                    </div>
+                </div>
+
+                <!-- Video 10 — Online Coaching -->
+                <div class="video-card glass-card card-hover rounded-2xl overflow-hidden reveal-on-scroll cursor-pointer" style="transition-delay:0.45s" data-category="online-coaching" onclick="openVideoModal('https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4', '1-on-1 Weekly Check-in Demo', 'Online Coaching', 'See exactly how Online Coaching works: a real weekly check-in call. Coach reviews client progress photos, adjusts the plan, and delivers video form feedback — the full monthly experience.')">
+                    <div class="relative h-44 overflow-hidden group">
+                        <img src="https://images.pexels.com/photos/4056723/pexels-photo-4056723.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Online Coaching Check-in" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://picsum.photos/seed/oc1/600/400.jpg'">
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors duration-300"></div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="play-btn-circle w-14 h-14 rounded-full flex items-center justify-center transition-transform duration-300">
+                                <i data-lucide="play" class="w-6 h-6 text-black ml-1" fill="currentColor"></i>
+                            </div>
+                        </div>
+                        <span class="absolute bottom-2 right-2 bg-black/75 text-white text-[0.7rem] px-2 py-0.5 rounded font-medium">5:15</span>
+                        <span class="absolute top-2 left-2 bg-[var(--gold)] text-black text-[0.6rem] font-black px-2 py-1 rounded uppercase tracking-wide">Online Coaching</span>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="font-display text-base font-bold mb-1 leading-snug">1-on-1 Weekly Check-in Demo</h4>
+                        <p class="text-xs text-muted-custom leading-relaxed">Real check-in call: progress review, plan adjust & form feedback.</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- No results message (hidden by default) -->
+            <p id="video-no-results" class="hidden text-center text-muted-custom py-10">No videos in this category yet — check back soon.</p>
+
+            <!-- CTA under videos -->
+            <div class="mt-10 text-center reveal-on-scroll">
+                <p class="text-muted-custom text-sm mb-4">Found a program you like? Get instant access after purchase.</p>
+                <a href="#services" class="btn-gold px-8 py-3 rounded-xl text-sm font-bold uppercase inline-flex">Choose Your Program</a>
+            </div>
+        </div>
+    </section>
+
     <!-- Why choose us section -->
     <section class="py-16 border-t border-[var(--border-color)]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6">
@@ -315,6 +583,23 @@
      <!-- Footer -->
     <div id="site-footer"></div>
 
+    <!-- ===================== VIDEO MODAL ===================== -->
+    <div id="video-modal" class="fixed inset-0 z-[10000] hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+        <div class="modal-inner relative w-full max-w-4xl">
+            <button onclick="closeVideoModal()" class="modal-close-btn absolute -top-12 right-0 text-white transition-all duration-300" aria-label="Close video">
+                <i data-lucide="x" class="w-9 h-9"></i>
+            </button>
+            <div class="rounded-2xl overflow-hidden bg-black shadow-2xl">
+                <video id="modal-video" controls playsinline class="w-full aspect-video bg-black"></video>
+            </div>
+            <div class="mt-4 px-1">
+                <span id="modal-category" class="inline-block bg-[var(--gold)] text-black text-[0.6rem] font-black px-2 py-1 rounded uppercase tracking-wide mb-2"></span>
+                <h3 id="modal-title" class="font-display text-xl sm:text-2xl font-bold text-white leading-tight"></h3>
+                <p id="modal-desc" class="text-muted-custom text-sm mt-2 leading-relaxed"></p>
+            </div>
+        </div>
+    </div>
+
     <script src="assets/js/loader.js" defer></script>
     <script src="../components/layout.js"></script>
 
@@ -326,7 +611,64 @@
         function showToast(msg){ const toast=document.getElementById('toast'),msgEl=document.getElementById('toast-message'); if(toast && msgEl){ msgEl.textContent=msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),3500); } }
         function initMobile(){ const btn=document.getElementById('mobile-toggle'),menu=document.getElementById('mobile-menu'); if(btn && menu) btn.addEventListener('click',()=>menu.classList.toggle('open')); }
         function initScrollReveal(){ const observer=new IntersectionObserver((entries)=>{ entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('is-visible');}); },{threshold:0.1}); document.querySelectorAll('.reveal-on-scroll').forEach(el=>observer.observe(el)); }
-        document.addEventListener('DOMContentLoaded',()=>{ initTheme(); initMobile(); initScrollReveal(); if(window.lucide)lucide.createIcons(); document.getElementById('theme-toggle-desktop')?.addEventListener('click',toggleTheme); document.getElementById('theme-toggle-mobile')?.addEventListener('click',toggleTheme); });
+
+        // ===== Video Modal & Filtering =====
+        function openVideoModal(src, title, category, desc){
+            const modal=document.getElementById('video-modal');
+            const video=document.getElementById('modal-video');
+            const titleEl=document.getElementById('modal-title');
+            const descEl=document.getElementById('modal-desc');
+            const catEl=document.getElementById('modal-category');
+            if(!modal||!video) return;
+            video.src=src;
+            if(titleEl) titleEl.textContent=title;
+            if(descEl) descEl.textContent=desc;
+            if(catEl) catEl.textContent=category;
+            modal.classList.remove('hidden');
+            modal.classList.add('show');
+            document.body.style.overflow='hidden';
+            try{ video.load(); video.play().catch(()=>{}); }catch(e){}
+            if(window.lucide) lucide.createIcons();
+        }
+        function closeVideoModal(){
+            const modal=document.getElementById('video-modal');
+            const video=document.getElementById('modal-video');
+            if(!modal) return;
+            modal.classList.remove('show');
+            setTimeout(()=>{ modal.classList.add('hidden'); if(video){ video.pause(); video.removeAttribute('src'); video.load(); } },300);
+            document.body.style.overflow='';
+        }
+        function filterVideos(category, btn){
+            const cards=document.querySelectorAll('.video-card');
+            let visibleCount=0;
+            cards.forEach(card=>{
+                if(category==='all' || card.dataset.category===category){
+                    card.classList.remove('hidden-video'); visibleCount++;
+                } else {
+                    card.classList.add('hidden-video');
+                }
+            });
+            const noResults=document.getElementById('video-no-results');
+            if(noResults) noResults.classList.toggle('hidden', visibleCount>0);
+            document.querySelectorAll('.video-filter-btn').forEach(b=>b.classList.remove('active'));
+            if(btn) btn.classList.add('active');
+        }
+
+        document.addEventListener('DOMContentLoaded',()=>{
+            initTheme(); initMobile(); initScrollReveal(); if(window.lucide)lucide.createIcons();
+            document.getElementById('theme-toggle-desktop')?.addEventListener('click',toggleTheme);
+            document.getElementById('theme-toggle-mobile')?.addEventListener('click',toggleTheme);
+
+            // Modal close: backdrop click
+            const modal=document.getElementById('video-modal');
+            if(modal){
+                modal.addEventListener('click',(e)=>{ if(e.target===modal) closeVideoModal(); });
+            }
+            // Modal close: Escape key
+            document.addEventListener('keydown',(e)=>{ if(e.key==='Escape'){ const m=document.getElementById('video-modal'); if(m && m.classList.contains('show')) closeVideoModal(); } });
+            // Re-init icons for dynamically rendered video cards
+            if(window.lucide) lucide.createIcons();
+        });
     </script>
     <script src="assets/js/session.js" defer></script>
     <script src="assets/js/site-cms.js"></script>

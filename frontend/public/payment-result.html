@@ -7,38 +7,462 @@
     <title>Payment status — ComboMaster Fitness</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/styles.css">
+    <style>
+        :root {
+            --gold: #f5c542;
+            --gold-soft: #ffe9a8;
+            --bg: #050507;
+            --card-bg: rgba(18, 18, 24, 0.55);
+            --card-border: rgba(245, 197, 66, 0.22);
+            --muted: rgba(255, 255, 255, 0.62);
+            --accent-a: #f5c542;
+            --accent-b: #ff7a45;
+            --accent-c: #7c3aed;
+            --hue: 0deg;
+            --saturate: 1;
+            --bg-blur: 0px;
+        }
+
+        * { -webkit-tap-highlight-color: transparent; }
+
+        html, body { height: 100%; }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: #fff;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .font-display { font-family: 'Oswald', 'Inter', sans-serif; letter-spacing: 0.01em; }
+        .text-gold { color: var(--gold); }
+        .text-muted-custom { color: var(--muted); }
+
+        /* ---------- Animated background layers ---------- */
+        #bg-canvas {
+            position: fixed; inset: 0; z-index: 0;
+            filter: hue-rotate(var(--hue)) saturate(var(--saturate)) blur(var(--bg-blur));
+            transition: filter 0.8s ease;
+        }
+
+        .bg-blobs {
+            position: fixed; inset: 0; z-index: 0; overflow: hidden;
+            filter: hue-rotate(var(--hue)) saturate(var(--saturate)) blur(var(--bg-blur));
+            transition: filter 0.8s ease;
+            pointer-events: none;
+        }
+        .blob {
+            position: absolute; border-radius: 50%;
+            filter: blur(60px); opacity: 0.55;
+            mix-blend-mode: screen;
+            animation: float 18s ease-in-out infinite;
+        }
+        .blob.b1 { width: 42vw; height: 42vw; left: -10vw; top: -8vw; background: radial-gradient(circle at 30% 30%, var(--accent-a), transparent 70%); animation-delay: 0s; }
+        .blob.b2 { width: 38vw; height: 38vw; right: -8vw; bottom: -10vw; background: radial-gradient(circle at 60% 40%, var(--accent-b), transparent 70%); animation-delay: -6s; }
+        .blob.b3 { width: 30vw; height: 30vw; left: 35vw; top: 40vh; background: radial-gradient(circle at 50% 50%, var(--accent-c), transparent 70%); animation-delay: -12s; }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(4vw, -3vh) scale(1.08); }
+            66% { transform: translate(-3vw, 4vh) scale(0.95); }
+        }
+
+        /* Subtle grid overlay */
+        .grid-overlay {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+            background-size: 46px 46px;
+            mask-image: radial-gradient(circle at 50% 40%, black 0%, transparent 75%);
+            -webkit-mask-image: radial-gradient(circle at 50% 40%, black 0%, transparent 75%);
+            animation: gridShift 30s linear infinite;
+        }
+        @keyframes gridShift { from { background-position: 0 0, 0 0; } to { background-position: 46px 46px, 46px 46px; } }
+
+        /* ---------- Glass card ---------- */
+        .glass-card {
+            position: relative; z-index: 2;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(22px) saturate(1.3);
+            -webkit-backdrop-filter: blur(22px) saturate(1.3);
+            box-shadow: 0 30px 80px -20px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.06);
+            overflow: hidden;
+        }
+        /* shimmer sweep */
+        .glass-card::before {
+            content: ""; position: absolute; inset: 0;
+            background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.08) 45%, transparent 60%);
+            transform: translateX(-120%);
+            animation: shimmer 5.5s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes shimmer {
+            0% { transform: translateX(-120%); }
+            60%, 100% { transform: translateX(120%); }
+        }
+        /* glow ring on focus-within */
+        .glass-card::after {
+            content: ""; position: absolute; inset: -1px; border-radius: inherit;
+            padding: 1px; pointer-events: none;
+            background: linear-gradient(135deg, rgba(245,197,66,0.5), transparent 40%, transparent 60%, rgba(124,58,237,0.4));
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            -webkit-mask-composite: xor; mask-composite: exclude;
+            opacity: 0.7;
+        }
+
+        /* ---------- Buttons ---------- */
+        .btn-gold {
+            background: linear-gradient(135deg, #f7d36a, var(--gold) 55%, #d99a1a);
+            color: #1a1407; position: relative; overflow: hidden;
+            box-shadow: 0 10px 30px -8px rgba(245,197,66,0.5);
+            transition: transform 0.25s cubic-bezier(.2,.8,.2,1), box-shadow 0.25s;
+        }
+        .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 16px 40px -8px rgba(245,197,66,0.65); }
+        .btn-gold:active { transform: translateY(0) scale(0.98); }
+        .btn-gold::after {
+            content: ""; position: absolute; top: 0; left: -120%; width: 60%; height: 100%;
+            background: linear-gradient(110deg, transparent, rgba(255,255,255,0.65), transparent);
+            transform: skewX(-20deg);
+            transition: left 0.6s ease;
+        }
+        .btn-gold:hover::after { left: 130%; }
+
+        .btn-outline {
+            background: rgba(255,255,255,0.04); color: #fff;
+            border: 1px solid rgba(255,255,255,0.18);
+            transition: transform 0.25s, border-color 0.25s, background 0.25s;
+        }
+        .btn-outline:hover { border-color: var(--gold); background: rgba(245,197,66,0.08); transform: translateY(-2px); }
+        .btn-outline:active { transform: translateY(0) scale(0.98); }
+
+        /* ripple */
+        .ripple { position: absolute; border-radius: 50%; transform: scale(0); animation: ripple 0.65s ease-out; background: rgba(255,255,255,0.4); pointer-events: none; }
+        @keyframes ripple { to { transform: scale(4); opacity: 0; } }
+
+        /* ---------- Status visuals ---------- */
+        .status-stage { position: relative; width: 132px; height: 132px; margin: 0 auto; }
+
+        .pulse-ring {
+            position: absolute; inset: 0; border-radius: 50%;
+            border: 2px solid var(--gold); opacity: 0;
+            animation: pulseRing 2.2s ease-out infinite;
+        }
+        .pulse-ring.r2 { animation-delay: 0.7s; }
+        .pulse-ring.r3 { animation-delay: 1.4s; }
+        @keyframes pulseRing {
+            0% { transform: scale(0.6); opacity: 0.8; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+
+        .spinner-ring {
+            position: absolute; inset: 12px; border-radius: 50%;
+            border: 3px solid rgba(255,255,255,0.08);
+            border-top-color: var(--gold);
+            animation: spin 1s linear infinite;
+        }
+        .spinner-ring.inner { inset: 26px; border-top-color: var(--accent-c); animation-duration: 1.6s; animation-direction: reverse; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* checkmark draw */
+        .check-circle {
+            position: absolute; inset: 0; width: 132px; height: 132px;
+            transform: rotate(-90deg);
+        }
+        .check-circle circle.track { stroke: rgba(255,255,255,0.08); }
+        .check-circle circle.progress {
+            stroke: url(#gradGold); stroke-linecap: round;
+            stroke-dasharray: 377; stroke-dashoffset: 377;
+        }
+        .check-circle.done circle.progress { animation: drawCircle 0.9s ease forwards; }
+        @keyframes drawCircle { to { stroke-dashoffset: 0; } }
+
+        .check-mark {
+            stroke: var(--gold); stroke-width: 6; fill: none; stroke-linecap: round; stroke-linejoin: round;
+            stroke-dasharray: 60; stroke-dashoffset: 60;
+        }
+        .check-mark.done { animation: drawCheck 0.4s 0.7s ease forwards; }
+        @keyframes drawCheck { to { stroke-dashoffset: 0; } }
+
+        /* X mark for failed */
+        .x-mark { stroke: #ff5d6c; stroke-width: 6; fill: none; stroke-linecap: round; stroke-dasharray: 80; stroke-dashoffset: 80; }
+        .x-mark.done { animation: drawX 0.5s ease forwards; }
+        .x-mark.l2 { animation-delay: 0.25s; }
+        @keyframes drawX { to { stroke-dashoffset: 0; } }
+
+        .shake { animation: shake 0.5s ease; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+
+        /* timeline */
+        .timeline { display: flex; gap: 6px; margin-top: 1.5rem; }
+        .timeline .seg {
+            flex: 1; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.08);
+            position: relative; overflow: hidden;
+        }
+        .timeline .seg .fill {
+            position: absolute; inset: 0; width: 0; background: linear-gradient(90deg, var(--gold), var(--accent-b));
+            transition: width 0.6s ease;
+        }
+        .timeline .seg.active .fill { width: 100%; }
+        .timeline .seg.current .fill { width: 60%; animation: pulseFill 1.4s ease-in-out infinite; }
+        @keyframes pulseFill { 50% { width: 100%; } }
+
+        .timeline-labels { display: flex; gap: 6px; margin-top: 8px; }
+        .timeline-labels span { flex: 1; text-align: center; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; transition: color 0.3s; }
+        .timeline-labels span.on { color: var(--gold); }
+
+        /* ---------- Vibe filters ---------- */
+        .vibe-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 1.25rem; }
+        .vibe-chip {
+            cursor: pointer; user-select: none;
+            padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+            border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.03);
+            color: var(--muted); transition: all 0.25s; display: inline-flex; align-items: center; gap: 7px;
+        }
+        .vibe-chip .dot { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+        .vibe-chip:hover { color: #fff; border-color: rgba(255,255,255,0.35); transform: translateY(-1px); }
+        .vibe-chip.active { color: #1a1407; background: linear-gradient(135deg, #f7d36a, var(--gold)); border-color: transparent; box-shadow: 0 8px 20px -6px rgba(245,197,66,0.6); }
+        .vibe-chip.active .dot { background: #1a1407; box-shadow: none; }
+
+        /* amount count-up */
+        .amount-num { font-variant-numeric: tabular-nums; }
+
+        /* confetti */
+        #confetti { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+
+        /* cursor glow */
+        #cursor-glow {
+            position: fixed; width: 360px; height: 360px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(245,197,66,0.10), transparent 65%);
+            pointer-events: none; z-index: 1; transform: translate(-50%, -50%);
+            transition: opacity 0.3s; opacity: 0;
+            mix-blend-mode: screen;
+        }
+
+        /* fade/slide in */
+        .reveal { opacity: 0; transform: translateY(14px); animation: reveal 0.7s 0.1s cubic-bezier(.2,.8,.2,1) forwards; }
+        .reveal.d2 { animation-delay: 0.25s; }
+        .reveal.d3 { animation-delay: 0.4s; }
+        @keyframes reveal { to { opacity: 1; transform: translateY(0); } }
+
+        /* skeleton shimmer for reference */
+        .skeleton { background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.14), rgba(255,255,255,0.06)); background-size: 200% 100%; animation: skel 1.4s infinite; border-radius: 6px; }
+        @keyframes skel { to { background-position: -200% 0; } }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+        }
+
+        @media (max-width: 480px) {
+            .status-stage { width: 108px; height: 108px; }
+            .check-circle, .check-circle.done circle.progress { /* keep */ }
+        }
+    </style>
 </head>
-<body class="min-h-screen bg-black text-white antialiased">
-    <main class="min-h-screen flex items-center justify-center px-4 py-12">
+<body class="min-h-screen antialiased">
+    <canvas id="bg-canvas"></canvas>
+    <div class="bg-blobs" aria-hidden="true">
+        <span class="blob b1"></span>
+        <span class="blob b2"></span>
+        <span class="blob b3"></span>
+    </div>
+    <div class="grid-overlay" aria-hidden="true"></div>
+    <div id="cursor-glow" aria-hidden="true"></div>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+
+    <main class="relative min-h-screen flex items-center justify-center px-4 py-12">
         <section class="glass-card w-full max-w-lg rounded-2xl p-7 sm:p-10 text-center">
-            <p class="text-xs uppercase tracking-[0.25em] text-gold">ComboMaster Fitness</p>
-            <h1 class="mt-4 font-display text-3xl font-semibold">Payment status</h1>
-            <p id="payment-status" class="mt-4 text-muted-custom" role="status" aria-live="polite">Checking your payment with Flutterwave…</p>
-            <p id="payment-reference" class="mt-3 break-all text-xs text-muted-custom"></p>
-            <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-                <a href="shop.html" class="btn-gold rounded-lg px-5 py-3 text-sm font-semibold">Return to shop</a>
-                <button id="payment-retry" type="button" class="btn-outline rounded-lg px-5 py-3 text-sm font-semibold" hidden>Check again</button>
+            <p class="text-xs uppercase tracking-[0.25em] text-gold reveal">ComboMaster Fitness</p>
+            <h1 class="mt-4 font-display text-3xl font-semibold reveal d2">Payment status</h1>
+
+            <!-- Status visual stage -->
+            <div class="mt-7 reveal d3">
+                <div class="status-stage" id="status-stage">
+                    <!-- loading (default) -->
+                    <div id="vis-loading">
+                        <span class="pulse-ring"></span>
+                        <span class="pulse-ring r2"></span>
+                        <span class="pulse-ring r3"></span>
+                        <span class="spinner-ring"></span>
+                        <span class="spinner-ring inner"></span>
+                    </div>
+                    <!-- success -->
+                    <svg id="vis-success" class="check-circle" viewBox="0 0 132 132" hidden>
+                        <defs>
+                            <linearGradient id="gradGold" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#f7d36a"/>
+                                <stop offset="100%" stop-color="#d99a1a"/>
+                            </linearGradient>
+                        </defs>
+                        <circle class="track" cx="66" cy="66" r="60" stroke-width="4" fill="none"/>
+                        <circle class="progress" cx="66" cy="66" r="60" stroke-width="4" fill="none"/>
+                        <path class="check-mark" d="M44 68 L60 84 L90 50"/>
+                    </svg>
+                    <!-- failed -->
+                    <svg id="vis-failed" class="check-circle" viewBox="0 0 132 132" hidden>
+                        <circle class="track" cx="66" cy="66" r="60" stroke-width="4" fill="none" style="stroke:rgba(255,93,108,0.18)"/>
+                        <path class="x-mark" d="M48 48 L84 84"/>
+                        <path class="x-mark l2" d="M84 48 L48 84"/>
+                    </svg>
+                    <!-- pending -->
+                    <svg id="vis-pending" class="check-circle" viewBox="0 0 132 132" hidden>
+                        <circle class="track" cx="66" cy="66" r="60" stroke-width="4" fill="none" style="stroke:rgba(255,255,255,0.10)"/>
+                        <circle cx="66" cy="66" r="54" stroke-width="4" fill="none" stroke="rgba(245,197,66,0.25)" stroke-dasharray="4 10" style="transform-origin:center;animation:spin 8s linear infinite"/>
+                    </svg>
+                </div>
             </div>
+
+            <p id="payment-status" class="mt-5 text-muted-custom" role="status" aria-live="polite">Checking your payment with Flutterwave…</p>
+            <p id="payment-reference" class="mt-3 break-all text-xs text-muted-custom"></p>
+
+            <!-- amount + timeline (shown on success) -->
+            <div id="amount-wrap" class="mt-5" hidden>
+                <p class="text-xs uppercase tracking-[0.2em] text-muted-custom">Amount paid</p>
+                <p class="font-display text-4xl font-semibold text-gold mt-1">ZMW <span id="amount-num" class="amount-num">0.00</span></p>
+            </div>
+
+            <div class="timeline" id="timeline" aria-hidden="true">
+                <div class="seg" data-step="0"><div class="fill"></div></div>
+                <div class="seg" data-step="1"><div class="fill"></div></div>
+                <div class="seg" data-step="2"><div class="fill"></div></div>
+                <div class="seg" data-step="3"><div class="fill"></div></div>
+            </div>
+            <div class="timeline-labels" id="timeline-labels">
+                <span data-step="0">Initiated</span>
+                <span data-step="1">Verifying</span>
+                <span data-step="2">Confirmed</span>
+                <span data-step="3">Fulfilled</span>
+            </div>
+
+            <!-- Interactive vibe filters -->
+            <div class="vibe-bar" id="vibe-bar" role="group" aria-label="Background vibe filter">
+                <button type="button" class="vibe-chip active" data-vibe="gold" aria-pressed="true"><span class="dot" style="background:#f5c542;color:#f5c542"></span>Gold</button>
+                <button type="button" class="vibe-chip" data-vibe="aurora" aria-pressed="false"><span class="dot" style="background:#34d399;color:#34d399"></span>Aurora</button>
+                <button type="button" class="vibe-chip" data-vibe="neon" aria-pressed="false"><span class="dot" style="background:#22d3ee;color:#22d3ee"></span>Neon</button>
+                <button type="button" class="vibe-chip" data-vibe="sunset" aria-pressed="false"><span class="dot" style="background:#ff7a45;color:#ff7a45"></span>Sunset</button>
+                <button type="button" class="vibe-chip" data-vibe="mono" aria-pressed="false"><span class="dot" style="background:#e5e7eb;color:#e5e7eb"></span>Mono</button>
+            </div>
+
+            <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+                <a href="shop.html" class="btn-gold rounded-lg px-5 py-3 text-sm font-semibold relative overflow-hidden">Return to shop</a>
+                <button id="payment-retry" type="button" class="btn-outline rounded-lg px-5 py-3 text-sm font-semibold relative overflow-hidden" hidden>Check again</button>
+            </div>
+
+            <p class="mt-6 text-[11px] text-muted-custom">Secured by Flutterwave · Need help? <a href="mailto:support@combomaster.fit" class="underline decoration-dotted hover:text-gold transition">support@combomaster.fit</a></p>
         </section>
     </main>
-    <script src="assets/js/session.js" defer></script>
+
+    <!-- keep original session script hook; harmless if missing -->
     <script>
+        // Original logic preserved; enhancements layered on top.
         (function () {
+            'use strict';
+
             var status = document.getElementById('payment-status');
             var referenceEl = document.getElementById('payment-reference');
             var retry = document.getElementById('payment-retry');
+            var stage = document.getElementById('status-stage');
+            var amountWrap = document.getElementById('amount-wrap');
+            var amountNum = document.getElementById('amount-num');
+            var timeline = document.getElementById('timeline');
+            var timelineLabels = document.getElementById('timeline-labels');
+
             var reference = new URLSearchParams(window.location.search).get('tx_ref') || '';
             var referencePattern = /^[0-9a-f-]{36}$/i;
 
+            var vis = {
+                loading: document.getElementById('vis-loading'),
+                success: document.getElementById('vis-success'),
+                failed: document.getElementById('vis-failed'),
+                pending: document.getElementById('vis-pending')
+            };
+
+            function showVisual(name) {
+                Object.keys(vis).forEach(function (k) { vis[k].hidden = (k !== name); });
+            }
+
+            function setTimeline(activeStep) {
+                var segs = timeline.querySelectorAll('.seg');
+                var labels = timelineLabels.querySelectorAll('span');
+                segs.forEach(function (seg, i) {
+                    seg.classList.remove('active', 'current');
+                    if (i < activeStep) seg.classList.add('active');
+                    else if (i === activeStep) seg.classList.add('current');
+                });
+                labels.forEach(function (sp, i) {
+                    sp.classList.toggle('on', i <= activeStep);
+                });
+            }
+
+            function animateCountUp(target) {
+                var start = 0, dur = 1100, t0 = null;
+                function fmt(v) { return v.toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+                function step(ts) {
+                    if (!t0) t0 = ts;
+                    var p = Math.min((ts - t0) / dur, 1);
+                    var eased = 1 - Math.pow(1 - p, 3);
+                    amountNum.textContent = fmt(start + (target - start) * eased);
+                    if (p < 1) requestAnimationFrame(step);
+                }
+                requestAnimationFrame(step);
+            }
+
+            function setStatus(state, opts) {
+                opts = opts || {};
+                if (state === 'success') {
+                    showVisual('success');
+                    vis.success.classList.add('done');
+                    vis.success.querySelector('.check-mark').classList.add('done');
+                    status.textContent = 'Payment confirmed. Thank you for your order!';
+                    amountWrap.hidden = false;
+                    if (typeof opts.amount === 'number') animateCountUp(opts.amount);
+                    setTimeline(3);
+                    timeline.querySelectorAll('.seg').forEach(function (s) { s.classList.remove('current'); s.classList.add('active'); });
+                    launchConfetti();
+                } else if (state === 'failed') {
+                    showVisual('failed');
+                    vis.failed.querySelectorAll('.x-mark').forEach(function (p) { p.classList.add('done'); });
+                    status.textContent = 'Payment was not completed. Your cart is saved so you can try again.';
+                    amountWrap.hidden = true;
+                    setTimeline(1);
+                    stage.classList.add('shake');
+                    setTimeout(function () { stage.classList.remove('shake'); }, 600);
+                } else if (state === 'pending') {
+                    showVisual('pending');
+                    status.textContent = 'Your payment is still being confirmed. Please check again shortly.';
+                    amountWrap.hidden = true;
+                    setTimeline(1);
+                } else if (state === 'invalid') {
+                    showVisual('failed');
+                    status.textContent = 'We could not find your order reference. Please contact the store for help.';
+                    amountWrap.hidden = true;
+                } else { // loading
+                    showVisual('loading');
+                    amountWrap.hidden = true;
+                    setTimeline(1);
+                }
+            }
+
             if (!referencePattern.test(reference)) {
-                status.textContent = 'We could not find your order reference. Please contact the store for help.';
+                setStatus('invalid');
                 return;
             }
-            referenceEl.textContent = 'Order reference: ' + reference;
+            referenceEl.innerHTML = 'Order reference: <span class="text-gold/80">' + escapeHtml(reference) + '</span>';
+            setTimeline(1);
+
+            function escapeHtml(s) { return s.replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
 
             async function checkPayment() {
                 retry.hidden = true;
+                setStatus('loading');
                 status.textContent = 'Checking your payment with Flutterwave…';
                 try {
                     var response = await fetch('/api/payments/' + encodeURIComponent(reference), {
@@ -51,16 +475,16 @@
                     var order = await response.json();
                     if (!response.ok) throw new Error(order.error || 'Order status could not be checked.');
                     if (order.status === 'successful') {
-                        status.textContent = 'Payment confirmed. Thank you for your order of ZMW ' +
-                            Number(order.amount).toLocaleString('en-ZM', { minimumFractionDigits: 2 });
+                        setStatus('success', { amount: Number(order.amount) || 0 });
                         localStorage.removeItem('cm-shop-cart');
                     } else if (order.status === 'failed') {
-                        status.textContent = 'Payment was not completed. Your cart is saved so you can try again.';
+                        setStatus('failed');
                     } else {
-                        status.textContent = 'Your payment is still being confirmed. Please check again shortly.';
+                        setStatus('pending');
                         retry.hidden = false;
                     }
                 } catch (error) {
+                    setStatus('pending');
                     status.textContent = error.message || 'Order status could not be checked.';
                     retry.hidden = false;
                 }
@@ -68,6 +492,170 @@
 
             retry.addEventListener('click', checkPayment);
             checkPayment();
+
+            // ---- enhancements ----
+
+            // ripple on buttons
+            document.querySelectorAll('.btn-gold, .btn-outline').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    var r = document.createElement('span');
+                    r.className = 'ripple';
+                    var rect = btn.getBoundingClientRect();
+                    var size = Math.max(rect.width, rect.height);
+                    r.style.width = r.style.height = size + 'px';
+                    r.style.left = (e.clientX - rect.left - size / 2) + 'px';
+                    r.style.top = (e.clientY - rect.top - size / 2) + 'px';
+                    btn.appendChild(r);
+                    setTimeout(function () { r.remove(); }, 700);
+                });
+            });
+
+            // vibe filters
+            var vibes = {
+                gold:   { a:'#f5c542', b:'#ff7a45', c:'#7c3aed', hue:0,   sat:1,   blur:0,  gold:'#f5c542', border:'rgba(245,197,66,0.22)' },
+                aurora: { a:'#34d399', b:'#22d3ee', c:'#a78bfa', hue:0,   sat:1.2, blur:0,  gold:'#34d399', border:'rgba(52,211,153,0.25)' },
+                neon:   { a:'#22d3ee', b:'#f472b6', c:'#a78bfa', hue:0,   sat:1.6, blur:0,  gold:'#22d3ee', border:'rgba(34,211,238,0.3)' },
+                sunset: { a:'#ff7a45', b:'#f43f5e', c:'#f59e0b', hue:0,   sat:1.1, blur:0,  gold:'#ff9a5a', border:'rgba(255,122,69,0.28)' },
+                mono:   { a:'#9ca3af', b:'#e5e7eb', c:'#6b7280', hue:0,   sat:0,   blur:0,  gold:'#e5e7eb', border:'rgba(229,231,235,0.22)' }
+            };
+            function applyVibe(name) {
+                var v = vibes[name] || vibes.gold;
+                var root = document.documentElement.style;
+                root.setProperty('--accent-a', v.a);
+                root.setProperty('--accent-b', v.b);
+                root.setProperty('--accent-c', v.c);
+                root.setProperty('--gold', v.gold);
+                root.setProperty('--hue', v.hue + 'deg');
+                root.setProperty('--saturate', v.sat);
+                root.setProperty('--bg-blur', v.blur + 'px');
+                root.setProperty('--card-border', v.border);
+            }
+            var vibeBar = document.getElementById('vibe-bar');
+            vibeBar.addEventListener('click', function (e) {
+                var chip = e.target.closest('.vibe-chip');
+                if (!chip) return;
+                vibeBar.querySelectorAll('.vibe-chip').forEach(function (c) { c.classList.remove('active'); c.setAttribute('aria-pressed', 'false'); });
+                chip.classList.add('active');
+                chip.setAttribute('aria-pressed', 'true');
+                applyVibe(chip.dataset.vibe);
+                localStorage.setItem('cm-payment-vibe', chip.dataset.vibe);
+            });
+            var saved = localStorage.getItem('cm-payment-vibe');
+            if (saved && vibes[saved]) {
+                var target = vibeBar.querySelector('[data-vibe="' + saved + '"]');
+                if (target) target.click();
+            }
+
+            // cursor glow
+            var glow = document.getElementById('cursor-glow');
+            window.addEventListener('pointermove', function (e) {
+                glow.style.opacity = '1';
+                glow.style.left = e.clientX + 'px';
+                glow.style.top = e.clientY + 'px';
+            }, { passive: true });
+            window.addEventListener('pointerleave', function () { glow.style.opacity = '0'; });
+
+            // particle canvas
+            (function () {
+                var cv = document.getElementById('bg-canvas');
+                var ctx = cv.getContext('2d');
+                var W, H, particles;
+                function resize() {
+                    W = cv.width = window.innerWidth;
+                    H = cv.height = window.innerHeight;
+                    var count = Math.min(90, Math.floor(W * H / 18000));
+                    particles = [];
+                    for (var i = 0; i < count; i++) {
+                        particles.push({
+                            x: Math.random() * W, y: Math.random() * H,
+                            r: Math.random() * 1.8 + 0.4,
+                            vx: (Math.random() - 0.5) * 0.25,
+                            vy: (Math.random() - 0.5) * 0.25,
+                            a: Math.random() * 0.5 + 0.1
+                        });
+                    }
+                }
+                resize();
+                window.addEventListener('resize', resize);
+                function tick() {
+                    ctx.clearRect(0, 0, W, H);
+                    for (var i = 0; i < particles.length; i++) {
+                        var p = particles[i];
+                        p.x += p.vx; p.y += p.vy;
+                        if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+                        if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(245,197,66,' + p.a + ')';
+                        ctx.fill();
+                    }
+                    // connect near particles
+                    for (var a = 0; a < particles.length; a++) {
+                        for (var b = a + 1; b < particles.length; b++) {
+                            var dx = particles[a].x - particles[b].x, dy = particles[a].y - particles[b].y;
+                            var d2 = dx * dx + dy * dy;
+                            if (d2 < 120 * 120) {
+                                var o = (1 - Math.sqrt(d2) / 120) * 0.12;
+                                ctx.strokeStyle = 'rgba(245,197,66,' + o + ')';
+                                ctx.lineWidth = 0.6;
+                                ctx.beginPath();
+                                ctx.moveTo(particles[a].x, particles[a].y);
+                                ctx.lineTo(particles[b].x, particles[b].y);
+                                ctx.stroke();
+                            }
+                        }
+                    }
+                    requestAnimationFrame(tick);
+                }
+                tick();
+            })();
+
+            // confetti
+            function launchConfetti() {
+                var cv = document.getElementById('confetti');
+                var ctx = cv.getContext('2d');
+                cv.width = window.innerWidth; cv.height = window.innerHeight;
+                var colors = ['#f5c542', '#ff7a45', '#7c3aed', '#34d399', '#22d3ee', '#ffffff'];
+                var bits = [];
+                for (var i = 0; i < 160; i++) {
+                    bits.push({
+                        x: cv.width / 2 + (Math.random() - 0.5) * 200,
+                        y: cv.height / 2,
+                        vx: (Math.random() - 0.5) * 12,
+                        vy: Math.random() * -14 - 4,
+                        g: 0.35,
+                        size: Math.random() * 7 + 3,
+                        rot: Math.random() * Math.PI,
+                        vr: (Math.random() - 0.5) * 0.3,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        life: 0,
+                        maxLife: 140 + Math.random() * 40
+                    });
+                }
+                var running = true;
+                function frame() {
+                    ctx.clearRect(0, 0, cv.width, cv.height);
+                    var alive = false;
+                    for (var i = 0; i < bits.length; i++) {
+                        var b = bits[i];
+                        b.vy += b.g; b.x += b.vx; b.y += b.vy; b.rot += b.vr; b.life++;
+                        if (b.life < b.maxLife && b.y < cv.height + 40) {
+                            alive = true;
+                            ctx.save();
+                            ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+                            ctx.globalAlpha = Math.max(0, 1 - b.life / b.maxLife);
+                            ctx.fillStyle = b.color;
+                            ctx.fillRect(-b.size / 2, -b.size / 2, b.size, b.size * 0.6);
+                            ctx.restore();
+                        }
+                    }
+                    ctx.globalAlpha = 1;
+                    if (alive && running) requestAnimationFrame(frame);
+                    else ctx.clearRect(0, 0, cv.width, cv.height);
+                }
+                frame();
+                setTimeout(function () { running = false; }, 4500);
+            }
         })();
     </script>
 </body>

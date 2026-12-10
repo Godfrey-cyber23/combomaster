@@ -1,128 +1,172 @@
-// assets/js/session.js
-// Runs on every page. Knows whether the visitor is logged in.
+/* ============================================================
+   ComboMaster Fitness — Shared Session Manager
+   Distinguishes unauthenticated sessions from network/server errors.
+   ============================================================ */
 (function () {
   'use strict';
 
-  // Versioned so a stale v1 cache is discarded on deploy.
-  var CACHE_KEY = 'combo.session.user.v2';
-  var CACHE_TTL = 60 * 1000; // 60 seconds
+  const CACHE_KEY = 'combo.session.user.v3';
+  const CACHE_TTL = 60 * 1000;
+  let booted = false;
+  let layoutReady = false;
+  const logoutBound = new WeakSet();
 
-  // Guards so DOMContentLoaded + layout:ready (or any future triggers)
-  // can't cause the boot logic to run twice, and so logout handlers
-  // are never double-bound.
-  var booted = false;
-  var logoutBound = new WeakSet();
-
-  /* ---------- cache ---------- */
   function readCache() {
     try {
-      var raw = sessionStorage.getItem(CACHE_KEY);
+      const raw = sessionStorage.getItem(CACHE_KEY);
       if (!raw) return null;
-      var parsed = JSON.parse(raw);
-      if (!parsed || !parsed.at) return null;
-      if (Date.now() - parsed.at > CACHE_TTL) return null;
-      return parsed.user;
-    } catch (_) { return null; }
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.at || Date.now() - parsed.at > CACHE_TTL) return null;
+      return parsed.user || null;
+    } catch (_) {
+      return null;
+    }
   }
 
   function writeCache(user) {
     try {
-      sessionStorage.setItem(CACHE_KEY, JSON.stringify({ user: user, at: Date.now() }));
-    } catch (_) { /* ignore quota errors */ }
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify({ user: user || null, at: Date.now() }));
+    } catch (_) {}
   }
 
   function clearCache() {
     try { sessionStorage.removeItem(CACHE_KEY); } catch (_) {}
   }
 
-  /* ---------- network ---------- */
   async function fetchMe() {
     try {
-      var response = await fetch('/api/auth/me', {
+      const response = await fetch('/api/auth/me', {
         method: 'GET',
         credentials: 'same-origin',
-        headers: { 'Accept': 'application/json' }
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
       });
-      if (response.status === 401) return { user: null };
-      if (!response.ok) return { user: null };
-      var data = await response.json();
-      return { user: data.user || null };
-    } catch (_) {
-      return { user: null };
+
+      if (response.status === 401) {
+        return { status: 'unauthenticated', user: null };
+      }
+      if (!response.ok) {
+        return { status: 'unavailable', user: null, httpStatus: response.status };
+      }
+
+      const data = await response.json();
+      return { status: 'authenticated', user: data && data.user ? data.user : null };
+    } catch (error) {
+      return { status: 'unavailable', user: null, error: error };
     }
   }
 
-  /* ---------- DOM ---------- */
   function dashboardHref(user) {
     if (!user) return 'login.html';
     return user.role === 'admin' ? 'admin-dashboard.html' : 'client-dashboard.html';
   }
 
   function bindLogoutHandlers() {
-    document.querySelectorAll('[data-logout]').forEach(function (el) {
-      if (logoutBound.has(el)) return;
-      logoutBound.add(el);
+    document.querySelectorAll('[data-logout]').forEach((button) => {
+      if (logoutBound.has(button)) return;
+      logoutBound.add(button);
 
-      el.addEventListener('click', async function (event) {
+      button.addEventListener('click', async (event) => {
         event.preventDefault();
+        if (button.dataset.loggingOut === 'true') return;
+
+        button.dataset.loggingOut = 'true';
+        button.setAttribute('aria-busy', 'true');
+        const originalText = button.textContent;
+        button.disabled = true;
+
         try {
-          await fetch('/api/auth/logout', {
+          const response = await fetch('/api/auth/logout', {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'Accept': 'application/json' }
+            headers: { Accept: 'application/json' }
           });
-        } catch (_) { /* ignore */ }
-        clearCache();
-        window.location.href = 'login.html';
+
+          // A 401 means there is no longer an authenticated server session.
+          if (!response.ok && response.status !== 401) {
+            throw new Error(`Logout failed (${response.status})`);
+          }
+
+          clearCache();
+          window.ComboSession.user = null;
+          window.location.assign('login.html');
+        } catch (error) {
+          button.disabled = false;
+          button.dataset.loggingOut = 'false';
+          button.removeAttribute('aria-busy');
+          button.textContent = originalText;
+          console.error('[session] Logout could not be completed:', error);
+          document.dispatchEvent(new CustomEvent('session:error', {
+            detail: { type: 'logout', message: 'Unable to log out. Check your connection and try again.' }
+          }));
+        }
       });
     });
   }
 
-  function applyToDom(user) {
-    var isLoggedIn = !!(user && user.id);
+  function applyToDom(user, options) {
+    const isLoggedIn = !!(user && user.id);
+    const preserveOnUnavailable = options && options.preserveOnUnavailable;
 
-    // Show/hide guest vs user blocks.
-    document.querySelectorAll('[data-auth="guest"]').forEach(function (el) {
-      el.classList.toggle('hidden', isLoggedIn);
-    });
-    document.querySelectorAll('[data-auth="user"]').forEach(function (el) {
-      el.classList.toggle('hidden', !isLoggedIn);
-    });
+    // If the API is unavailable, do not falsely replace the last known UI state.
+    if (!preserveOnUnavailable) {
+      document.querySelectorAll('[data-auth="guest"]').forEach((element) => {
+        element.classList.toggle('hidden', isLoggedIn);
+      });
+      document.querySelectorAll('[data-auth="user"]').forEach((element) => {
+        element.classList.toggle('hidden', !isLoggedIn);
+      });
+    }
 
-    // Fill in user details.
     if (isLoggedIn) {
-      document.querySelectorAll('[data-user-name]').forEach(function (el) {
-        el.textContent = user.name || 'Athlete';
+      document.querySelectorAll('[data-user-name]').forEach((element) => {
+        element.textContent = user.name || 'Athlete';
       });
-      document.querySelectorAll('[data-user-email]').forEach(function (el) {
-        el.textContent = user.email || '';
+      document.querySelectorAll('[data-user-email]').forEach((element) => {
+        element.textContent = user.email || '';
       });
-      document.querySelectorAll('[data-dashboard-link]').forEach(function (el) {
-        el.setAttribute('href', dashboardHref(user));
+      document.querySelectorAll('[data-dashboard-link]').forEach((element) => {
+        element.setAttribute('href', dashboardHref(user));
       });
     }
 
     bindLogoutHandlers();
-
-    document.dispatchEvent(new CustomEvent('session:ready', { detail: { user: user } }));
+    document.dispatchEvent(new CustomEvent('session:ready', {
+      detail: { user: isLoggedIn ? user : null, available: !preserveOnUnavailable }
+    }));
   }
 
-  /* ---------- public API ---------- */
-  window.ComboSession = {
-    user: null,
+  async function refresh() {
+    const result = await fetchMe();
 
-    isLoggedIn: function () {
-      return !!(this.user && this.user.id);
-    },
+    if (result.status === 'unauthenticated') {
+      window.ComboSession.user = null;
+      clearCache();
+      applyToDom(null);
+      return null;
+    }
 
-    refresh: async function () {
-      var result = await fetchMe();
-      this.user = result.user;
+    if (result.status === 'authenticated') {
+      window.ComboSession.user = result.user;
       writeCache(result.user);
       applyToDom(result.user);
       return result.user;
-    },
+    }
 
+    // Preserve a still-valid cached view during a temporary outage.
+    applyToDom(window.ComboSession.user, { preserveOnUnavailable: !!window.ComboSession.user });
+    document.dispatchEvent(new CustomEvent('session:unavailable', {
+      detail: { httpStatus: result.httpStatus || null }
+    }));
+    return window.ComboSession.user;
+  }
+
+  window.ComboSession = {
+    user: null,
+    isLoggedIn: function () {
+      return !!(this.user && this.user.id);
+    },
+    refresh: refresh,
     clear: function () {
       this.user = null;
       clearCache();
@@ -130,32 +174,43 @@
     }
   };
 
-  /* ---------- boot ---------- */
   async function boot() {
-    if (booted) return;
+    if (booted) {
+      bindLogoutHandlers();
+      return;
+    }
     booted = true;
 
-    var cached = readCache();
-    if (cached !== null) {
-      // Fast path: paint from cache, refresh in background.
+    const cached = readCache();
+    if (cached) {
       window.ComboSession.user = cached;
       applyToDom(cached);
-
-      var fresh = await fetchMe();
-      window.ComboSession.user = fresh.user;
-      writeCache(fresh.user);
-      applyToDom(fresh.user);
-    } else {
-      var result = await fetchMe();
-      window.ComboSession.user = result.user;
-      writeCache(result.user);
-      applyToDom(result.user);
     }
+
+    await refresh();
   }
 
-  // Fire on whichever comes first. layout.js dispatches layout:ready
-  // after injecting the navbar/footer, so this is the reliable trigger
-  // when the [data-auth] blocks are inside an injected partial.
-  document.addEventListener('DOMContentLoaded', boot);
-  document.addEventListener('layout:ready', boot);
+  function maybeBoot() {
+    if (booted) {
+      bindLogoutHandlers();
+      return;
+    }
+
+    const navbarHost = document.getElementById('site-navbar');
+    const hasInjectedAuth = !!document.querySelector('[data-auth="guest"], [data-auth="user"]');
+
+    // Wait for layout:ready when the navbar is injected asynchronously.
+    if (navbarHost && !layoutReady && !hasInjectedAuth) return;
+    boot();
+  }
+
+  document.addEventListener('layout:ready', function () {
+    layoutReady = true;
+    maybeBoot();
+  });
+
+  document.addEventListener('DOMContentLoaded', maybeBoot);
+
+  // If session.js is loaded after layout.js has already injected the navbar.
+  if (document.readyState !== 'loading') maybeBoot();
 })();

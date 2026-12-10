@@ -1,122 +1,133 @@
 /* ============================================================
-   ComboMaster — Shared Layout Loader (navbar + footer)
+   ComboMaster Fitness — Shared Layout Loader
+   Loads navbar/footer and initialises shared UI behaviour.
    ============================================================ */
 (function () {
   'use strict';
 
   const COMPONENTS = [
     { target: 'site-navbar', file: '/components/navbar.html' },
-    { target: 'site-footer', file: '/components/footer.html' },
+    { target: 'site-footer', file: '/components/footer.html' }
   ];
 
   const THEME_KEY = 'cm-theme';
-
-  /* ---- Guard flags so repeated boots don't stack listeners ---- */
+  const CART_KEY = 'cm-shop-cart';
   const bound = {
     theme: false,
     mobileMenu: false,
     scroll: false,
     storage: false,
-    liveChat: false,
+    liveChat: false
   };
 
-  /* ---- Inject an HTML partial into a host element ---- */
+  function safeStorageGet(key) {
+    try { return window.localStorage.getItem(key); }
+    catch (_) { return null; }
+  }
+
+  function safeStorageSet(key, value) {
+    try { window.localStorage.setItem(key, value); }
+    catch (error) { console.warn('[layout] Could not save preference:', error); }
+  }
+
+  function applyTheme(theme, persist) {
+    const next = theme === 'light' ? 'light' : 'dark';
+    document.body.classList.toggle('light-theme', next === 'light');
+    updateThemeControls(next);
+    if (persist) safeStorageSet(THEME_KEY, next);
+    document.documentElement.dataset.theme = next;
+    document.dispatchEvent(new CustomEvent('theme:change', {
+      detail: { theme: next }
+    }));
+  }
+
+  function updateThemeControls(theme) {
+    const isLight = theme === 'light';
+    const iconName = isLight ? 'sun' : 'moon';
+    [
+      ['theme-toggle-desktop', 'theme-icon-desktop'],
+      ['theme-toggle-mobile', 'theme-icon-mobile']
+    ].forEach(([buttonId, iconId]) => {
+      const button = document.getElementById(buttonId);
+      const icon = document.getElementById(iconId);
+      if (button) {
+        button.setAttribute('aria-label', isLight ? 'Switch to dark mode' : 'Switch to light mode');
+        button.setAttribute('aria-pressed', String(isLight));
+        button.setAttribute('title', isLight ? 'Switch to dark mode' : 'Switch to light mode');
+      }
+      if (icon) icon.setAttribute('data-lucide', iconName);
+    });
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
   async function inject({ target, file }) {
     const host = document.getElementById(target);
     if (!host) return null;
     try {
-      const res = await fetch(file, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-      host.innerHTML = await res.text();
+      const response = await fetch(file, { cache: 'no-cache' });
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+      host.innerHTML = await response.text();
       return host;
-    } catch (err) {
-      console.error(`[layout] Failed to load ${file}:`, err);
-      host.innerHTML = `<p style="color:#a3a3a3;padding:1rem;font-size:.8rem">
-        Could not load ${file}. Serve the site over http:// (e.g. VS Code Live Server).</p>`;
+    } catch (error) {
+      console.error(`[layout] Failed to load ${file}:`, error);
+      host.innerHTML = `
+        <div class="layout-load-error" role="status">
+          The shared ${target === 'site-navbar' ? 'navigation' : 'footer'} could not be loaded.
+          Please refresh the page or check your connection.
+        </div>`;
       return host;
     }
   }
 
-  /* ---- Live Chat (Tawk.to) ---- */
-  function initLiveChat() {
-    if (bound.liveChat) return;
-    bound.liveChat = true;
-
-    var TAWK_SRC = 'https://embed.tawk.to/6acba13b90330834c24d263f/1k4lmrkc1';
-
-    window.Tawk_API = window.Tawk_API || {};
-    var name = localStorage.getItem('userName');
-    if (name) {
-      window.Tawk_API.onLoad = function () {
-        window.Tawk_API.setAttributes({ name: name });
-      };
-    }
-
-    var s1 = document.createElement('script');
-    s1.async = true;
-    s1.src = TAWK_SRC;
-    s1.charset = 'UTF-8';
-    s1.setAttribute('crossorigin', '*');
-    document.body.appendChild(s1);
-  }
-
-  /* ---- Highlight the nav link matching the current page ---- */
   function highlightActiveLinks() {
-    const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    const currentPage = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
 
     document.querySelectorAll('.nav-link, .mobile-nav-link').forEach((link) => {
-      // Strip query string and hash, then take the last path segment.
-      // Works whether href is "about.html", "/about.html", or "/about.html?x=1".
-      const raw = (link.getAttribute('href') || '').split('#')[0].split('?')[0];
-      const target = (raw.split('/').pop() || 'index.html').toLowerCase();
-      const active = target === page;
+      const rawHref = (link.getAttribute('href') || '').split('#')[0].split('?')[0];
+      const targetPage = (rawHref.split('/').pop() || 'index.html').toLowerCase();
+      const active = targetPage === currentPage;
 
-      link.classList.toggle('text-gold', active);
+      link.classList.toggle('is-active', active);
       link.classList.toggle('font-semibold', active);
-      link.classList.toggle('text-muted-custom', !active);
-      if (active) {
-        link.setAttribute('aria-current', 'page');
-      } else {
-        link.removeAttribute('aria-current');
-      }
+      link.setAttribute('aria-current', active ? 'page' : 'false');
+      if (!active) link.removeAttribute('aria-current');
     });
-  }
-
-  /* ---- Theme toggle (persisted) ---- */
-  function updateThemeIcons(theme) {
-    const icon = theme === 'light' ? 'sun' : 'moon';
-    ['theme-icon-desktop', 'theme-icon-mobile'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.outerHTML = `<i data-lucide="${icon}" id="${id}" class="w-5 h-5 text-gold"></i>`;
-    });
-    if (window.lucide) lucide.createIcons();
   }
 
   function initTheme() {
     if (bound.theme) return;
     bound.theme = true;
 
-    const saved = localStorage.getItem(THEME_KEY) || 'dark';
-    document.body.classList.toggle('light-theme', saved === 'light');
-    updateThemeIcons(saved);
+    const savedTheme = safeStorageGet(THEME_KEY);
+    applyTheme(savedTheme || 'dark', false);
 
     ['theme-toggle-desktop', 'theme-toggle-mobile'].forEach((id) => {
-      const btn = document.getElementById(id);
-      if (!btn) return;
-      btn.addEventListener('click', () => {
-        const next = document.body.classList.contains('light-theme') ? 'dark' : 'light';
-        document.body.classList.toggle('light-theme', next === 'light');
-        localStorage.setItem(THEME_KEY, next);
-        updateThemeIcons(next);
+      const button = document.getElementById(id);
+      if (!button) return;
+      button.addEventListener('click', () => {
+        const current = document.body.classList.contains('light-theme') ? 'light' : 'dark';
+        applyTheme(current === 'light' ? 'dark' : 'light', true);
       });
     });
   }
 
-  /* ---- Mobile menu ---- */
-  function setMenuIcon(open) {
-    const el = document.getElementById('menu-icon');
-    if (el) el.outerHTML = `<i data-lucide="${open ? 'x' : 'menu'}" id="menu-icon" class="w-6 h-6"></i>`;
-    if (window.lucide) lucide.createIcons();
+  function setMobileMenu(open) {
+    const menu = document.getElementById('mobile-menu');
+    const toggle = document.getElementById('mobile-toggle');
+    if (!menu || !toggle) return;
+
+    menu.classList.toggle('open', open);
+    menu.setAttribute('aria-hidden', String(!open));
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+
+    const icon = document.getElementById('menu-icon');
+    if (icon) icon.setAttribute('data-lucide', open ? 'x' : 'menu');
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
   }
 
   function initMobileMenu() {
@@ -126,46 +137,68 @@
     if (!toggle || !menu) return;
     bound.mobileMenu = true;
 
-    // Exposed globally because navbar.html uses onclick="closeMobileMenu()"
-    window.closeMobileMenu = () => {
-      menu.classList.remove('open');
-      setMenuIcon(false);
-    };
+    toggle.setAttribute('aria-controls', 'mobile-menu');
+    toggle.setAttribute('aria-expanded', 'false');
+    menu.setAttribute('aria-hidden', 'true');
+
+    // Kept global because existing navbar links call closeMobileMenu().
+    window.closeMobileMenu = () => setMobileMenu(false);
 
     toggle.addEventListener('click', () => {
-      setMenuIcon(menu.classList.toggle('open'));
+      setMobileMenu(!menu.classList.contains('open'));
     });
+
+    menu.addEventListener('click', (event) => {
+      if (event.target.closest('a')) setMobileMenu(false);
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.classList.contains('open')) {
+        setMobileMenu(false);
+        toggle.focus();
+      }
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!menu.classList.contains('open')) return;
+      const navbar = document.getElementById('navbar');
+      if (navbar && !navbar.contains(event.target)) setMobileMenu(false);
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.matchMedia('(min-width: 1280px)').matches) setMobileMenu(false);
+    }, { passive: true });
   }
 
-  /* ---- Cart count ---- */
   function updateCartCount() {
     let items = [];
     try {
-      const saved = localStorage.getItem('cm-shop-cart');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) items = parsed;
-      }
+      const saved = safeStorageGet(CART_KEY);
+      const parsed = saved ? JSON.parse(saved) : [];
+      if (Array.isArray(parsed)) items = parsed;
     } catch (error) {
-      console.error('[layout] Could not read the saved cart:', error);
+      console.warn('[layout] Could not read the saved cart:', error);
     }
 
-    const count = items.reduce((total, item) =>
-      total + (Number.isInteger(item && item.quantity) && item.quantity > 0 ? item.quantity : 0), 0
-    );
+    const count = items.reduce((total, item) => {
+      const quantity = Number(item && item.quantity);
+      return total + (Number.isFinite(quantity) && quantity > 0 ? Math.floor(quantity) : 0);
+    }, 0);
 
     [
       ['cart-trigger', 'cart-trigger-count'],
-      ['cart-trigger-mobile', 'cart-trigger-count-mobile'],
+      ['cart-trigger-mobile', 'cart-trigger-count-mobile']
     ].forEach(([triggerId, badgeId]) => {
       const trigger = document.getElementById(triggerId);
       const badge = document.getElementById(badgeId);
       if (badge) badge.textContent = String(count);
-      if (trigger) trigger.setAttribute('aria-label', `Shopping cart, ${count} ${count === 1 ? 'item' : 'items'}`);
+      if (trigger) {
+        trigger.setAttribute('aria-label',
+          `Shopping cart, ${count} ${count === 1 ? 'item' : 'items'}`);
+      }
     });
   }
 
-  /* ---- Nav shadow and fixed top position ---- */
   function initScrollEffects() {
     if (bound.scroll) return;
     const navbar = document.getElementById('navbar');
@@ -173,47 +206,83 @@
     bound.scroll = true;
 
     const update = () => {
-      const y = window.scrollY;
-      navbar.classList.toggle('nav-scrolled', y > 24);
-      navbar.style.top = '0';
+      navbar.classList.toggle('nav-scrolled', window.scrollY > 24);
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
   }
 
-  /* ---- Boot ---- */
-  document.addEventListener('DOMContentLoaded', async () => {
-    // 1. Wait for both partials to be in the DOM.
-    const [navbarHost, footerHost] = await Promise.all(COMPONENTS.map(inject));
+  function initStorageSync() {
+    if (bound.storage) return;
+    bound.storage = true;
 
-    // 2. Wire up everything that depends on the injected markup.
-    highlightActiveLinks();
-    initMobileMenu();
-    initTheme();
-    initScrollEffects();
-    updateCartCount();
+    window.addEventListener('storage', (event) => {
+      if (event.key === THEME_KEY && event.newValue) {
+        applyTheme(event.newValue, false);
+      }
+      if (event.key === CART_KEY) updateCartCount();
+    });
+  }
 
-    if (!bound.storage) {
-      bound.storage = true;
-      window.addEventListener('storage', (event) => {
-        if (event.key === 'cm-shop-cart') updateCartCount();
-      });
+  function initLiveChat() {
+    if (bound.liveChat) return;
+    bound.liveChat = true;
+
+    const source = 'https://embed.tawk.to/6acba13b90330834c24d263f/1k4lmrkc1';
+    window.Tawk_API = window.Tawk_API || {};
+    const userName = safeStorageGet('userName');
+
+    if (userName) {
+      window.Tawk_API.onLoad = function () {
+        if (window.Tawk_API && typeof window.Tawk_API.setAttributes === 'function') {
+          window.Tawk_API.setAttributes({ name: userName });
+        }
+      };
     }
 
+    if (document.querySelector(`script[src="${source}"]`)) return;
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = source;
+    script.charset = 'UTF-8';
+    script.setAttribute('crossorigin', '*');
+    document.body.appendChild(script);
+  }
+
+  async function boot() {
+    const [navbarHost, footerHost] = await Promise.all(COMPONENTS.map(inject));
+
+    highlightActiveLinks();
+    initTheme();
+    initMobileMenu();
+    initScrollEffects();
+    updateCartCount();
+    initStorageSync();
     initLiveChat();
 
     const year = document.getElementById('footer-year');
-    if (year) year.textContent = new Date().getFullYear();
+    if (year) year.textContent = String(new Date().getFullYear());
 
-    // 3. Render icons inside injected HTML.
-    if (window.lucide) lucide.createIcons();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
 
-    // 4. Tell the rest of the page the navbar/footer are ready.
-    //    session.js listens for this so it can apply auth state to
-    //    [data-auth="guest"|"user"] blocks that didn't exist before now.
     document.dispatchEvent(new CustomEvent('layout:ready', {
       detail: { navbar: navbarHost, footer: footerHost }
     }));
-  });
+  }
+
+  // Apply the theme as soon as this script runs, before async partial loading.
+  applyTheme(safeStorageGet(THEME_KEY) || 'dark', false);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
+  }
+
+  // Optional public helper for pages that change cart contents in-place.
+  window.ComboLayout = window.ComboLayout || {};
+  window.ComboLayout.refreshCartCount = updateCartCount;
+  window.ComboLayout.setTheme = (theme) => applyTheme(theme, true);
 })();

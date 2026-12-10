@@ -1,0 +1,86 @@
+/* ComboMaster shared layout refinements — keep after page-level navigation styles */
+:root {
+  color-scheme: dark;
+  --cm-black: #050505;
+  --cm-charcoal: #0f0f0f;
+  --cm-gold: #d4a853;
+  --cm-gold-deep: #b8943f;
+  --cm-focus: rgba(212, 168, 83, .55);
+}
+body.light-theme {
+  color-scheme: light;
+}
+nav {
+  background: var(--nav-bg, rgba(5, 5, 5, .94));
+  border-bottom: 1px solid var(--border-color, rgba(255,255,255,.06));
+}
+nav.nav-scrolled {
+  background: var(--nav-bg, rgba(5, 5, 5, .98));
+  box-shadow: 0 8px 28px rgba(0,0,0,.22);
+}
+body.light-theme nav.nav-scrolled {
+  box-shadow: 0 8px 28px rgba(0,0,0,.08);
+}
+.nav-link, .mobile-nav-link {
+  color: var(--text-muted, #a3a3a3);
+}
+.nav-link:hover, .mobile-nav-link:hover,
+.nav-link.is-active, .mobile-nav-link.is-active {
+  color: var(--gold, #d4a853);
+}
+.mobile-menu {
+  max-height: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--bg-secondary, #0f0f0f);
+  transition: max-height .28s ease, opacity .2s ease;
+  opacity: 0;
+}
+.mobile-menu.open {
+  max-height: min(78vh, 760px);
+  overflow-y: auto;
+  opacity: 1;
+}
+.theme-toggle-btn {
+  min-width: 40px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-color);
+  border-radius: 9999px;
+  background: var(--bg-card, rgba(26,26,26,.6));
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease, transform .2s ease;
+}
+.theme-toggle-btn:hover {
+  border-color: var(--gold, #d4a853);
+}
+.theme-toggle-btn:active { transform: scale(.96); }
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--cm-focus);
+  outline-offset: 3px;
+}
+.layout-load-error {
+  margin: .5rem;
+  padding: .85rem 1rem;
+  border: 1px solid rgba(212,168,83,.35);
+  border-radius: .75rem;
+  color: var(--text-muted, #a3a3a3);
+  background: var(--bg-secondary, #0f0f0f);
+  font-size: .875rem;
+}
+@media (max-width: 639px) {
+  .toast {
+    left: 1rem;
+    right: 1rem;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu, .theme-toggle-btn, nav {
+    transition-duration: .01ms !important;
+  }
+}

@@ -354,6 +354,386 @@
                 grid-template-columns: repeat(6, 1fr);
             }
         }
+
+        /* ════════════════════════════════════════════════════════════════
+           MEAL PLAN EDITOR MODAL — beautiful, self-contained, theme-aware
+           ════════════════════════════════════════════════════════════════ */
+        .modal-card.mp-modal {
+            width: min(980px, 95vw);
+            max-width: 980px;
+            max-height: 92vh;
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+
+        .mp-editor {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.1rem;
+        }
+
+        @media (min-width: 860px) {
+            .mp-editor {
+                grid-template-columns: 1.45fr 1fr;
+                align-items: start;
+            }
+
+            .mp-editor>.mp-preview {
+                position: sticky;
+                top: 0;
+            }
+        }
+
+        .mp-form-section {
+            padding: 0.9rem;
+            border: 1px solid var(--border-color, rgba(255, 255, 255, 0.06));
+            border-radius: 0.85rem;
+            background: var(--bg-card, rgba(26, 26, 26, 0.45));
+        }
+
+        .mp-form-section+.mp-form-section {
+            margin-top: 0;
+        }
+
+        .mp-label {
+            display: block;
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--text-muted, #a3a3a3);
+            margin-bottom: 0.3rem;
+        }
+
+        .mp-input,
+        .mp-textarea {
+            width: 100%;
+            background: var(--input-bg, #0F0F0F);
+            border: 1px solid var(--border-color, rgba(255, 255, 255, 0.06));
+            color: var(--text-main, #F5F5F0);
+            border-radius: 0.6rem;
+            padding: 0.5rem 0.65rem;
+            font-size: 0.85rem;
+            line-height: 1.35;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .mp-input::placeholder,
+        .mp-textarea::placeholder {
+            color: var(--text-muted, #6b6b6b);
+            opacity: 0.8;
+        }
+
+        .mp-input:focus,
+        .mp-textarea:focus {
+            outline: none;
+            border-color: var(--gold, #d4a853);
+            box-shadow: 0 0 0 3px rgb(var(--gold-rgb, 212 168 83) / 0.18);
+        }
+
+        .mp-textarea {
+            resize: vertical;
+            min-height: 64px;
+        }
+
+        select.mp-input {
+            cursor: pointer;
+        }
+
+        .mp-row {
+            display: grid;
+            grid-template-columns: 1fr 64px 52px 52px 52px 30px;
+            gap: 0.3rem;
+            align-items: center;
+        }
+
+        .mp-image-drop {
+            position: relative;
+            border: 1.5px dashed var(--border-color, rgba(255, 255, 255, 0.12));
+            border-radius: 0.85rem;
+            background: var(--input-bg, #0F0F0F);
+            min-height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background 0.15s ease;
+            overflow: hidden;
+        }
+
+        .mp-image-drop:hover,
+        .mp-image-drop.drag-over {
+            border-color: var(--gold, #d4a853);
+            background: rgb(var(--gold-rgb, 212 168 83) / 0.06);
+        }
+
+        .mp-image-drop.has-image {
+            border-style: solid;
+        }
+
+        .mp-image-drop img {
+            width: 100%;
+            height: 170px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .mp-image-hint {
+            text-align: center;
+            color: var(--text-muted, #a3a3a3);
+            font-size: 0.78rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .mp-image-hint small {
+            font-size: 0.65rem;
+        }
+
+        .mp-remove-img {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: rgb(0 0 0 / 0.6);
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .mp-remove-img:hover {
+            background: var(--c-red, #dc2626);
+        }
+
+        .mp-preview {
+            padding-top: 0.2rem;
+        }
+
+        .mp-preview-card {
+            background: var(--card-bg-solid, #1A1A1A);
+            border: 1px solid var(--border-color, rgba(255, 255, 255, 0.06));
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 14px 34px rgb(0 0 0 / 0.38);
+        }
+
+        .mp-preview-card.featured {
+            border-top: 3px solid var(--gold, #d4a853);
+        }
+
+        .mp-preview-img {
+            position: relative;
+            aspect-ratio: 16 / 9;
+            background: var(--bg-secondary, #0F0F0F);
+        }
+
+        .mp-preview-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .mp-preview-body {
+            padding: 0.95rem 1rem 1rem;
+        }
+
+        .mp-preview-title {
+            font-family: 'Oswald', sans-serif;
+            font-weight: 600;
+            font-size: 1.1rem;
+            line-height: 1.2;
+            color: var(--text-main, #F5F5F0);
+        }
+
+        .mp-preview-desc {
+            font-size: 0.8rem;
+            line-height: 1.35;
+            color: var(--text-muted, #a3a3a3);
+            margin-top: 0.3rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .mp-preview-features {
+            list-style: none;
+            margin: 0.7rem 0 0;
+            padding: 0;
+        }
+
+        .mp-preview-features li {
+            position: relative;
+            font-size: 0.78rem;
+            line-height: 1.3;
+            padding-left: 1.15rem;
+            margin-bottom: 0.3rem;
+            color: var(--text-main, #F5F5F0);
+        }
+
+        .mp-preview-features li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: var(--gold, #d4a853);
+            font-weight: 700;
+        }
+
+        .mp-preview-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 0.8rem;
+            gap: 0.5rem;
+        }
+
+        .mp-preview-price {
+            font-family: 'Oswald', sans-serif;
+            font-weight: 700;
+            font-size: 1.35rem;
+            color: var(--gold, #d4a853);
+            line-height: 1;
+        }
+
+        .mp-preview-btn {
+            background: var(--gold, #d4a853);
+            color: #0a0a0a;
+            border: none;
+            border-radius: 0.45rem;
+            padding: 0.45rem 0.85rem;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            cursor: not-allowed;
+            opacity: 0.92;
+        }
+
+        .mp-preview-tag {
+            position: absolute;
+            bottom: 0.5rem;
+            left: 0.5rem;
+            font-size: 0.62rem;
+            font-weight: 600;
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        .mp-tag-gold {
+            background: rgb(var(--gold-rgb, 212 168 83) / 0.22);
+            border-color: var(--gold, #d4a853);
+            color: var(--gold, #d4a853);
+        }
+
+        .mp-tag-green {
+            background: rgb(34 197 94 / 0.22);
+            border-color: #22c55e;
+            color: #4ade80;
+        }
+
+        .mp-tag-blue {
+            background: rgb(59 130 246 / 0.22);
+            border-color: #3b82f6;
+            color: #60a5fa;
+        }
+
+        .mp-tag-purple {
+            background: rgb(168 85 247 / 0.22);
+            border-color: #a855f7;
+            color: #c084fc;
+        }
+
+        .mp-tag-emerald {
+            background: rgb(16 185 129 / 0.22);
+            border-color: #10b981;
+            color: #34d399;
+        }
+
+        .mp-tag-red {
+            background: rgb(239 68 68 / 0.22);
+            border-color: #ef4444;
+            color: #f87171;
+        }
+
+        .mp-tag-slate {
+            background: rgb(148 163 184 / 0.22);
+            border-color: #94a3b8;
+            color: #cbd5e1;
+        }
+
+        @keyframes mpShimmer {
+            0% {
+                background-position: -460px 0;
+            }
+
+            100% {
+                background-position: 460px 0;
+            }
+        }
+
+        .mp-skel-card {
+            background: var(--card-bg-solid, #1A1A1A);
+            border: 1px solid var(--border-color, rgba(255, 255, 255, 0.06));
+            border-radius: 1rem;
+            overflow: hidden;
+        }
+
+        .mp-skel-img {
+            aspect-ratio: 16 / 9;
+        }
+
+        .mp-skel-body {
+            padding: 0.9rem 1rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+
+        .mp-skel-line {
+            height: 0.7rem;
+            border-radius: 0.35rem;
+        }
+
+        .mp-skel-foot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 0.4rem;
+        }
+
+        .mp-skel-price {
+            width: 4rem;
+            height: 1.3rem;
+            border-radius: 0.35rem;
+        }
+
+        .mp-skel-btn {
+            width: 3.4rem;
+            height: 1.5rem;
+            border-radius: 0.4rem;
+        }
+
+        .mp-skel {
+            background: linear-gradient(90deg, var(--bg-secondary, #0F0F0F) 0%, rgb(255 255 255 / 0.06) 50%, var(--bg-secondary, #0F0F0F) 100%);
+            background-size: 920px 100%;
+            animation: mpShimmer 1.25s infinite linear;
+        }
+
+        body.light-theme .mp-skel {
+            background: linear-gradient(90deg, #eef0f3 0%, rgb(0 0 0 / 0.05) 50%, #eef0f3 100%);
+            background-size: 920px 100%;
+        }
     </style>
 </head>
 
@@ -1138,8 +1518,8 @@
                         <select id="mealPlanStatusFilter" class="form-input" style="width:140px"
                             onchange="renderMealPlans()" aria-label="Filter by status">
                             <option value="all">All</option>
-                            <option value="active">Active</option>
-                            <option value="inactive">Inactive</option>
+                            <option value="published">Published</option>
+                            <option value="draft">Drafts</option>
                             <option value="featured">Featured</option>
                         </select>
 
@@ -1583,150 +1963,6 @@
                 }
             };
 
-            /* ═══════════════════════════════════════════════════════
-   MEAL PLAN MODAL — create/edit
-   ═══════════════════════════════════════════════════════ */
-            window.openMealPlanModal = function (planId) {
-                const editing = planId
-                    ? (state.mealPlans || []).find(p => Number(p.id) === Number(planId))
-                    : null;
-
-                const items = editing && Array.isArray(editing.items) && editing.items.length
-                    ? editing.items.map(it => ({
-                        name: it.name || '',
-                        calories: it.calories || 0,
-                        protein_g: it.protein_g || 0,
-                        carbs_g: it.carbs_g || 0,
-                        fat_g: it.fat_g || 0
-                    }))
-                    : [{ name: '', calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }];
-
-                openModal((editing ? 'Edit' : 'New') + ' Meal Plan', `
-    <form id="mealPlanForm" class="space-y-3">
-      <label class="block text-xs">Name
-        <input id="mpName" class="form-input w-full mt-1" maxlength="120"
-               value="${esc(editing ? editing.name : '')}" required>
-      </label>
-      <label class="block text-xs">Description
-        <textarea id="mpDesc" class="form-input w-full mt-1" rows="2" maxlength="1000"
-        >${esc(editing ? editing.description : '')}</textarea>
-      </label>
-
-      <div>
-        <div class="flex justify-between items-center mb-1">
-          <span class="text-xs font-semibold">Meals</span>
-          <button type="button" class="text-xs text-gold hover:underline" onclick="addMealItem()">+ Add meal</button>
-        </div>
-        <div id="mpItems" class="space-y-2"></div>
-      </div>
-
-      <label class="flex items-center gap-2 text-xs mt-2">
-        <input type="checkbox" id="mpActive" ${!editing || editing.is_active !== false ? 'checked' : ''}>
-        Active (visible to clients)
-      </label>
-
-      <div class="flex gap-2 pt-2">
-        <button type="button" class="btn-neutral flex-1 py-2 rounded-xl" onclick="closeModal()">Cancel</button>
-        <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="mpSaveBtn">
-          ${editing ? 'Save changes' : 'Create meal plan'}
-        </button>
-      </div>
-    </form>
-  `);
-
-                setTimeout(() => {
-                    const wrap = document.getElementById('mpItems');
-
-                    const renderRows = () => {
-                        wrap.innerHTML = items.map((it, i) => `
-        <div class="grid grid-cols-[1fr_70px_60px_60px_60px_28px] gap-1 items-center">
-          <input class="form-input text-xs" placeholder="Meal name" data-mp-name="${i}"
-                 value="${esc(it.name)}">
-          <input class="form-input text-xs" type="number" min="0" placeholder="kcal" data-mp-cal="${i}"
-                 value="${esc(it.calories || '')}">
-          <input class="form-input text-xs" type="number" min="0" placeholder="P" data-mp-pro="${i}"
-                 value="${esc(it.protein_g || '')}">
-          <input class="form-input text-xs" type="number" min="0" placeholder="C" data-mp-carb="${i}"
-                 value="${esc(it.carbs_g || '')}">
-          <input class="form-input text-xs" type="number" min="0" placeholder="F" data-mp-fat="${i}"
-                 value="${esc(it.fat_g || '')}">
-          <button type="button" class="icon-btn" onclick="removeMealItem(${i})">
-            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-          </button>
-        </div>
-      `).join('');
-                        if (window.lucide) lucide.createIcons();
-                    };
-
-                    const readItems = () => {
-                        items.forEach((_, i) => {
-                            const n = wrap.querySelector(`[data-mp-name="${i}"]`);
-                            const c = wrap.querySelector(`[data-mp-cal="${i}"]`);
-                            const p = wrap.querySelector(`[data-mp-pro="${i}"]`);
-                            const cb = wrap.querySelector(`[data-mp-carb="${i}"]`);
-                            const f = wrap.querySelector(`[data-mp-fat="${i}"]`);
-                            if (n) items[i].name = n.value.trim();
-                            if (c) items[i].calories = Number(c.value) || 0;
-                            if (p) items[i].protein_g = Number(p.value) || 0;
-                            if (cb) items[i].carbs_g = Number(cb.value) || 0;
-                            if (f) items[i].fat_g = Number(f.value) || 0;
-                        });
-                    };
-
-                    window.addMealItem = () => {
-                        readItems();
-                        items.push({ name: '', calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 });
-                        renderRows();
-                    };
-
-                    window.removeMealItem = (i) => {
-                        readItems();
-                        items.splice(i, 1);
-                        if (!items.length) items.push({ name: '', calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 });
-                        renderRows();
-                    };
-
-                    renderRows();
-
-                    document.getElementById('mealPlanForm').addEventListener('submit', async (e) => {
-                        e.preventDefault();
-                        readItems();
-
-                        const btn = document.getElementById('mpSaveBtn');
-                        const original = btn.textContent;
-                        btn.disabled = true;
-                        btn.textContent = 'Saving…';
-
-                        try {
-                            const payload = {
-                                type: 'meal',
-                                name: document.getElementById('mpName').value.trim(),
-                                description: document.getElementById('mpDesc').value.trim(),
-                                items: items.filter(it => it.name),
-                                is_active: document.getElementById('mpActive').checked
-                            };
-
-                            if (!payload.name) throw new Error('Name is required');
-
-                            if (editing) {
-                                await apiCall('/admin/plans/' + encodeURIComponent(editing.id), {
-                                    method: 'PUT', body: payload
-                                });
-                            } else {
-                                await apiCall('/admin/plans', { method: 'POST', body: payload });
-                            }
-
-                            closeModal();
-                            toast(editing ? 'Meal plan updated' : 'Meal plan created', 'success');
-                            await loadMealPlans();
-                        } catch (err) {
-                            toast(err.message || 'Could not save', 'error');
-                            btn.disabled = false;
-                            btn.textContent = original;
-                        }
-                    });
-                }, 40);
-            };
 
             window.openWorkoutPlanModal = function (planId) {
                 const editing = planId
@@ -4599,127 +4835,6 @@
                 bell?.setAttribute('aria-expanded', 'false');
             });
 
-            /* ═══════════════════════════════════════
-               MEAL PLANS
-               ═══════════════════════════════════════ */
-            async function loadMealPlans() {
-                Loader.showTop();
-                Loader.skeleton('mealPlanList', { rows: 3, height: 120 });
-                try {
-                    const data = await apiCall('/admin/plans');
-                    state.mealPlans = (data.plans || []).filter(p => p.type === 'meal');
-                    renderMealPlans();
-                    state.loaded['meal-plans'] = true;
-                } catch (err) {
-                    if (err.status === 401) return location.replace('login.html');
-                    toast(err.message || 'Could not load meal plans', 'error');
-                } finally { Loader.hideTop(); }
-            }
-
-            function renderMealPlans() {
-                const host = $('mealPlanList');
-                if (!host) return;
-                const plans = state.mealPlans || [];
-                if (!plans.length) {
-                    host.innerHTML = `<div class="empty-state col-span-full"><i data-lucide="salad"></i><span>No meal plans yet. Create one.</span></div>`;
-                    if (window.lucide) lucide.createIcons();
-                    return;
-                }
-                host.innerHTML = plans.map(p => `
-                    <div class="glass-card p-5">
-                        <div class="flex justify-between items-start gap-2">
-                            <div class="min-w-0">
-                                <h3 class="font-display text-lg font-semibold text-gold truncate">${esc(p.name)}</h3>
-                                <p class="text-xs mt-1" style="color:var(--text-muted)">${esc(p.description || '')}</p>
-                            </div>
-                            <div class="flex gap-1 flex-shrink-0">
-                                <button class="icon-btn" onclick="openMealPlanModal(${p.id})" title="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                                <button class="icon-btn" onclick="deleteMealPlan(${p.id})" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                            </div>
-                        </div>
-                        <div class="mt-3 space-y-1 text-sm">
-                            ${(p.items || []).map(it => `<div class="flex justify-between gap-2"><span class="truncate">${esc(it.name || '')}</span><span class="text-xs whitespace-nowrap" style="color:var(--text-muted)">${esc(it.calories || 0)} kcal · ${esc(it.protein || 0)}g P</span></div>`).join('') || '<p class="text-xs" style="color:var(--text-muted)">No items.</p>'}
-                        </div>
-                    </div>`).join('');
-                if (window.lucide) lucide.createIcons();
-            }
-            window.renderMealPlans = renderMealPlans;
-
-            window.openMealPlanModal = function (id) {
-                const editing = id != null ? (state.mealPlans || []).find(p => Number(p.id) === Number(id)) : null;
-                const items = editing && editing.items ? editing.items.map(it => ({ name: it.name || '', calories: it.calories || 0, protein: it.protein || 0 })) : [{}];
-                openModal((editing ? 'Edit' : 'New') + ' Meal Plan', `
-                    <form id="mealPlanForm" class="space-y-3">
-                        <label class="block text-xs">Name
-                            <input id="mpName" class="form-input w-full mt-1" maxlength="120" value="${esc(editing ? editing.name : '')}" required>
-                        </label>
-                        <label class="block text-xs">Description
-                            <textarea id="mpDesc" class="form-input w-full mt-1" rows="2" maxlength="500">${esc(editing ? editing.description : '')}</textarea>
-                        </label>
-                        <div>
-                            <div class="flex justify-between items-center mb-1"><span class="text-xs font-semibold">Items</span><button type="button" class="text-xs text-gold hover:underline" onclick="addMealItem()">+ Add item</button></div>
-                            <div id="mpItems" class="space-y-2"></div>
-                        </div>
-                        <div class="flex gap-2">
-                            <button type="button" class="btn-neutral flex-1 py-2 rounded-xl" onclick="closeModal()">Cancel</button>
-                            <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="mpSaveBtn">Save</button>
-                        </div>
-                    </form>
-                `);
-                setTimeout(() => {
-                    const wrap = $('mpItems');
-                    const renderRows = () => {
-                        wrap.innerHTML = items.map((it, i) => `
-                            <div class="flex gap-2 items-end">
-                                <input class="form-input flex-1" placeholder="Item name" data-mp-name="${i}" value="${esc(it.name != null ? it.name : '')}">
-                                <input class="form-input" style="width:90px" type="number" min="0" placeholder="kcal" data-mp-cal="${i}" value="${esc(it.calories != null ? it.calories : '')}">
-                                <input class="form-input" style="width:90px" type="number" min="0" placeholder="protein g" data-mp-pro="${i}" value="${esc(it.protein != null ? it.protein : '')}">
-                                <button type="button" class="icon-btn" onclick="removeMealItem(${i})"><i data-lucide="x" class="w-4 h-4"></i></button>
-                            </div>`).join('');
-                        if (window.lucide) lucide.createIcons();
-                    };
-                    const readItems = () => {
-                        items.forEach((_, i) => {
-                            const nm = wrap.querySelector(`[data-mp-name="${i}"]`); if (nm) items[i].name = nm.value;
-                            const cl = wrap.querySelector(`[data-mp-cal="${i}"]`); if (cl) items[i].calories = Number(cl.value) || 0;
-                            const pr = wrap.querySelector(`[data-mp-pro="${i}"]`); if (pr) items[i].protein = Number(pr.value) || 0;
-                        });
-                    };
-                    window.addMealItem = () => { readItems(); items.push({}); renderRows(); };
-                    window.removeMealItem = (i) => { readItems(); items.splice(i, 1); renderRows(); };
-                    renderRows();
-                    $('mealPlanForm').addEventListener('submit', async (e) => {
-                        e.preventDefault();
-                        const btn = $('mpSaveBtn');
-                        Loader.button(btn, true, 'Saving…');
-                        readItems();
-                        const payload = {
-                            type: 'meal',
-                            name: $('mpName').value.trim(),
-                            description: $('mpDesc').value.trim(),
-                            items: items.map(it => ({ name: it.name || '', calories: Number(it.calories) || 0, protein: Number(it.protein) || 0 })).filter(it => it.name)
-                        };
-                        if (!payload.name) { toast('Name is required', 'warning'); Loader.button(btn, false); return; }
-                        try {
-                            if (editing) await apiCall('/admin/plans/' + encodeURIComponent(editing.id), { method: 'PUT', body: payload });
-                            else await apiCall('/admin/plans', { method: 'POST', body: payload });
-                            toast('Meal plan saved', 'success');
-                            closeModal();
-                            await loadMealPlans();
-                        } catch (err) { toast(err.message || 'Could not save meal plan', 'error'); Loader.button(btn, false); }
-                    });
-                }, 40);
-            };
-
-            window.deleteMealPlan = async function (id) {
-                const ok = await showConfirm({ title: 'Delete this meal plan?', message: 'This cannot be undone.', confirmText: 'Delete', variant: 'danger', icon: 'trash-2' });
-                if (!ok) return;
-                try {
-                    await apiCall('/admin/plans/' + encodeURIComponent(id) + '?type=meal', { method: 'DELETE' });
-                    toast('Meal plan deleted', 'success');
-                    await loadMealPlans();
-                } catch (err) { toast(err.message || 'Could not delete', 'error'); }
-            };
 
             /* ═══════════════════════════════════════
                WORKOUT PLANS
@@ -5474,9 +5589,19 @@
                 Loader.showTop();
                 const host = document.getElementById('mealPlanList');
                 if (host) {
-                    host.innerHTML = Array.from({ length: 3 }).map(() =>
-                        `<div class="skeleton-row" style="height:180px;border-radius:1rem"></div>`
-                    ).join('');
+                    host.innerHTML = Array.from({ length: 6 }).map((_, i) => `
+                        <div class="mp-skel-card" style="animation-delay:${i * 0.08}s">
+                            <div class="mp-skel-img mp-skel"></div>
+                            <div class="mp-skel-body">
+                                <div class="mp-skel-line w-70 mp-skel"></div>
+                                <div class="mp-skel-line w-90 mp-skel"></div>
+                                <div class="mp-skel-line w-50 mp-skel"></div>
+                                <div class="mp-skel-foot">
+                                    <div class="mp-skel-price mp-skel"></div>
+                                    <div class="mp-skel-btn mp-skel"></div>
+                                </div>
+                            </div>
+                        </div>`).join('');
                 }
                 try {
                     const data = await apiCall('/admin/plans?type=meal');
@@ -5509,14 +5634,16 @@
 
                 let plans = (state.mealPlans || []).filter(p => mealPlanMatches(p, search));
 
-                if (statusFilter === 'active') plans = plans.filter(p => p.is_active !== false);
-                if (statusFilter === 'inactive') plans = plans.filter(p => p.is_active === false);
+                if (statusFilter === 'published') plans = plans.filter(p => p.is_active !== false);
+                if (statusFilter === 'draft') plans = plans.filter(p => p.is_active === false);
                 if (statusFilter === 'featured') plans = plans.filter(p => p.featured === true);
 
                 plans.sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0) || a.name.localeCompare(b.name));
 
                 const label = document.getElementById('mealPlanCountLabel');
-                if (label) label.textContent = `${plans.length} plan${plans.length === 1 ? '' : 's'} · ${(state.mealPlans || []).filter(p => p.is_active !== false).length} active`;
+                const _pub = (state.mealPlans || []).filter(p => p.is_active !== false).length;
+                const _draft = (state.mealPlans || []).filter(p => p.is_active === false).length;
+                if (label) label.textContent = `${plans.length} plan${plans.length === 1 ? '' : 's'} · ${_pub} published · ${_draft} draft`;
 
                 if (!plans.length) {
                     const hasFilter = search || statusFilter !== 'all';
@@ -5543,7 +5670,7 @@
                onerror="this.src='https://picsum.photos/seed/meal-fallback/600/400'"
                class="group-hover:scale-105">
           ${p.tag ? `<span class="mp-preview-tag ${tagClass}" style="z-index:2">${esc(p.tag)}</span>` : ''}
-          ${p.is_active === false ? '<span class="badge badge-red" style="position:absolute;top:.5rem;right:.5rem;z-index:2">Inactive</span>' : ''}
+                    ${p.is_active === false ? '<span class="badge" style="position:absolute;top:.5rem;right:.5rem;z-index:2;background:rgba(245,158,11,.18);color:#fbbf24;border:1px solid rgba(245,158,11,.45);backdrop-filter:blur(4px)">Draft</span>' : ''}
         </div>
         <div class="p-3">
           <h3 class="font-display text-base font-semibold truncate">${esc(p.name)}</h3>
@@ -5703,16 +5830,19 @@
             </div>
           </div>
 
-          <div class="flex gap-4 text-xs">
-            <label class="flex items-center gap-1.5">
-              <input type="checkbox" id="mpActive" ${!editing || editing.is_active !== false ? 'checked' : ''}>
-              Active
-            </label>
+                    <div class="flex flex-wrap gap-4 text-xs items-center">
             <label class="flex items-center gap-1.5">
               <input type="checkbox" id="mpFeatured" ${editing?.featured ? 'checked' : ''}>
               Featured (gold top bar)
             </label>
+            <span class="ml-auto" style="color:var(--text-muted)">
+              Visibility:&nbsp;
+              <strong id="mpVisibilityLabel" style="color:${editing?.is_active === false ? '#fbbf24' : 'var(--gold)'}">
+                ${editing?.is_active === false ? 'Draft' : 'Published'}
+              </strong>
+            </span>
           </div>
+          <input type="hidden" id="mpStatus" value="${editing?.is_active === false ? 'draft' : 'published'}">
         </div>
 
         <!-- Image upload -->
@@ -5768,11 +5898,17 @@
         </p>
       </div>
 
-      <!-- Save bar -->
-      <div class="flex gap-2 mt-4 md:col-span-2">
+      <!-- Save bar — choose Publish (public) or Save as draft (admin-only) -->
+      <div class="flex flex-wrap gap-2 mt-4 md:col-span-2">
         <button type="button" class="btn-neutral flex-1 py-2 rounded-xl" onclick="closeModal()">Cancel</button>
-        <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="mpSaveBtn">
-          ${editing ? 'Save changes' : 'Create meal plan'}
+        <button type="button" class="btn-outline flex-1 py-2 rounded-xl" id="mpDraftBtn"
+                onclick="submitMealPlan('draft')">
+          <i data-lucide="file-edit" class="w-4 h-4 inline -mt-0.5 mr-1"></i> Save as draft
+        </button>
+        <button type="button" class="btn-gold flex-1 py-2 rounded-xl" id="mpSaveBtn"
+                onclick="submitMealPlan('published')">
+          ${editing && editing.is_active === false ? 'Publish to website'
+                        : (editing ? 'Save &amp; publish' : 'Publish plan')}
         </button>
       </div>
     </form>
@@ -5994,13 +6130,31 @@
                     .forEach(id => { const el = $id(id); if (el) el.addEventListener('input', updatePreview); });
                 updatePreview();
 
-                /* ── Save ── */
+                                /* ── Save — Publish or Save as draft ── */
+                window.submitMealPlan = function (status) {
+                    const statusInput = $id('mpStatus');
+                    if (statusInput) statusInput.value = status;
+                    const visLabel = $id('mpVisibilityLabel');
+                    if (visLabel) {
+                        visLabel.textContent = status === 'draft' ? 'Draft' : 'Published';
+                        visLabel.style.color = status === 'draft' ? '#fbbf24' : 'var(--gold)';
+                    }
+                    const form = $id('mealPlanForm');
+                    if (!form) return;
+                    if (typeof form.requestSubmit === 'function') form.requestSubmit();
+                    else form.dispatchEvent(new Event('submit', { cancelable: true }));
+                };
+
                 $id('mealPlanForm').addEventListener('submit', async (e) => {
                     e.preventDefault();
                     const btn = $id('mpSaveBtn');
+                    const draftBtn = $id('mpDraftBtn');
+                    const status = ($id('mpStatus') && $id('mpStatus').value) || 'published';
                     const original = btn.textContent;
+                    const originalDraft = draftBtn ? draftBtn.textContent : '';
                     btn.disabled = true;
-                    btn.textContent = 'Saving…';
+                    if (draftBtn) draftBtn.disabled = true;
+                    btn.textContent = status === 'draft' ? 'Saving draft…' : 'Publishing…';
 
                     const payload = {
                         type: 'meal',
@@ -6014,14 +6168,16 @@
                         features: features.map(f => String(f || '').trim()).filter(Boolean),
                         items: items.filter(it => it.name.trim()),
                         featured: $id('mpFeatured').checked,
-                        is_active: $id('mpActive').checked,
+                        is_active: status !== 'draft',
                         sort_order: Number($id('mpSortOrder').value) || 0
                     };
 
                     if (!payload.name) {
                         toast('Name is required', 'warning');
                         btn.disabled = false;
+                        if (draftBtn) draftBtn.disabled = false;
                         btn.textContent = original;
+                        if (draftBtn) draftBtn.textContent = originalDraft;
                         return;
                     }
 
@@ -6032,12 +6188,17 @@
                             await apiCall('/admin/plans', { method: 'POST', body: payload });
                         }
                         closeModal();
-                        toast(editing ? 'Meal plan updated' : 'Meal plan created', 'success');
+                        toast(status === 'draft'
+                                ? 'Meal plan saved as draft (not visible to public)'
+                                : (editing ? 'Meal plan published to website' : 'Meal plan created & published'),
+                              'success');
                         await loadMealPlans();
                     } catch (err) {
                         toast(err.message || 'Could not save', 'error');
                         btn.disabled = false;
+                        if (draftBtn) draftBtn.disabled = false;
                         btn.textContent = original;
+                        if (draftBtn) draftBtn.textContent = originalDraft;
                     }
                 });
             }

@@ -704,13 +704,33 @@
         }
 
         /* Tag pill colours — must beat Tailwind CDN */
-        body.light-theme .text-purple-400  { color: #6b21a8 !important; }
-        body.light-theme .text-green-400   { color: #15803d !important; }
-        body.light-theme .text-blue-400    { color: #1d4ed8 !important; }
-        body.light-theme .text-emerald-400 { color: #047857 !important; }
-        body.light-theme .text-red-400     { color: #b91c1c !important; }
-        body.light-theme .text-slate-300   { color: #334155 !important; }
-        body.light-theme .text-gold        { color: #805900 !important; }
+        body.light-theme .text-purple-400 {
+            color: #6b21a8 !important;
+        }
+
+        body.light-theme .text-green-400 {
+            color: #15803d !important;
+        }
+
+        body.light-theme .text-blue-400 {
+            color: #1d4ed8 !important;
+        }
+
+        body.light-theme .text-emerald-400 {
+            color: #047857 !important;
+        }
+
+        body.light-theme .text-red-400 {
+            color: #b91c1c !important;
+        }
+
+        body.light-theme .text-slate-300 {
+            color: #334155 !important;
+        }
+
+        body.light-theme .text-gold {
+            color: #805900 !important;
+        }
 
         /* Gradient text — pale #f5dfa0 is invisible on white */
         body.light-theme .text-gradient {
@@ -810,6 +830,178 @@
         body.light-theme section.section-padding p {
             color: #4b5563 !important;
         }
+
+        /* ═══ Meal plans — loading skeleton (shimmer) ═══ */
+        @keyframes mealSkelShimmer {
+            0% {
+                background-position: -480px 0;
+            }
+
+            100% {
+                background-position: 480px 0;
+            }
+        }
+
+        .meal-skel-card {
+            background: var(--card-bg-solid, #1A1A1A);
+            border: 1px solid var(--border-color, rgba(255, 255, 255, 0.05));
+            border-radius: 0.75rem;
+            overflow: hidden;
+        }
+
+        .meal-skel-img {
+            aspect-ratio: 16 / 9;
+        }
+
+        .meal-skel-body {
+            padding: 0.9rem 1rem 1.1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+
+        .meal-skel-line {
+            height: 0.7rem;
+            border-radius: 0.35rem;
+        }
+
+        .meal-skel-line.w-70 {
+            width: 70%;
+        }
+
+        .meal-skel-line.w-50 {
+            width: 50%;
+        }
+
+        .meal-skel-line.w-90 {
+            width: 90%;
+        }
+
+        .meal-skel-foot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 0.4rem;
+        }
+
+        .meal-skel-price {
+            width: 4rem;
+            height: 1.4rem;
+            border-radius: 0.35rem;
+        }
+
+        .meal-skel-btn {
+            width: 3.6rem;
+            height: 1.7rem;
+            border-radius: 0.4rem;
+        }
+
+        .meal-skel {
+            background: linear-gradient(90deg, var(--bg-secondary, #0F0F0F) 0%, rgb(255 255 255 / 0.06) 50%, var(--bg-secondary, #0F0F0F) 100%);
+            background-size: 960px 100%;
+            animation: mealSkelShimmer 1.3s infinite linear;
+        }
+
+        body.light-theme .meal-skel {
+            background: linear-gradient(90deg, #eef0f3 0%, rgb(0 0 0 / 0.05) 50%, #eef0f3 100%);
+            background-size: 960px 100%;
+        }
+
+        .meal-skel-caption {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            padding: 0.4rem 0 0.2rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .meal-skel-caption .ring {
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--border-color, rgba(255, 255, 255, 0.1));
+            border-top-color: var(--gold);
+            border-radius: 999px;
+            animation: mealSkelSpin 0.8s linear infinite;
+        }
+
+        @keyframes mealSkelSpin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ═══ Like button ═══ */
+        .like-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.3rem 0.55rem;
+            border-radius: 0.5rem;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color .15s ease, color .15s ease, transform .15s ease, background .15s ease;
+        }
+
+        .like-btn:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+            transform: translateY(-1px);
+        }
+
+        .like-btn .like-count {
+            font-variant-numeric: tabular-nums;
+            min-width: 1ch;
+            text-align: center;
+        }
+
+        .like-btn.is-liked {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: rgba(239, 68, 68, 0.5);
+            color: #f87171;
+        }
+
+        .like-btn.is-liked:hover {
+            color: #ef4444;
+            border-color: #ef4444;
+        }
+
+        .like-btn.is-liked i {
+            color: #ef4444;
+            fill: #ef4444;
+        }
+
+        .like-btn.is-liked.just-liked i {
+            animation: likePop .35s ease;
+        }
+
+        @keyframes likePop {
+            0% {
+                transform: scale(1)
+            }
+
+            50% {
+                transform: scale(1.4)
+            }
+
+            100% {
+                transform: scale(1)
+            }
+        }
+
+        body.light-theme .like-btn {
+            background: #fff;
+        }
+
+        body.light-theme .like-btn.is-liked {
+            background: rgba(239, 68, 68, 0.10);
+        }
     </style>
 </head>
 
@@ -824,15 +1016,15 @@
     <!-- Prevent theme flash before layout.js loads.
          Reads new key first, falls back to legacy key. -->
     <script>
-        (function () {
-            var theme = 'dark';
-            try {
-                theme = localStorage.getItem('cm-theme')
-                     || localStorage.getItem('theme')
-                     || 'dark';
-            } catch (_) { }
-            if (theme === 'light') document.body.classList.add('light-theme');
-        })();
+            (function () {
+                var theme = 'dark';
+                try {
+                    theme = localStorage.getItem('cm-theme')
+                        || localStorage.getItem('theme')
+                        || 'dark';
+                } catch (_) { }
+                if (theme === 'light') document.body.classList.add('light-theme');
+            })();
     </script>
 
     <!-- Shared navbar injected here -->
@@ -937,12 +1129,6 @@
 
             <div id="plans-grid" aria-live="polite" aria-busy="true"
                 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 lg:gap-6 mb-6 sm:mb-8">
-                <div class="glass-card rounded-xl sm:rounded-2xl overflow-hidden animate-pulse" style="height:300px">
-                </div>
-                <div class="glass-card rounded-xl sm:rounded-2xl overflow-hidden animate-pulse" style="height:300px">
-                </div>
-                <div class="glass-card rounded-xl sm:rounded-2xl overflow-hidden animate-pulse" style="height:300px">
-                </div>
             </div>
 
             <div class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden reveal-on-scroll meal-card mb-6 sm:mb-8"
@@ -970,36 +1156,6 @@
                 </div>
             </div>
 
-            <div
-                class="glass-card card-hover rounded-xl sm:rounded-2xl overflow-hidden custom-meal-card reveal-on-scroll">
-                <div class="card-image h-48 sm:h-64 lg:h-auto overflow-hidden">
-                    <img src="https://tse1.mm.bing.net/th/id/OIP.gMIrXxZflDTSCeYIAkwpzQHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3"
-                        alt="Custom Meal Plan" class="meal-card-img w-full h-full object-cover"
-                        onerror="this.src='https://picsum.photos/seed/mealcustom/800/500.jpg'">
-                </div>
-                <div class="p-5 sm:p-8 flex flex-col justify-center">
-                    <span
-                        class="bg-purple-500/20 text-purple-400 text-[0.6rem] sm:text-xs font-semibold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full border border-purple-500/30 w-fit mb-3 sm:mb-4">Most
-                        Popular</span>
-                    <h3
-                        class="font-display text-lg sm:text-2xl font-semibold tracking-tight mb-2 sm:mb-3 leading-tight">
-                        Customized Meal Plan</h3>
-                    <p class="text-[0.75rem] sm:text-sm text-muted-custom mb-4 sm:mb-6 leading-snug">Fully personalized
-                        meal plan built around your dietary preferences, allergies, schedule, and specific fitness
-                        goals. Includes weekly adjustments.</p>
-                    <ul class="feature-list space-y-1.5 sm:space-y-2 mb-4 sm:mb-6">
-                        <li><i data-lucide="check" class="w-4 h-4"></i> Personalized to your goals & preferences</li>
-                        <li><i data-lucide="check" class="w-4 h-4"></i> Weekly adjustments & check-ins</li>
-                        <li><i data-lucide="check" class="w-4 h-4"></i> Direct coach communication</li>
-                        <li><i data-lucide="check" class="w-4 h-4"></i> Recipe book included</li>
-                    </ul>
-                    <div class="flex flex-wrap items-center gap-3 sm:gap-4">
-                        <button type="button" data-custom-plan
-                            class="btn-gold px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg text-xs sm:text-sm font-semibold tracking-wide uppercase">
-                            Enquire About a Custom Plan</button>
-                    </div>
-                </div>
-            </div>
 
         </div>
     </section>
@@ -1056,7 +1212,6 @@
     <script src="/components/layout.js" defer></script>
     <script src="/assets/js/loader.js" defer></script>
     <script src="/assets/js/cart.js" defer></script>
-    <script src="/assets/js/site-cms.js" defer></script>
 
     <script>
         (function () {
@@ -1111,14 +1266,68 @@
                 notify.timer = window.setTimeout(() => toast.classList.remove('show'), 3500);
             }
 
+            const LIKED_KEY = 'cm-liked-meal-plans';
+            function getLikedPlanIds() {
+                try { return JSON.parse(localStorage.getItem(LIKED_KEY) || '[]'); }
+                catch (_) { return []; }
+            }
+            function setLikedPlanIds(arr) {
+                try { localStorage.setItem(LIKED_KEY, JSON.stringify(arr)); } catch (_) { }
+            }
+            async function toggleLikePlan(btn) {
+                const planId = btn.dataset.planId;
+                if (!planId) return;
+                const liked = getLikedPlanIds();
+                const isLiked = liked.includes(planId);
+                const countEl = btn.querySelector('.like-count');
+                let count = Number(countEl && countEl.textContent) || 0;
+                if (isLiked) {
+                    setLikedPlanIds(liked.filter(id => id !== planId));
+                    count = Math.max(0, count - 1);
+                    btn.classList.remove('is-liked');
+                    btn.setAttribute('aria-pressed', 'false');
+                } else {
+                    setLikedPlanIds(liked.concat(planId));
+                    count += 1;
+                    btn.classList.add('is-liked', 'just-liked');
+                    btn.setAttribute('aria-pressed', 'true');
+                    window.setTimeout(() => btn.classList.remove('just-liked'), 400);
+                }
+                if (countEl) countEl.textContent = count;
+                try {
+                    await fetch(`/api/public/plans/${encodeURIComponent(planId)}/like`, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ action: isLiked ? 'unlike' : 'like' })
+                    });
+                } catch (_) { /* offline — local like state still persisted */ }
+            }
+
+
             function renderLoading() {
                 if (!grid) return;
                 grid.setAttribute('aria-busy', 'true');
                 grid.innerHTML = `
-                    <div class="col-span-full text-center py-12" role="status">
-                        <div class="inline-block w-8 h-8 border-2 border-[var(--border-color)] border-t-[var(--gold)] rounded-full animate-spin mb-3" aria-hidden="true"></div>
-                        <p class="text-sm" style="color:var(--text-muted)">Loading meal plans…</p>
-                    </div>`;
+                    <p class="meal-skel-caption" role="status" aria-live="polite">
+                        <span class="ring" aria-hidden="true"></span>
+                        <span>Loading meal plans…</span>
+                    </p>
+                    ${Array.from({ length: 6 }).map((_, i) => `
+                        <article class="meal-skel-card reveal-on-scroll" style="transition-delay:${i * 0.05}s">
+                            <div class="meal-skel-img meal-skel"></div>
+                            <div class="meal-skel-body">
+                                <div class="meal-skel-line w-70 meal-skel"></div>
+                                <div class="meal-skel-line w-90 meal-skel"></div>
+                                <div class="meal-skel-line w-50 meal-skel"></div>
+                                <div class="meal-skel-foot">
+                                    <div class="meal-skel-price meal-skel"></div>
+                                    <div class="meal-skel-btn meal-skel"></div>
+                                </div>
+                            </div>
+                        </article>`).join('')}`;
+                if (window.lucide) window.lucide.createIcons();
             }
 
             function renderError() {
@@ -1137,9 +1346,10 @@
                 if (!grid) return;
                 renderLoading();
                 try {
-                    const response = await fetch('/api/public/plans?type=meal', {
+                    const response = await fetch(`/api/public/plans?type=meal&_=${Date.now()}`, {
                         method: 'GET',
                         credentials: 'same-origin',
+                        cache: 'no-store',
                         headers: { 'Accept': 'application/json' }
                     });
                     if (!response.ok) throw new Error(`Meal plans request failed (${response.status})`);
@@ -1157,6 +1367,7 @@
 
             function render() {
                 if (!grid) return;
+                const likedIds = getLikedPlanIds();
                 const filtered = allPlans.filter(plan => {
                     if (activeFilter === 'all') return true;
                     const category = normaliseCategory(plan.tag || plan.category || plan.goal);
@@ -1206,14 +1417,23 @@
                                     <h3 class="font-display text-sm sm:text-lg md:text-xl font-semibold tracking-tight mb-1 sm:mb-2 leading-tight">${escapeHtml(name)}</h3>
                                     <p class="text-[0.7rem] sm:text-sm text-muted-custom mb-2 sm:mb-4 flex-grow leading-snug line-clamp-2 sm:line-clamp-none">${escapeHtml(plan.description || '')}</p>
                                     ${features.length ? `<ul class="feature-list space-y-1 sm:space-y-2 mb-3 sm:mb-5 hidden sm:block">${features.map(feature => `<li><i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>${escapeHtml(feature)}</li>`).join('')}</ul>` : ''}
-                                    <div class="flex items-center justify-between mt-auto gap-2">
+                                                                        <div class="flex items-center justify-between mt-auto gap-2">
                                         <span class="font-display text-base sm:text-xl md:text-2xl font-semibold text-gold">${priceMarkup}</span>
-                                        <button type="button" class="btn-gold px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-md sm:rounded-lg text-[0.6rem] sm:text-xs font-semibold tracking-wide uppercase whitespace-nowrap"
-                                                data-plan-purchase data-plan-id="${escapeHtml(id)}" data-plan-name="${escapeHtml(name)}"
-                                                data-plan-price="${hasPrice ? price : ''}" data-plan-currency="${escapeHtml(plan.currency || 'USD')}"
-                                                data-plan-image="${escapeHtml(image)}" data-plan-unit="${escapeHtml(plan.price_unit || 'one-time')}">
-                                            ${plan.price_unit === 'month' ? 'Subscribe' : 'Buy'}
-                                        </button>
+                                        <div class="flex items-center gap-1.5">
+                                            <button type="button" class="like-btn ${likedIds.includes(id) ? 'is-liked' : ''}"
+                                                    data-plan-like data-plan-id="${escapeHtml(id)}"
+                                                    aria-pressed="${likedIds.includes(id) ? 'true' : 'false'}"
+                                                    aria-label="Like this plan" title="Like this plan">
+                                                <i data-lucide="heart" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                                                <span class="like-count">${Number(plan.likes) || 0}</span>
+                                            </button>
+                                            <button type="button" class="btn-gold px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-md sm:rounded-lg text-[0.6rem] sm:text-xs font-semibold tracking-wide uppercase whitespace-nowrap"
+                                                    data-plan-purchase data-plan-id="${escapeHtml(id)}" data-plan-name="${escapeHtml(name)}"
+                                                    data-plan-price="${hasPrice ? price : ''}" data-plan-currency="${escapeHtml(plan.currency || 'USD')}"
+                                                    data-plan-image="${escapeHtml(image)}" data-plan-unit="${escapeHtml(plan.price_unit || 'one-time')}">
+                                                ${plan.price_unit === 'month' ? 'Subscribe' : 'Buy'}
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -1268,6 +1488,11 @@
                     allButton?.click();
                     return;
                 }
+                const likeButton = event.target.closest('[data-plan-like]');
+                if (likeButton) {
+                    toggleLikePlan(likeButton);
+                    return;
+                }
                 const purchaseButton = event.target.closest('[data-plan-purchase]');
                 if (purchaseButton) {
                     const cart = window.ComboMasterCart;
@@ -1299,9 +1524,6 @@
                 }
             });
 
-            document.querySelector('[data-custom-plan]')?.addEventListener('click', () => {
-                notify('Custom meal-plan enquiries are not connected yet. No subscription has been created.');
-            });
 
             document.getElementById('ebook-form')?.addEventListener('submit', event => {
                 event.preventDefault();

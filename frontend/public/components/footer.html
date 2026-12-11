@@ -8,14 +8,16 @@
       <!-- Brand -->
       <div>
         <a href="/index.html" class="flex items-center gap-3">
-          <img src="https://res.cloudinary.com/xfcqi4ts/image/upload/v1788711230/gym_logo.jpg" alt="ComboMaster Fitness" class="h-10 w-auto">
+          <img src="https://res.cloudinary.com/xfcqi4ts/image/upload/v1788711230/gym_logo.jpg" alt="ComboMaster Fitness"
+            class="h-10 w-auto">
           <div>
             <span class="font-display text-xl tracking-wide font-medium text-gold">COMBOMASTER</span>
             <span class="block text-[0.6rem] tracking-[0.3em] uppercase text-muted-custom -mt-1">FITNESS</span>
           </div>
         </a>
         <p class="text-sm text-muted-custom leading-relaxed mt-4">
-          Lose weight, build muscle, transform your life — personalized training, done-for-you meal plans and 1-on-1 coaching that gets results.
+          Lose weight, build muscle, transform your life — personalized training, done-for-you meal plans and 1-on-1
+          coaching that gets results.
         </p>
         <div class="flex gap-3 mt-5">
           <a href="https://www.instagram.com/combomasterfitness" target="_blank" rel="noopener"
@@ -46,8 +48,10 @@
         <ul class="space-y-2.5 text-sm">
           <li><a href="/index.html" class="text-muted-custom hover:text-brand-gold transition-colors">Home</a></li>
           <li><a href="/about.html" class="text-muted-custom hover:text-brand-gold transition-colors">About Us</a></li>
-          <li><a href="/services.html" class="text-muted-custom hover:text-brand-gold transition-colors">Services</a></li>
-          <li><a href="/transformations.html" class="text-muted-custom hover:text-brand-gold transition-colors">Transformations</a></li>
+          <li><a href="/services.html" class="text-muted-custom hover:text-brand-gold transition-colors">Services</a>
+          </li>
+          <li><a href="/transformations.html"
+              class="text-muted-custom hover:text-brand-gold transition-colors">Transformations</a></li>
           <li><a href="/contact.html" class="text-muted-custom hover:text-brand-gold transition-colors">Contact</a></li>
         </ul>
       </div>
@@ -56,27 +60,39 @@
       <div>
         <h4 class="font-display text-sm tracking-[0.2em] uppercase text-gold mb-4">Programs</h4>
         <ul class="space-y-2.5 text-sm">
-          <li><a href="/membership.html" class="text-muted-custom hover:text-brand-gold transition-colors">Membership</a></li>
-          <li><a href="/mealplans.html" class="text-muted-custom hover:text-brand-gold transition-colors">Meal Plans</a></li>
+          <li><a href="/membership.html"
+              class="text-muted-custom hover:text-brand-gold transition-colors">Membership</a></li>
+          <li><a href="/mealplans.html" class="text-muted-custom hover:text-brand-gold transition-colors">Meal Plans</a>
+          </li>
           <li><a href="/shop.html" class="text-muted-custom hover:text-brand-gold transition-colors">Shop</a></li>
-          <li><a href="/login.html" class="text-muted-custom hover:text-brand-gold transition-colors">Member Login</a></li>
+          <li><a href="/login.html" class="text-muted-custom hover:text-brand-gold transition-colors">Member Login</a>
+          </li>
         </ul>
       </div>
 
-      <!-- Contact -->
+
+      <!-- Contact & Newsletter -->
       <div>
-        <h4 class="font-display text-sm tracking-[0.2em] uppercase text-gold mb-4">Get In Touch</h4>
+        <h4 class="font-display text-sm tracking-[0.2em] uppercase text-gold mb-4">
+          Get In Touch
+        </h4>
+
         <ul class="space-y-3 text-sm text-muted-custom">
           <li class="flex items-center gap-2.5">
             <i data-lucide="mail" class="w-4 h-4 text-gold flex-shrink-0"></i>
             <span class="break-all">coach@combomaster.fit</span>
           </li>
+
           <li class="flex items-center gap-2.5">
-            <i data-lucide="phone" class="w-4 h-4 text-gold flex-shrink-0"></i> +260 555 123456
+            <i data-lucide="phone" class="w-4 h-4 text-gold flex-shrink-0"></i>
+            +260 555 123456
           </li>
+
           <li class="flex items-center gap-2.5">
-            <i data-lucide="map-pin" class="w-4 h-4 text-gold flex-shrink-0"></i> Lusaka, Zambia
+            <i data-lucide="map-pin" class="w-4 h-4 text-gold flex-shrink-0"></i>
+            Lusaka, Zambia
           </li>
+
           <li class="flex items-start gap-2.5">
             <i data-lucide="clock" class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i>
             <div class="leading-relaxed">
@@ -87,9 +103,39 @@
             </div>
           </li>
         </ul>
+
+        <!-- Newsletter subscription -->
+        <div class="mt-7">
+          <h5 class="text-sm font-semibold text-main">
+            Get fitness updates
+          </h5>
+          <p class="text-xs text-muted-custom mt-1 mb-3 leading-relaxed">
+            Subscribe for fitness tips, nutrition advice and exclusive offers.
+          </p>
+
+          <form id="newsletter-form" class="space-y-2">
+            <label for="newsletter-email" class="sr-only">Email address</label>
+
+            <input type="email" id="newsletter-email" name="email" placeholder="Your email address" autocomplete="email"
+              required
+              class="w-full px-3 py-2.5 rounded-lg bg-[var(--bg-card)] border border-[color:var(--border-color)] text-main placeholder:text-muted-custom text-sm focus:outline-none focus:border-brand-gold transition-colors">
+
+            <button type="submit"
+              class="btn-gold w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold uppercase">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              Subscribe
+            </button>
+          </form>
+
+          <p id="newsletter-message" class="text-xs mt-2 text-muted-custom" aria-live="polite"></p>
+        </div>
+
         <a href="/membership.html"
-          class="btn-gold inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold uppercase mt-5">Start Your Transformation</a>
+          class="btn-outline inline-flex items-center justify-center w-full px-4 py-2.5 rounded-lg text-sm font-semibold uppercase mt-4">
+          Start Your Transformation
+        </a>
       </div>
+
 
     </div>
     <!-- ← grid closes here -->
@@ -97,8 +143,10 @@
 
   <!-- Bottom bar (outside the container div, directly in the footer) -->
   <div class="border-t border-[color:var(--border-color)]">
-    <div class="footer-bottom-bar max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center">
-      <p class="text-xs text-muted-custom">© <span id="footer-year"></span> ComboMaster Fitness. All rights reserved.</p>
+    <div
+      class="footer-bottom-bar max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center">
+      <p class="text-xs text-muted-custom">© <span id="footer-year"></span> ComboMaster Fitness. All rights reserved.
+      </p>
       <div class="flex items-center gap-5 text-xs">
         <a href="#" class="text-muted-custom hover:text-brand-gold transition-colors">Privacy Policy</a>
         <a href="#" class="text-muted-custom hover:text-brand-gold transition-colors">Terms of Service</a>

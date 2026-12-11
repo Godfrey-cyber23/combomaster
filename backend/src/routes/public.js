@@ -4,7 +4,7 @@ const router = express.Router();
 const { listDocuments, getDocument, getFirestore } = require('../firestore');
 
 
-/* GET /api/public/plans?type=meal|workout */
+/* GET /api/public/plans?type=meal|workout|service */
 router.get('/plans', async (req, res) => {
   try {
     const type = String(req.query.type || '').trim();
@@ -16,14 +16,14 @@ router.get('/plans', async (req, res) => {
         limit: 200
       });
     } catch (e) {
-      if (String(e.code) === '5' || /NOT_FOUND/i.test(String(e.message))) {
+      if (e.code === 5 || /NOT_FOUND/i.test(String(e.message))) {
         return res.json({ plans: [], total: 0 });
       }
       throw e;
     }
 
     let out = (plans || []).filter(p => p && p.is_active === true);
-    if (type === 'meal' || type === 'workout') {
+    if (type === 'meal' || type === 'workout' || type === 'service') {
       out = out.filter(p => p.type === type);
     }
 

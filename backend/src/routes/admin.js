@@ -120,9 +120,6 @@ const upload = multer({
 
 /* ═══════════════════════════════════════════════════════
    IN-MEMORY TYPING STATE
-   Key: `${userId}` → { coachTypingAt: number, coachId: number }
-   Scoped per-process; not persisted. That's fine — if the
-   server restarts, the indicator just clears.
    ═══════════════════════════════════════════════════════ */
 const typingState = new Map();
 const TYPING_TTL_MS = 5000;
@@ -145,7 +142,7 @@ function isTyping(userId) {
 }
 
 /* ═══════════════════════════════════════════════════════
-   PROGRAM SEED (unchanged from your version)
+   PROGRAM SEED
    ═══════════════════════════════════════════════════════ */
 const defaultPrograms = [
   { name: 'Fat Loss Blueprint', description: 'Nutrition and training for sustainable fat loss.', duration_weeks: 12 },
@@ -175,22 +172,19 @@ async function seedPrograms() {
 
 /* ═══════════════════════════════════════════════════════
    DASHBOARD — range-aware, delta-aware, richer
-   Query: ?range=7|30|90|365
    ═══════════════════════════════════════════════════════ */
 router.get('/dashboard', async (request, response) => {
   const now = Date.now();
 
-  // ── Parse & clamp the requested range ──
   const requested = Number(request.query.range);
   const rangeDays = [7, 30, 90, 365].includes(requested) ? requested : 30;
   const rangeMs = rangeDays * 86_400_000;
   const rangeStart = now - rangeMs;
-  const prevRangeStart = now - 2 * rangeMs; // same-length window before
+  const prevRangeStart = now - 2 * rangeMs;
 
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
 
-  // ── Fetch raw data in parallel ──
   const [users, bookings, orders, messages] = await Promise.all([
     listDocuments('users', { filters: [['role', '==', 'client']], limit: 5000 }),
     listDocuments('bookings', { orderBy: [['requested_at', 'desc']], limit: 1000 }),
@@ -198,7 +192,6 @@ router.get('/dashboard', async (request, response) => {
     listDocuments('messages', { orderBy: [['created_at', 'desc']], limit: 1000 })
   ]);
 
-  // ── Normalize orders ──
   const completedOrders = orders.filter(
     (o) => String(o.status).toLowerCase() === 'successful'
   );
@@ -208,12 +201,10 @@ router.get('/dashboard', async (request, response) => {
     return t ? t.getTime() : 0;
   };
 
-  // ── Revenue in current window ──
   const revenueCurrent = completedOrders
     .filter((o) => orderTime(o) >= rangeStart)
     .reduce((s, o) => s + orderAmount(o), 0);
 
-  // ── Revenue in previous equal-length window ──
   const revenuePrev = completedOrders
     .filter((o) => {
       const t = orderTime(o);
@@ -226,18 +217,16 @@ router.get('/dashboard', async (request, response) => {
     return Math.round(((curr - prev) / prev) * 1000) / 10;
   };
 
-  // ── Upcoming bookings ──
   const upcomingBookings = bookings.filter((b) => {
     const t = parseTimestamp(b.requested_at);
     return b.status === 'approved' && t && t.getTime() > now;
   });
 
-  // ── Revenue series: adaptive bucket size ──
   const bucketDays =
-    rangeDays <= 7   ? 1 :     // 7 daily points
-    rangeDays <= 30  ? 7 :     // ~4–5 weekly
-    rangeDays <= 90  ? 14 :    // ~6 biweekly
-                       30;     // 12 monthly
+    rangeDays <= 7 ? 1 :
+      rangeDays <= 30 ? 7 :
+        rangeDays <= 90 ? 14 :
+          30;
   const bucketCount = Math.max(1, Math.round(rangeDays / bucketDays));
   const bucketMs = bucketDays * 86_400_000;
   const revenueSeries = [];
@@ -255,7 +244,6 @@ router.get('/dashboard', async (request, response) => {
 
     revenueSeries.push(total);
 
-    // Human-friendly bucket label
     const d = new Date(start);
     if (bucketDays === 1) {
       revenueLabels.push(
@@ -276,7 +264,6 @@ router.get('/dashboard', async (request, response) => {
     }
   }
 
-  // ── Order + booking counts in current vs previous window ──
   const ordersCurrent = completedOrders.filter((o) => orderTime(o) >= rangeStart).length;
   const ordersPrev = completedOrders.filter((o) => {
     const t = orderTime(o);
@@ -301,10 +288,8 @@ router.get('/dashboard', async (request, response) => {
     return t && t.getTime() >= prevRangeStart && t.getTime() < rangeStart;
   }).length;
 
-  // ── User map (shared by recentBookings + activity feed) ──
   const userMap = Object.fromEntries(users.map((u) => [Number(u.id), u]));
 
-  // ── Recent bookings ──
   const recentBookings = bookings.slice(0, 6).map((b) => {
     const user = userMap[Number(b.user_id)] || {};
     return {
@@ -314,7 +299,6 @@ router.get('/dashboard', async (request, response) => {
     };
   });
 
-  // ── Activity feed (merged, sorted, capped) ──
   const feed = [];
 
   bookings.slice(0, 8).forEach((b) => {
@@ -333,7 +317,6 @@ router.get('/dashboard', async (request, response) => {
     });
   });
 
-  // "Active this week" clients — use created_at as a proxy when there's no last-activity log
   users.slice(0, 6).forEach((u) => {
     const t = parseTimestamp(u.updated_at || u.created_at);
     if (!t) return;
@@ -351,7 +334,6 @@ router.get('/dashboard', async (request, response) => {
 
   feed.sort((a, b) => b.timestamp - a.timestamp);
 
-  // ── Response ──
   response.json({
     range: {
       days: rangeDays,
@@ -359,7 +341,6 @@ router.get('/dashboard', async (request, response) => {
       labels: revenueLabels
     },
     stats: {
-      // ── existing fields (backward-compatible) ──
       clients: users.length,
       activeClients: users.length,
       joinedToday: users.filter((u) => {
@@ -377,12 +358,10 @@ router.get('/dashboard', async (request, response) => {
       totalRevenue: revenueCurrent,
       totalRevenuePrev: revenuePrev,
 
-      // ── new: period-scoped counts ──
       newClientsInRange: newClientsCurrent,
       newBookingsInRange: bookingsCurrent,
       ordersInRange: ordersCurrent,
 
-      // ── new: deltas for KPI card badges ──
       revenueDeltaPct: pctDelta(revenueCurrent, revenuePrev),
       clientsDeltaPct: pctDelta(newClientsCurrent, newClientsPrev),
       ordersDeltaPct: pctDelta(ordersCurrent, ordersPrev),
@@ -397,7 +376,6 @@ router.get('/dashboard', async (request, response) => {
 
 /* ═══════════════════════════════════════════════════════
    MESSAGES — clear a client thread (admin side only)
-   DELETE /admin/messages/:userId
    ═══════════════════════════════════════════════════════ */
 router.delete('/messages/:userId', async (request, response) => {
   const userId = Number(request.params.userId);
@@ -408,10 +386,6 @@ router.delete('/messages/:userId', async (request, response) => {
     limit: 5000
   });
 
-  // Hard delete — matches the frontend copy "This removes every message in this thread on your end.
-  // The client keeps their copy." That implies a soft "hidden_for_admin" flag is needed.
-  // For simplicity we hard-delete here; switch to a `hidden_for_admin: true` merge if you want
-  // the client to keep their history while admin clears theirs.
   const batch = getCollection('messages').firestore.batch();
   messages.forEach(m => batch.delete(getDocument('messages', m.id)));
   await batch.commit();
@@ -421,7 +395,6 @@ router.delete('/messages/:userId', async (request, response) => {
 
 /* ═══════════════════════════════════════════════════════
    MESSAGES — mark a client thread as read
-   POST /admin/messages/:userId/read
    ═══════════════════════════════════════════════════════ */
 router.post('/messages/:userId/read', async (request, response) => {
   const userId = Number(request.params.userId);
@@ -438,8 +411,8 @@ router.post('/messages/:userId/read', async (request, response) => {
   let updated = 0;
 
   msgs.forEach(m => {
-    if (Number(m.sender_id) === coachId) return;   // don't mark own messages
-    if (m.read_at) return;                          // already read
+    if (Number(m.sender_id) === coachId) return;
+    if (m.read_at) return;
     batch.set(getDocument('messages', m.id), {
       read_at: now,
       updated_at: now
@@ -497,7 +470,6 @@ router.get('/clients', async (request, response) => {
     };
   }));
 
-  // substring search in JS
   const q = String(request.query.q || '').trim().toLowerCase();
   if (q) {
     clients = clients.filter(c =>
@@ -510,17 +482,14 @@ router.get('/clients', async (request, response) => {
 
 /* ═══════════════════════════════════════════════════════
    CLIENTS — full detail
-   GET /admin/clients/:id
    ═══════════════════════════════════════════════════════ */
 router.get('/clients/:id', async (request, response) => {
-  // ── Validate id ──
   if (!/^\d+$/.test(request.params.id)) {
     return response.status(400).json({ error: 'Client id is invalid' });
   }
   const userId = Number(request.params.id);
 
   try {
-    // ── Fetch user + profile ──
     const [userSnap, profileSnap] = await Promise.all([
       getDocument('users', userId).get(),
       getDocument('client_profiles', userId).get()
@@ -536,9 +505,6 @@ router.get('/clients/:id', async (request, response) => {
     const user = userSnap.data();
     const profile = profileSnap.exists ? profileSnap.data() : {};
 
-    // ── Fetch related data in parallel ──
-    // These collections may not exist yet in a fresh install — catch each
-    // individually so a missing collection doesn't 500 the whole request.
     const safeList = (promise) => promise.catch(() => []);
     const [
       meals,
@@ -546,24 +512,22 @@ router.get('/clients/:id', async (request, response) => {
       progress,
       bookings,
       messages,
-      // For counts, we grab the subscription + payment history too
       subscriptions,
       orders
     ] = await Promise.all([
-      safeList(listDocuments('meal_logs',        { filters: [['user_id', '==', userId]], orderBy: [['logged_at', 'desc']],    limit: 20  })),
-      safeList(listDocuments('workout_logs',     { filters: [['user_id', '==', userId]], orderBy: [['completed_at', 'desc']], limit: 20  })),
-      safeList(listDocuments('progress_entries', { filters: [['user_id', '==', userId]], orderBy: [['recorded_at', 'desc']],   limit: 20  })),
-      safeList(listDocuments('bookings',         { filters: [['user_id', '==', userId]], orderBy: [['requested_at', 'desc']],  limit: 20  })),
-      safeList(listDocuments('messages',         { filters: [['user_id', '==', userId]], orderBy: [['created_at', 'asc']],     limit: 200 })),
-      safeList(listDocuments('subscriptions',    { filters: [['user_id', '==', userId]], orderBy: [['created_at', 'desc']],    limit: 50  })),
-      safeList(listDocuments('shop_orders',      { filters: [['user_id', '==', userId]], orderBy: [['created_at', 'desc']],    limit: 50  }))
+      safeList(listDocuments('meal_logs', { filters: [['user_id', '==', userId]], orderBy: [['logged_at', 'desc']], limit: 20 })),
+      safeList(listDocuments('workout_logs', { filters: [['user_id', '==', userId]], orderBy: [['completed_at', 'desc']], limit: 20 })),
+      safeList(listDocuments('progress_entries', { filters: [['user_id', '==', userId]], orderBy: [['recorded_at', 'desc']], limit: 20 })),
+      safeList(listDocuments('bookings', { filters: [['user_id', '==', userId]], orderBy: [['requested_at', 'desc']], limit: 20 })),
+      safeList(listDocuments('messages', { filters: [['user_id', '==', userId]], orderBy: [['created_at', 'asc']], limit: 200 })),
+      safeList(listDocuments('subscriptions', { filters: [['user_id', '==', userId]], orderBy: [['created_at', 'desc']], limit: 50 })),
+      safeList(listDocuments('shop_orders', { filters: [['user_id', '==', userId]], orderBy: [['created_at', 'desc']], limit: 50 }))
     ]);
 
-    // ── Enrich messages with attachments + reactions (efficiently) ──
     const messageIds = new Set(messages.map((m) => Number(m.id)));
     const [allAttachments, allReactions] = await Promise.all([
       safeList(listDocuments('message_attachments', { limit: 5000 })),
-      safeList(listDocuments('message_reactions',   { limit: 5000 }))
+      safeList(listDocuments('message_reactions', { limit: 5000 }))
     ]);
 
     const attachmentsByMessage = {};
@@ -582,19 +546,18 @@ router.get('/clients/:id', async (request, response) => {
     const enrichedMessages = normalizeArray(messages).map((m) => ({
       ...m,
       attachments: attachmentsByMessage[Number(m.id)] || [],
-      reactions:   reactionsByMessage[Number(m.id)]   || []
+      reactions: reactionsByMessage[Number(m.id)] || []
     }));
 
-    // ── Build "last activity" the same way the list route does ──
     const parseSafe = (v) => {
       const d = parseTimestamp(v);
       return d ? d.getTime() : 0;
     };
 
     const latestProgress = normalizeArray(progress)[0];
-    const latestWorkout  = normalizeArray(workouts)[0];
-    const latestMeal     = normalizeArray(meals)[0];
-    const latestBooking  = normalizeArray(bookings)[0];
+    const latestWorkout = normalizeArray(workouts)[0];
+    const latestMeal = normalizeArray(meals)[0];
+    const latestBooking = normalizeArray(bookings)[0];
 
     const activityTimestamps = [
       parseSafe(latestProgress?.recorded_at),
@@ -610,11 +573,9 @@ router.get('/clients/:id', async (request, response) => {
       ? new Date(lastActivityTs).toISOString()
       : null;
 
-    // ── Current subscription (most recent active) ──
     const normSubs = normalizeArray(subscriptions);
     const activeSub = normSubs.find((s) => s.status === 'active') || normSubs[0] || null;
 
-    // ── Payment totals ──
     const normOrders = normalizeArray(orders);
     const paidOrders = normOrders.filter(
       (o) => String(o.status).toLowerCase() === 'successful'
@@ -624,49 +585,40 @@ router.get('/clients/:id', async (request, response) => {
       0
     );
 
-    // ── Pending counts ──
     const pendingBookings = normalizeArray(bookings).filter(
       (b) => b.status === 'pending'
     ).length;
 
-    // ── Compose the client object (backward-compatible: same keys + more) ──
     const client = {
-      // identity
       id: user.id,
       name: getPersonFullName(user, profile),
       email: user.email || '',
 
-      // timestamps
       created_at: normalizeTimestamps({ created_at: user.created_at }).created_at,
       lastActivity,
 
-      // profile (spread first so explicit fields below can override if needed)
       ...profile,
 
-      // goal + measurements (explicit so they always exist)
-      goal:            profile.goal ?? null,
-      height_cm:       profile.height_cm ?? null,
-      latestWeightKg:  latestProgress?.weight_kg ?? null,
-      startWeightKg:   normalizeArray(progress).slice(-1)[0]?.weight_kg ?? null,
-      bodyFatPercent:  latestProgress?.body_fat_percent ?? null,
+      goal: profile.goal ?? null,
+      height_cm: profile.height_cm ?? null,
+      latestWeightKg: latestProgress?.weight_kg ?? null,
+      startWeightKg: normalizeArray(progress).slice(-1)[0]?.weight_kg ?? null,
+      bodyFatPercent: latestProgress?.body_fat_percent ?? null,
 
-      // membership
       membership_status: user.membership_status || null,
-      membership_plan:   user.membership_plan   || activeSub?.plan_id || null,
-      membership_started_at:  activeSub?.started_at || null,
-      membership_expires_at:  activeSub?.current_period_end || user.membership_expires_at || null,
+      membership_plan: user.membership_plan || activeSub?.plan_id || null,
+      membership_started_at: activeSub?.started_at || null,
+      membership_expires_at: activeSub?.current_period_end || user.membership_expires_at || null,
       subscription: activeSub,
 
-      // quick stats
       pending_bookings: pendingBookings,
       total_spent: totalSpent,
       total_orders: paidOrders.length
     };
 
-    // ── Respond ──
     response.json({
       client,
-      meals:    normalizeArray(meals),
+      meals: normalizeArray(meals),
       workouts: normalizeArray(workouts),
       progress: normalizeArray(progress),
       bookings: normalizeArray(bookings),
@@ -679,7 +631,6 @@ router.get('/clients/:id', async (request, response) => {
     response.status(500).json({ error: 'Could not load client details' });
   }
 });
-
 
 /* ═══════════════════════════════════════════════════════
    BOOKINGS — with ?status= and ?q= and ?from= and ?to=
@@ -738,28 +689,7 @@ router.get('/bookings/:id', async (request, response) => {
   response.json({ booking: normalizeTimestamps({ id: ref.id, ...snap.data() }) });
 });
 
-router.patch('/bookings/:id', async (request, response) => {
-  const status = request.body?.status;
-  if (!['approved', 'declined', 'cancelled'].includes(status)) {
-    return response.status(400).json({ error: 'Status must be approved, declined, or cancelled' });
-  }
-  const ref = getDocument('bookings', request.params.id);
-  const snap = await ref.get();
-  if (!snap.exists) return response.status(404).json({ error: 'Booking not found' });
-
-  await ref.set({
-    status,
-    [`${status}_at`]: new Date(),
-    updated_at: new Date()
-  }, { merge: true });
-
-  const fresh = await ref.get();
-  return response.json({ booking: normalizeTimestamps({ id: ref.id, ...fresh.data() }) });
-});
-
-/* ═══════════════════════════════════════════════════════
-   BOOKINGS — extended PATCH (status + reschedule + notes)
-   ═══════════════════════════════════════════════════════ */
+/* Extended PATCH — status + reschedule + notes */
 router.patch('/bookings/:id', async (request, response) => {
   const ref = getDocument('bookings', request.params.id);
   const snap = await ref.get();
@@ -768,7 +698,6 @@ router.patch('/bookings/:id', async (request, response) => {
   const updates = {};
   const body = request.body || {};
 
-  // status
   if (Object.hasOwn(body, 'status')) {
     const status = String(body.status || '').trim();
     if (!['pending', 'approved', 'declined', 'cancelled', 'completed', 'no_show'].includes(status)) {
@@ -778,14 +707,12 @@ router.patch('/bookings/:id', async (request, response) => {
     updates[`${status}_at`] = new Date();
   }
 
-  // reschedule
   if (Object.hasOwn(body, 'requested_at')) {
     const when = parseTimestamp(body.requested_at);
     if (!when) return response.status(400).json({ error: 'Invalid requested_at' });
     updates.requested_at = when;
   }
 
-  // notes
   if (Object.hasOwn(body, 'notes')) {
     const notes = String(body.notes || '').trim();
     if (notes.length > 2000) return response.status(400).json({ error: 'Notes too long (max 2000)' });
@@ -802,9 +729,6 @@ router.patch('/bookings/:id', async (request, response) => {
   return response.json({ booking: normalizeTimestamps({ id: ref.id, ...fresh.data() }) });
 });
 
-/* ═══════════════════════════════════════════════════════
-   BOOKINGS — delete
-   ═══════════════════════════════════════════════════════ */
 router.delete('/bookings/:id', async (request, response) => {
   const ref = getDocument('bookings', request.params.id);
   const snap = await ref.get();
@@ -814,7 +738,7 @@ router.delete('/bookings/:id', async (request, response) => {
 });
 
 /* ═══════════════════════════════════════════════════════
-   CLIENTS — delete (soft delete to protect audit trail)
+   CLIENTS — delete (soft)
    ═══════════════════════════════════════════════════════ */
 router.delete('/clients/:id', async (request, response) => {
   if (!/^\d+$/.test(request.params.id)) {
@@ -826,7 +750,6 @@ router.delete('/clients/:id', async (request, response) => {
   if (!snap.exists || snap.get('role') !== 'client') {
     return response.status(404).json({ error: 'Client not found' });
   }
-  // Soft delete — keep the record but hide from listings
   await ref.set({
     deleted_at: new Date(),
     deleted_by: Number(request.auth.sub),
@@ -836,21 +759,8 @@ router.delete('/clients/:id', async (request, response) => {
 });
 
 /* ═══════════════════════════════════════════════════════
-   PLANS — extended schema for the public meal-plans page
-   Fields:
-     type         'meal' | 'workout'
-     name         card title
-     description  card subtitle
-     image_url    Cloudinary URL or /uploads/... path
-     price        29.00 (number, USD)
-     price_unit   'one-time' | 'month' (default one-time)
-     tag          small pill label e.g. 'Weight Loss'
-     tag_color    'green' | 'blue' | 'gold' | 'purple' | 'emerald'
-     features     array of strings, shown as bullets
-     items        array of { name, calories, protein_g, carbs_g, fat_g }
-     featured     boolean — gets the gold top bar on the public page
-     is_active    boolean — hide/show on public page
-     sort_order   number (lower first)
+   PLANS — extended schema for public catalog pages
+   type: 'meal' | 'workout' | 'service'
    ═══════════════════════════════════════════════════════ */
 
 const TAG_COLORS = ['green', 'blue', 'gold', 'purple', 'emerald', 'red', 'slate'];
@@ -861,8 +771,8 @@ function sanitizePlanBody(body, { requireType = true } = {}) {
 
   if (requireType || Object.hasOwn(body, 'type')) {
     const type = String(body.type || '').trim();
-    if (type !== 'meal' && type !== 'workout') {
-      errors.push('type must be "meal" or "workout"');
+    if (type !== 'meal' && type !== 'workout' && type !== 'service') {
+      errors.push('type must be "meal", "workout" or "service"');
     }
     out.type = type;
   }
@@ -885,6 +795,28 @@ function sanitizePlanBody(body, { requireType = true } = {}) {
       errors.push('image_url must be an http(s) URL or a path starting with /');
     }
     out.image_url = url;
+  }
+
+  if (Object.hasOwn(body, 'video_url')) {
+    const v = String(body.video_url || '').trim();
+    if (v && !/^https?:\/\//i.test(v)) {
+      errors.push('video_url must be an http(s) URL');
+    }
+    out.video_url = v;
+  }
+
+  if (Object.hasOwn(body, 'video_title')) {
+    out.video_title = String(body.video_title || '').trim().slice(0, 160);
+  }
+
+  if (Object.hasOwn(body, 'video_desc')) {
+    out.video_desc = String(body.video_desc || '').trim().slice(0, 600);
+  }
+
+  if (Object.hasOwn(body, 'video_category')) {
+    const c = String(body.video_category || '').trim();
+    if (c && !/^[a-z0-9-]{1,40}$/.test(c)) errors.push('invalid video_category');
+    out.video_category = c;
   }
 
   if (Object.hasOwn(body, 'price')) {
@@ -942,50 +874,111 @@ function sanitizePlanBody(body, { requireType = true } = {}) {
   return { out, errors };
 }
 
-
+/* ── GET /admin/plans ─────────────────────────────────── */
 router.get('/plans', async (request, response) => {
-  const typeFilter = String(request.query.type || '').trim();
-  let plans = await listDocuments('plans', { orderBy: [['created_at', 'desc']], limit: 500 });
-  plans = normalizeArray(plans);
-  if (typeFilter) plans = plans.filter(p => p.type === typeFilter);
-  response.json({ plans, total: plans.length });
+  try {
+    const typeFilter = String(request.query.type || '').trim();
+
+    const filters = [];
+    if (typeFilter === 'meal' || typeFilter === 'workout' || typeFilter === 'service') {
+      filters.push(['type', '==', typeFilter]);
+    }
+
+    let plans;
+    try {
+      plans = await listDocuments('plans', {
+        ...(filters.length ? { filters } : {}),
+        orderBy: [['created_at', 'desc']],
+        limit: 500
+      });
+    } catch (e) {
+      if (e.code === 5 || /NOT_FOUND/i.test(String(e.message))) {
+        return response.json({ plans: [], total: 0 });
+      }
+      throw e;
+    }
+
+    let normalized = normalizeArray(plans);
+    // Defensive: keep the JS filter so a stale index can't leak the other type
+    if (typeFilter === 'meal' || typeFilter === 'workout' || typeFilter === 'service') {
+      normalized = normalized.filter((p) => p.type === typeFilter);
+    }
+
+    response.json({ plans: normalized, total: normalized.length });
+  } catch (err) {
+    console.error('[GET /admin/plans]', err);
+    response.status(500).json({ error: 'Could not load plans' });
+  }
 });
 
+/* ── POST /admin/plans (transaction-safe, self-healing) ─ */
 router.post('/plans', async (request, response) => {
   try {
     const { out, errors } = sanitizePlanBody(request.body || {}, { requireType: true });
     if (errors.length) return response.status(400).json({ error: errors.join('; ') });
 
-    const id = await allocateId('plans');
+    const db = getFirestore();
+    const counterRef = getDocument('_counters', 'plans');
     const now = new Date();
-    const doc = {
-      id,
-      type: out.type,
-      name: out.name,
-      description: out.description || '',
-      image_url: out.image_url || '',
-      price: out.price ?? 0,
-      price_unit: out.price_unit || 'one-time',
-      tag: out.tag || '',
-      tag_color: out.tag_color || 'gold',
-      features: out.features || [],
-      items: out.items || [],
-      featured: out.featured || false,
-      is_active: out.is_active !== false,
-      sort_order: out.sort_order ?? 0,
-      created_by: Number(request.auth.sub),
-      created_at: now,
-      updated_at: now
-    };
+    let createdDoc = null;
 
-    await getCollection('plans').doc(String(id)).create(doc);
-    response.status(201).json({ plan: normalizeTimestamps(doc) });
+    await db.runTransaction(async (tx) => {
+      const counterSnap = await tx.get(counterRef);
+      let id = counterSnap.exists ? Number(counterSnap.get('value')) || 0 : 0;
+
+      // Skip any IDs that already exist (self-heal drift)
+      let candidateRef;
+      do {
+        id += 1;
+        candidateRef = getDocument('plans', id);
+      } while ((await tx.get(candidateRef)).exists);
+
+      const doc = {
+        id,
+        type: out.type,
+        name: out.name,
+        description: out.description || '',
+        image_url: out.image_url || '',
+        price: out.price ?? 0,
+        price_unit: out.price_unit || 'one-time',
+        tag: out.tag || '',
+        tag_color: out.tag_color || 'gold',
+        features: out.features || [],
+        items: out.items || [],
+        featured: out.featured || false,
+        is_active: out.is_active !== false,
+        sort_order: out.sort_order ?? 0,
+
+        // video preview metadata (used by the public training-programs page)
+        video_url: out.video_url || '',
+        video_title: out.video_title || '',
+        video_desc: out.video_desc || '',
+        video_category: out.video_category || '',
+
+        // engagement counter (needed by POST /api/public/plans/:id/like)
+        likes: 0,
+
+        created_by: Number(request.auth.sub),
+        created_at: now,
+        updated_at: now
+      };
+
+      tx.create(candidateRef, doc);
+      tx.set(counterRef, { value: id }, { merge: true });
+      createdDoc = doc;
+    });
+
+    response.status(201).json({ plan: normalizeTimestamps(createdDoc) });
   } catch (err) {
     console.error('[POST /admin/plans]', err);
+    if (err.code === 6) {
+      return response.status(409).json({ error: 'Plan id collision — refresh and try again' });
+    }
     response.status(500).json({ error: 'Could not save plan' });
   }
 });
 
+/* ── PUT /admin/plans/:id ────────────────────────────── */
 router.put('/plans/:id', async (request, response) => {
   try {
     const id = Number(request.params.id);
@@ -1011,17 +1004,33 @@ router.put('/plans/:id', async (request, response) => {
   }
 });
 
+/* ── DELETE /admin/plans/:id ─────────────────────────── */
+router.delete('/plans/:id', async (request, response) => {
+  try {
+    const id = Number(request.params.id);
+    if (!id) return response.status(400).json({ error: 'invalid id' });
+
+    const ref = getDocument('plans', id);
+    const snap = await ref.get();
+    if (!snap.exists) return response.status(404).json({ error: 'plan not found' });
+
+    await ref.delete();
+    response.json({ deleted: true, id });
+  } catch (err) {
+    console.error('[DELETE /admin/plans/:id]', err);
+    response.status(500).json({ error: 'Could not delete plan' });
+  }
+});
+
 /* ═══════════════════════════════════════════════════════
    PLAN IMAGE UPLOAD
-   POST /admin/plans/upload  (multipart, field: file)
-   Returns { url } — pass that into the plan's image_url
    ═══════════════════════════════════════════════════════ */
 const PLAN_UPLOAD_DIR = path.resolve(config.uploadDirectory || path.join(__dirname, '../../../storage/uploads'), 'plans');
-fs.mkdir(PLAN_UPLOAD_DIR, { recursive: true }).catch(() => {});
+fs.mkdir(PLAN_UPLOAD_DIR, { recursive: true }).catch(() => { });
 
 const planUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1 },   // 5 MB for plan images
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   fileFilter: (_req, file, cb) => {
     if (!/^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)) {
       return cb(new Error('Only JPEG, PNG, WebP or GIF images are allowed'));
@@ -1062,16 +1071,9 @@ router.get('/plans/images/:storedName', async (request, response) => {
   }
 });
 
-router.delete('/plans/:id', async (request, response) => {
-  const id = Number(request.params.id);
-  if (!id) return response.status(400).json({ error: 'Invalid id' });
-  const ref = getDocument('plans', id);
-  const snap = await ref.get();
-  if (!snap.exists) return response.status(404).json({ error: 'Plan not found' });
-  await ref.delete();
-  response.json({ deleted: true, id });
-});
-
+/* ═══════════════════════════════════════════════════════
+   MEAL LOGS — edit
+   ═══════════════════════════════════════════════════════ */
 router.patch('/meals/:id', async (request, response) => {
   const ref = getDocument('meal_logs', request.params.id);
   const snap = await ref.get();
@@ -1101,7 +1103,7 @@ router.patch('/meals/:id', async (request, response) => {
 });
 
 /* ═══════════════════════════════════════════════════════
-   WORKOUTS — edit existing entry
+   WORKOUT LOGS — edit
    ═══════════════════════════════════════════════════════ */
 router.patch('/workouts/:id', async (request, response) => {
   const ref = getDocument('workout_logs', request.params.id);
@@ -1127,7 +1129,7 @@ router.patch('/workouts/:id', async (request, response) => {
 });
 
 /* ═══════════════════════════════════════════════════════
-   ORDERS — with ?status= and ?q=
+   ORDERS
    ═══════════════════════════════════════════════════════ */
 router.get('/orders', async (request, response) => {
   let orders = await listDocuments('shop_orders', { orderBy: [['created_at', 'desc']], limit: 500 });
@@ -1150,7 +1152,6 @@ router.get('/orders', async (request, response) => {
 
 /* ═══════════════════════════════════════════════════════
    PAYMENTS — unified list from shop orders + subscriptions
-   GET /admin/payments?status=paid&type=shop&q=...
    ═══════════════════════════════════════════════════════ */
 router.get('/payments', async (request, response) => {
   const [orders, subs] = await Promise.all([
@@ -1194,7 +1195,6 @@ router.get('/payments', async (request, response) => {
 
 /* ═══════════════════════════════════════════════════════
    SUBSCRIPTIONS — active + catalog
-   GET /admin/subscriptions
    ═══════════════════════════════════════════════════════ */
 router.get('/subscriptions', async (_request, response) => {
   const subs = await listDocuments('subscriptions', {
@@ -1205,9 +1205,7 @@ router.get('/subscriptions', async (_request, response) => {
 });
 
 /* ═══════════════════════════════════════════════════════
-   SUBSCRIPTIONS — record a manual (cash / MoMo / etc.) payment
-   POST /admin/subscriptions/manual
-   Body: { user_id, plan_id, billing_period, payment_method, amount, reference?, notes? }
+   SUBSCRIPTIONS — record manual payment
    ═══════════════════════════════════════════════════════ */
 const BILLING_DAYS = { monthly: 30, quarterly: 90, yearly: 365 };
 
@@ -1267,7 +1265,6 @@ router.post('/subscriptions/manual', async (request, response) => {
 
   await getCollection('subscriptions').doc(String(subId)).create(subscription);
 
-  // Mark the user's membership as active
   await getDocument('users', userId).set({
     membership_status: 'active',
     membership_plan: planId,
@@ -1312,13 +1309,11 @@ router.get('/sales', async (_request, response) => {
 
 /* ═══════════════════════════════════════════════════════
    NOTIFICATIONS — bell badge + panel
-   GET /admin/notifications
    ═══════════════════════════════════════════════════════ */
 router.get('/notifications', async (_request, response) => {
   const now = Date.now();
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
-  const dayAgo = now - 86400000;
 
   const [messages, pendingBookings, recentUsers] = await Promise.all([
     listDocuments('messages', { orderBy: [['created_at', 'desc']], limit: 100 }),
@@ -1333,7 +1328,6 @@ router.get('/notifications', async (_request, response) => {
 
   const items = [];
 
-  // Unread messages
   unreadMessages.slice(0, 20).forEach(m => {
     items.push({
       id: `msg-${m.id}`,
@@ -1345,7 +1339,6 @@ router.get('/notifications', async (_request, response) => {
     });
   });
 
-  // Pending bookings
   pendingBookings.slice(0, 10).forEach(b => {
     items.push({
       id: `bk-${b.id}`,
@@ -1356,7 +1349,6 @@ router.get('/notifications', async (_request, response) => {
     });
   });
 
-  // New clients today
   const newClients = recentUsers.filter(u => {
     const t = parseTimestamp(u.created_at);
     return t && t.getTime() >= startOfDay.getTime();
@@ -1381,12 +1373,9 @@ router.get('/notifications', async (_request, response) => {
     items: items.slice(0, 50)
   });
 });
+
 /* ═══════════════════════════════════════════════════════
    CONTENT / CMS
-   GET    /admin/content
-   POST   /admin/content
-   PUT    /admin/content/:id
-   DELETE /admin/content/:id
    ═══════════════════════════════════════════════════════ */
 router.get('/content', async (_request, response) => {
   const items = await listDocuments('content_blocks', {
@@ -1400,7 +1389,7 @@ router.post('/content', async (request, response) => {
   const body = request.body || {};
   const title = String(body.title || '').trim();
   const slug = String(body.slug || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
-  const kind = String(body.kind || 'page').trim(); // page | faq | announcement | banner
+  const kind = String(body.kind || 'page').trim();
   const bodyText = String(body.body || '').trim();
   const published = body.published !== false;
 
@@ -1511,7 +1500,7 @@ router.put('/programs/:id', async (request, response) => {
 });
 
 /* ═══════════════════════════════════════════════════════
-   SETTINGS — now with toggle flags
+   SETTINGS
    ═══════════════════════════════════════════════════════ */
 const defaultSettings = {
   business_name: 'ComboMaster Fitness',
@@ -1560,205 +1549,7 @@ router.put('/settings', async (request, response) => {
 });
 
 /* ═══════════════════════════════════════════════════════
-   MEAL & WORKOUT PLANS — templates admin can CRUD
-   Stored in `plans` collection, differentiated by `type`.
-   ═══════════════════════════════════════════════════════ */
-
-/* GET /admin/plans?type=meal|workout
-   Lists all plan templates. Filter by type if provided. */
-router.get('/plans', async (request, response) => {
-  try {
-    const typeFilter = String(request.query.type || '').trim();
-
-    let plans;
-    try {
-      plans = await listDocuments('plans', {
-        orderBy: [['created_at', 'desc']],
-        limit: 500
-      });
-    } catch (e) {
-      // Collection may not exist yet on a fresh install — return empty
-      if (String(e.message).includes('NOT_FOUND')) {
-        return response.json({ plans: [], total: 0 });
-      }
-      throw e;
-    }
-
-    let normalized = normalizeArray(plans);
-    if (typeFilter && (typeFilter === 'meal' || typeFilter === 'workout')) {
-      normalized = normalized.filter((p) => p.type === typeFilter);
-    }
-
-    response.json({ plans: normalized, total: normalized.length });
-  } catch (err) {
-    console.error('[GET /admin/plans]', err);
-    response.status(500).json({ error: 'Could not load plans' });
-  }
-});
-
-/* POST /admin/plans
-   Creates a new meal or workout plan template.
-   Body: { type: 'meal'|'workout', name, description, items: [...] } */
-router.post('/plans', async (request, response) => {
-  try {
-    const body = request.body || {};
-
-    const type = String(body.type || '').trim();
-    if (type !== 'meal' && type !== 'workout') {
-      return response.status(400).json({ error: 'type must be "meal" or "workout"' });
-    }
-
-    const name = String(body.name || '').trim();
-    if (!name || name.length > 120) {
-      return response.status(400).json({ error: 'name is required (1–120 chars)' });
-    }
-
-    const description = String(body.description || '').trim();
-    if (description.length > 1000) {
-      return response.status(400).json({ error: 'description too long (max 1000 chars)' });
-    }
-
-    const rawItems = Array.isArray(body.items) ? body.items : [];
-    if (rawItems.length > 100) {
-      return response.status(400).json({ error: 'too many items (max 100)' });
-    }
-
-    // Normalize items per type — different schema for meal vs workout
-    const items = rawItems.map((item) => {
-      if (!item || typeof item !== 'object') return null;
-      const label = String(item.name || item.label || '').trim().slice(0, 160);
-      if (!label) return null;
-
-      if (type === 'meal') {
-        return {
-          name: label,
-          calories: Number(item.calories) || 0,
-          protein_g: Number(item.protein_g || item.protein) || 0,
-          carbs_g: Number(item.carbs_g || item.carbs) || 0,
-          fat_g: Number(item.fat_g || item.fat) || 0
-        };
-      }
-      return {
-        name: label,
-        sets: Number(item.sets) || 0,
-        reps: Number(item.reps) || 0,
-        duration_min: Number(item.duration_min) || 0,
-        notes: String(item.notes || '').slice(0, 240)
-      };
-    }).filter(Boolean);
-
-    const id = await allocateId('plans');
-    const now = new Date();
-    const doc = {
-      id,
-      type,
-      name,
-      description,
-      items,
-      is_active: body.is_active !== false,
-      created_by: Number(request.auth.sub),
-      created_at: now,
-      updated_at: now
-    };
-
-    await getCollection('plans').doc(String(id)).create(doc);
-    response.status(201).json({ plan: normalizeTimestamps(doc) });
-  } catch (err) {
-    console.error('[POST /admin/plans]', err);
-    response.status(500).json({ error: 'Could not save plan' });
-  }
-});
-
-/* PUT /admin/plans/:id
-   Updates an existing plan. Type cannot be changed after creation. */
-router.put('/plans/:id', async (request, response) => {
-  try {
-    const id = Number(request.params.id);
-    if (!id) return response.status(400).json({ error: 'invalid id' });
-
-    const ref = getDocument('plans', id);
-    const snap = await ref.get();
-    if (!snap.exists) return response.status(404).json({ error: 'plan not found' });
-
-    const existing = snap.data();
-    const body = request.body || {};
-    const updates = { updated_at: new Date() };
-
-    if (Object.hasOwn(body, 'name')) {
-      const name = String(body.name || '').trim();
-      if (!name || name.length > 120) {
-        return response.status(400).json({ error: 'invalid name' });
-      }
-      updates.name = name;
-    }
-
-    if (Object.hasOwn(body, 'description')) {
-      const description = String(body.description || '').trim();
-      if (description.length > 1000) {
-        return response.status(400).json({ error: 'description too long' });
-      }
-      updates.description = description;
-    }
-
-    if (Object.hasOwn(body, 'is_active')) {
-      updates.is_active = body.is_active !== false;
-    }
-
-    if (Object.hasOwn(body, 'items') && Array.isArray(body.items)) {
-      const type = existing.type;
-      updates.items = body.items.map((item) => {
-        if (!item || typeof item !== 'object') return null;
-        const label = String(item.name || item.label || '').trim().slice(0, 160);
-        if (!label) return null;
-        if (type === 'meal') {
-          return {
-            name: label,
-            calories: Number(item.calories) || 0,
-            protein_g: Number(item.protein_g || item.protein) || 0,
-            carbs_g: Number(item.carbs_g || item.carbs) || 0,
-            fat_g: Number(item.fat_g || item.fat) || 0
-          };
-        }
-        return {
-          name: label,
-          sets: Number(item.sets) || 0,
-          reps: Number(item.reps) || 0,
-          duration_min: Number(item.duration_min) || 0,
-          notes: String(item.notes || '').slice(0, 240)
-        };
-      }).filter(Boolean);
-    }
-
-    await ref.set(updates, { merge: true });
-    const fresh = await ref.get();
-    response.json({ plan: normalizeTimestamps({ id, ...fresh.data() }) });
-  } catch (err) {
-    console.error('[PUT /admin/plans/:id]', err);
-    response.status(500).json({ error: 'Could not update plan' });
-  }
-});
-
-/* DELETE /admin/plans/:id */
-router.delete('/plans/:id', async (request, response) => {
-  try {
-    const id = Number(request.params.id);
-    if (!id) return response.status(400).json({ error: 'invalid id' });
-
-    const ref = getDocument('plans', id);
-    const snap = await ref.get();
-    if (!snap.exists) return response.status(404).json({ error: 'plan not found' });
-
-    await ref.delete();
-    response.json({ deleted: true, id });
-  } catch (err) {
-    console.error('[DELETE /admin/plans/:id]', err);
-    response.status(500).json({ error: 'Could not delete plan' });
-  }
-});
-
-/* ═══════════════════════════════════════════════════════
    MESSAGES — threads list, enriched
-   GET /admin/messages  →  all messages grouped by client
    ═══════════════════════════════════════════════════════ */
 router.get('/messages', async (_request, response) => {
   const [records, clients] = await Promise.all([
@@ -1768,7 +1559,6 @@ router.get('/messages', async (_request, response) => {
 
   const clientMap = Object.fromEntries(clients.map(u => [Number(u.id), { name: u.name, email: u.email }]));
 
-  // enrich with attachments + reactions in bulk
   const [allAttachments, allReactions] = await Promise.all([
     listDocuments('message_attachments', { limit: 5000 }),
     listDocuments('message_reactions', { limit: 5000 })
@@ -1791,7 +1581,6 @@ router.get('/messages', async (_request, response) => {
     reactions: reactionsByMessage[m.id] || []
   }));
 
-  // group into threads
   const threads = {};
   messages.forEach(m => {
     const key = String(m.user_id);
@@ -1803,8 +1592,6 @@ router.get('/messages', async (_request, response) => {
 
 /* ═══════════════════════════════════════════════════════
    MESSAGES — send (with optional reply + attachment)
-   POST /admin/messages/:userId
-   Body: { body, reply_to?, attachment_id? }
    ═══════════════════════════════════════════════════════ */
 router.post('/messages/:userId', async (request, response) => {
   if (!/^\d+$/.test(request.params.userId)) {
@@ -1835,7 +1622,6 @@ router.post('/messages/:userId', async (request, response) => {
   };
   await getCollection('messages').doc(String(messageId)).create(message);
 
-  // attach existing attachment record to the message
   if (attachmentId) {
     const attRef = getDocument('message_attachments', attachmentId);
     const attSnap = await attRef.get();
@@ -1849,8 +1635,6 @@ router.post('/messages/:userId', async (request, response) => {
 
 /* ═══════════════════════════════════════════════════════
    MESSAGES — upload attachment
-   POST /admin/messages/:userId/attachments  (multipart)
-   Field: file
    ═══════════════════════════════════════════════════════ */
 router.post('/messages/:userId/attachments', upload.single('file'), async (request, response) => {
   if (!/^\d+$/.test(request.params.userId)) {
@@ -1873,7 +1657,7 @@ router.post('/messages/:userId/attachments', upload.single('file'), async (reque
 
   const attachment = {
     id: attachmentId,
-    message_id: null,          // set when the message is actually sent
+    message_id: null,
     user_id: userId,
     sender_id: Number(request.auth.sub),
     original_name: request.file.originalname,
@@ -1888,10 +1672,6 @@ router.post('/messages/:userId/attachments', upload.single('file'), async (reque
   response.status(201).json({ attachment: normalizeTimestamps(attachment) });
 });
 
-/* ═══════════════════════════════════════════════════════
-   MESSAGES — serve attachment file
-   GET /admin/messages/attachments/:storedName
-   ═══════════════════════════════════════════════════════ */
 router.get('/messages/attachments/:storedName', async (request, response) => {
   const storedName = path.basename(request.params.storedName);
   const filePath = path.join(uploadsDir, storedName);
@@ -1905,8 +1685,6 @@ router.get('/messages/attachments/:storedName', async (request, response) => {
 
 /* ═══════════════════════════════════════════════════════
    MESSAGES — toggle emoji reaction
-   POST /admin/messages/:messageId/reactions
-   Body: { emoji }
    ═══════════════════════════════════════════════════════ */
 router.post('/messages/:messageId/reactions', async (request, response) => {
   const messageId = Number(request.params.messageId);
@@ -1916,7 +1694,6 @@ router.post('/messages/:messageId/reactions', async (request, response) => {
   }
   const userId = Number(request.auth.sub);
 
-  // one reaction per (message, user, emoji)
   const existing = await listDocuments('message_reactions', {
     filters: [['message_id', '==', messageId], ['user_id', '==', userId], ['emoji', '==', emoji]],
     limit: 1
@@ -1934,10 +1711,6 @@ router.post('/messages/:messageId/reactions', async (request, response) => {
 
 /* ═══════════════════════════════════════════════════════
    MESSAGES — typing indicator
-   POST /admin/messages/:userId/typing  (coach signals "typing")
-   GET  /admin/messages/:userId/typing  (client polls "is coach typing?")
-   The GET is also exposed on /api/client/messages/:id/typing by the
-   client router; keep it here for coach-side parity.
    ═══════════════════════════════════════════════════════ */
 router.post('/messages/:userId/typing', async (request, response) => {
   const userId = Number(request.params.userId);
@@ -1953,7 +1726,6 @@ router.get('/messages/:userId/typing', async (request, response) => {
 
 /* ═══════════════════════════════════════════════════════
    EXPORT — /admin/export/:type?format=csv|json
-   Types: clients | bookings | meals | workouts | progress | messages
    ═══════════════════════════════════════════════════════ */
 router.get('/export/:type', async (request, response) => {
   const type = String(request.params.type).toLowerCase();
@@ -1976,7 +1748,7 @@ router.get('/export/:type', async (request, response) => {
   });
   rows = normalizeArray(rows);
 
-   const status = String(request.query.status || '').trim();
+  const status = String(request.query.status || '').trim();
   if (status && status !== 'all') rows = rows.filter(r => r.status === status);
 
   const q = String(request.query.q || '').trim().toLowerCase();
@@ -2009,7 +1781,6 @@ router.get('/export/:type', async (request, response) => {
     return response.send(JSON.stringify(rows, null, 2));
   }
 
-  // CSV — collect union of keys, but prioritize common fields
   const preferred = ['id', 'name', 'email', 'role', 'user_id', 'clientName', 'service', 'status', 'requested_at', 'meal_name', 'calories', 'protein_g', 'logged_at', 'workout_name', 'duration_minutes', 'completed_at', 'weight_kg', 'body_fat_percent', 'recorded_at', 'sender_id', 'body', 'created_at'];
   const keySet = new Set(preferred);
   rows.forEach(r => Object.keys(r).forEach(k => keySet.add(k)));
@@ -2025,7 +1796,7 @@ router.get('/export/:type', async (request, response) => {
 
   response.setHeader('Content-Type', 'text/csv; charset=utf-8');
   response.setHeader('Content-Disposition', `attachment; filename="${type}-${Date.now()}.csv"`);
-  response.send('\uFEFF' + csv); // BOM so Excel opens UTF-8 correctly
+  response.send('\uFEFF' + csv);
 });
 
 module.exports = router;

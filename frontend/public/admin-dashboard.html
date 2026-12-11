@@ -788,6 +788,8 @@
                     class="w-5 h-5"></i><span>Meal Plans</span></a>
             <a href="#" class="sidebar-link" data-section="workout-plans"><i data-lucide="dumbbell"
                     class="w-5 h-5"></i><span>Workout Plans</span></a>
+            <a href="#" class="sidebar-link" data-section="services"><i data-lucide="layout-grid"
+                    class="w-5 h-5"></i><span>Services</span></a>
             <a href="#" class="sidebar-link" data-section="programs"><i data-lucide="list-checks"
                     class="w-5 h-5"></i><span>Programs</span></a>
             <a href="#" class="sidebar-link" data-section="payments"><i data-lucide="credit-card"
@@ -1550,6 +1552,69 @@
                 <div id="workoutPlanList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
             </div>
 
+            <!-- ═════ SERVICES ═════ -->
+            <div id="servicesView" class="view-pane space-y-5">
+
+                <!-- Header / toolbar -->
+                <div class="flex flex-wrap justify-between items-center gap-3">
+                    <div>
+                        <h1 class="font-display text-2xl font-semibold">Services</h1>
+                        <p class="text-xs mt-1" style="color:var(--text-muted)" aria-live="polite">
+                            <span id="serviceCountLabel">—</span>
+                            <span id="serviceLiveIndicator" style="display:none">
+                                · <span class="inline-block w-2 h-2 rounded-full align-middle"
+                                    style="background:var(--c-green)"></span> live
+                            </span>
+                        </p>
+                        <p class="text-xs mt-1" style="color:var(--text-muted)">
+                            These cards appear on the public <strong>Training Programs</strong> page. Drag-free ordering
+                            via sort number; drafts are hidden from the public site.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 items-center">
+                        <div class="search-wrap">
+                            <i data-lucide="search" class="search-ico"></i>
+                            <input id="serviceSearch" class="form-input search-input" placeholder="Search services…"
+                                oninput="renderServices()"
+                                onkeydown="if(event.key==='Escape'){this.value='';renderServices();}"
+                                aria-label="Search services">
+                            <button class="search-clear" onclick="clearSearch('serviceSearch');renderServices()"
+                                aria-label="Clear">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <select id="serviceStatusFilter" class="form-input" style="width:150px"
+                            onchange="renderServices()" aria-label="Filter by status">
+                            <option value="all">All</option>
+                            <option value="active">Published</option>
+                            <option value="draft">Drafts</option>
+                            <option value="featured">Featured</option>
+                        </select>
+
+                        <button class="btn-outline px-3 py-2 rounded-xl text-sm flex items-center gap-2"
+                            onclick="loadServices(true)" title="Refresh">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        </button>
+
+                        <button class="btn-gold px-4 py-2 rounded-xl text-sm flex items-center gap-2"
+                            onclick="openServiceModal()">
+                            <i data-lucide="plus" class="w-4 h-4"></i> New Service
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Grid -->
+                <div id="serviceList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+                <!-- Empty state -->
+                <div id="serviceEmpty" class="glass-card p-10 text-center rounded-2xl" style="display:none">
+                    <i data-lucide="layout-grid" class="w-10 h-10 mx-auto mb-3" style="color:var(--text-muted)"></i>
+                    <p class="text-sm" style="color:var(--text-muted)">No services yet. Click <strong>New
+                            Service</strong> to add the first one.</p>
+                </div>
+            </div>
+
             <!-- ═════ PROGRAMS ═════ -->
             <div id="programsView" class="view-pane space-y-5">
                 <div class="flex flex-wrap justify-between items-center gap-3">
@@ -2190,6 +2255,7 @@
                 charts: { revenue: null },
                 mealPlans: [],
                 workoutPlans: [],
+                services: [],
                 programs: [],
                 payments: [],
                 subscriptions: [],
@@ -2197,7 +2263,7 @@
                 content: [],
                 notifications: null,
                 lastClientDetail: null,
-                loaded: { dashboard: false, clients: false, bookings: false, messages: false, 'meal-plans': false, 'workout-plans': false, programs: false, payments: false, subscriptions: false, content: false, settings: false },
+                loaded: { dashboard: false, clients: false, bookings: false, messages: false, 'meal-plans': false, 'workout-plans': false, services: false, programs: false, payments: false, subscriptions: false, content: false, settings: false },
                 booted: false
             };
 
@@ -2360,8 +2426,8 @@
             }
 
             /* ── nav ────────────────────────────────── */
-            const SECTION_TITLES = { dashboard: 'Dashboard', clients: 'Clients', bookings: 'Bookings', messages: 'Messages', 'meal-plans': 'Meal Plans', 'workout-plans': 'Workout Plans', programs: 'Programs', payments: 'Payments', subscriptions: 'Subscriptions', content: 'Content / CMS', settings: 'Settings' };
-            const SECTION_VIEWS = { dashboard: 'dashboardView', clients: 'clientsView', bookings: 'bookingsView', messages: 'messagesView', 'meal-plans': 'mealPlansView', 'workout-plans': 'workoutPlansView', programs: 'programsView', payments: 'paymentsView', subscriptions: 'subscriptionsView', content: 'contentView', settings: 'settingsView' };
+            const SECTION_TITLES = { dashboard: 'Dashboard', clients: 'Clients', bookings: 'Bookings', messages: 'Messages', 'meal-plans': 'Meal Plans', 'workout-plans': 'Workout Plans', services: 'Services', programs: 'Programs', payments: 'Payments', subscriptions: 'Subscriptions', content: 'Content / CMS', settings: 'Settings' };
+            const SECTION_VIEWS = { dashboard: 'dashboardView', clients: 'clientsView', bookings: 'bookingsView', messages: 'messagesView', 'meal-plans': 'mealPlansView', 'workout-plans': 'workoutPlansView', services: 'servicesView', programs: 'programsView', payments: 'paymentsView', subscriptions: 'subscriptionsView', content: 'contentView', settings: 'settingsView' };
 
             function switchSection(section) {
                 document.querySelectorAll('.view-pane').forEach(p => p.classList.remove('active-view'));
@@ -2389,6 +2455,9 @@
                     }
                     if (section === 'meal-plans') loadMealPlans();
                     if (section === 'workout-plans') loadWorkoutPlans();
+                    if (section === 'services') {
+                        loadServices().then(() => startServicesAutoRefresh());
+                    }
                     if (section === 'programs') loadPrograms();
                     if (section === 'payments') loadPayments();
                     if (section === 'subscriptions') loadSubscriptions();
@@ -4959,6 +5028,430 @@
                 } catch (err) { toast(err.message || 'Could not delete', 'error'); }
             };
 
+
+            /* ═══════════════════════════════════════════════════════════════
+   SERVICES — richer CRUD view over `plans` (type='workout')
+   Same documents as Workout Plans, but exposes the public-page
+   fields: image, price, tag, featured, sort order, video metadata.
+   ═══════════════════════════════════════════════════════════════ */
+
+            const SVC = {
+                items: [],
+                activeTimer: null,
+                imageFile: null
+            };
+
+            /* ---- fetch ---- */
+            async function loadServices(showToast) {
+                Loader.showTop();
+                try {
+                    const data = await apiCall('/admin/plans?type=workout');
+                    state.services = Array.isArray(data.plans) ? data.plans : [];
+                    state.loaded.services = true;
+                    renderServices();
+                    if (showToast) toast('Services refreshed', 'success');
+                } catch (err) {
+                    if (err.status === 401) return location.replace('login.html');
+                    toast(err.message || 'Could not load services', 'error');
+                } finally {
+                    Loader.hideTop();
+                }
+            }
+            window.loadServices = loadServices;
+
+            /* ---- render ---- */
+            function renderServices() {
+                const host = $('serviceList');
+                const empty = $('serviceEmpty');
+                const countLabel = $('serviceCountLabel');
+                if (!host) return;
+
+                const q = ($('serviceSearch')?.value || '').trim().toLowerCase();
+                const statusFilter = $('serviceStatusFilter')?.value || 'all';
+
+                let items = (state.services || []).slice();
+
+                if (q) {
+                    items = items.filter(s =>
+                        (s.name || '').toLowerCase().includes(q) ||
+                        (s.description || '').toLowerCase().includes(q) ||
+                        (s.tag || '').toLowerCase().includes(q)
+                    );
+                }
+                if (statusFilter === 'active') items = items.filter(s => s.is_active === true);
+                if (statusFilter === 'draft') items = items.filter(s => s.is_active !== true);
+                if (statusFilter === 'featured') items = items.filter(s => s.featured === true);
+
+                items.sort((a, b) =>
+                    (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0) ||
+                    String(a.name || '').localeCompare(String(b.name || ''))
+                );
+
+                if (countLabel) {
+                    countLabel.textContent = items.length === (state.services || []).length
+                        ? `${items.length} service${items.length === 1 ? '' : 's'}`
+                        : `${items.length} of ${(state.services || []).length} services`;
+                }
+
+                if (!items.length) {
+                    host.innerHTML = '';
+                    if (empty) empty.style.display = '';
+                    return;
+                }
+                if (empty) empty.style.display = 'none';
+
+                host.innerHTML = items.map(s => {
+                    const price = Number(s.price) || 0;
+                    const priceText = price
+                        ? `K${price.toLocaleString('en-ZM')}`
+                        : 'Contact us';
+                    const unitText = ({
+                        'one-time': '/ full program',
+                        month: '/ month',
+                        week: '/ week',
+                        year: '/ year'
+                    })[s.price_unit || 'one-time'] || '';
+                    const tag = s.tag || '';
+                    const featured = s.featured === true;
+                    const active = s.is_active === true;
+                    const hasVideo = !!s.video_url;
+                    const img = s.image_url || 'https://picsum.photos/seed/svc-' + s.id + '/600/400.jpg';
+
+                    return `
+      <div class="glass-card rounded-2xl overflow-hidden flex flex-col" data-service-id="${esc(s.id)}">
+        <div class="relative h-40 bg-black/30 overflow-hidden">
+          <img src="${esc(img)}" alt="${esc(s.name)}"
+            class="w-full h-full object-cover"
+            onerror="this.onerror=null;this.src='https://picsum.photos/seed/svc-${esc(s.id)}/600/400.jpg'">
+          ${featured ? `<span class="absolute top-2 left-2 premium-badge text-[0.6rem] font-black px-2 py-1 rounded-full">★ FEATURED</span>` : ''}
+          ${!active ? `<span class="absolute top-2 right-2 badge badge-red text-[0.6rem]">DRAFT</span>` : ''}
+          ${hasVideo ? `<span class="absolute bottom-2 right-2 badge text-[0.6rem]" style="background:rgba(0,0,0,.7);color:#fff"><i data-lucide="play" class="w-3 h-3 inline"></i> video</span>` : ''}
+        </div>
+
+        <div class="p-4 flex-1 flex flex-col">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-[0.65rem] font-bold uppercase tracking-wide" style="color:var(--gold)">${esc(tag || 'Service')}</span>
+            <span class="text-[0.65rem]" style="color:var(--text-muted)">· #${Number(s.sort_order) || 0}</span>
+          </div>
+          <h3 class="font-display text-lg font-bold leading-tight mb-1">${esc(s.name)}</h3>
+          <p class="text-xs leading-relaxed mb-3 line-clamp-2" style="color:var(--text-muted)">${esc(s.description || 'No description')}</p>
+
+          <div class="mt-auto">
+            <div class="flex items-baseline gap-1 mb-3">
+              <span class="font-display text-xl font-bold" style="color:var(--gold)">${esc(priceText)}</span>
+              ${unitText ? `<span class="text-[0.7rem]" style="color:var(--text-muted)">${esc(unitText)}</span>` : ''}
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              <button class="btn-outline px-2.5 py-1 rounded-lg text-[0.7rem] flex items-center gap-1"
+                onclick="openServiceModal(${esc(s.id)})">
+                <i data-lucide="pencil" class="w-3 h-3"></i> Edit
+              </button>
+              <button class="btn-outline px-2.5 py-1 rounded-lg text-[0.7rem] flex items-center gap-1"
+                onclick="toggleServiceActive(${esc(s.id)})" title="${active ? 'Unpublish' : 'Publish'}">
+                <i data-lucide="${active ? 'eye-off' : 'eye'}" class="w-3 h-3"></i> ${active ? 'Unpublish' : 'Publish'}
+              </button>
+              <button class="btn-outline px-2.5 py-1 rounded-lg text-[0.7rem] flex items-center gap-1"
+                onclick="toggleServiceFeatured(${esc(s.id)})" title="${featured ? 'Unfeature' : 'Feature'}">
+                <i data-lucide="star" class="w-3 h-3"></i> ${featured ? 'Unfeature' : 'Feature'}
+              </button>
+              <button class="btn-danger px-2.5 py-1 rounded-lg text-[0.7rem] flex items-center gap-1 ml-auto"
+                onclick="deleteService(${esc(s.id)})">
+                <i data-lucide="trash-2" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+                }).join('');
+
+                if (window.lucide) lucide.createIcons();
+            }
+            window.renderServices = renderServices;
+
+            /* ---- modal (create + edit) ---- */
+            function openServiceModal(serviceId) {
+                const editing = serviceId
+                    ? (state.services || []).find(s => Number(s.id) === Number(serviceId))
+                    : null;
+
+                SVC.imageFile = null;
+
+                const v = (key, fallback = '') => editing ? (editing[key] ?? fallback) : fallback;
+
+                openModal((editing ? 'Edit' : 'New') + ' Service', `
+    <form id="serviceForm" class="space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label class="block text-xs">Name
+          <input id="svcName" class="form-input w-full mt-1" maxlength="120" required
+            value="${esc(v('name'))}" placeholder="e.g. Weight Loss Program">
+        </label>
+        <label class="block text-xs">Tag / duration pill
+          <input id="svcTag" class="form-input w-full mt-1" maxlength="40"
+            value="${esc(v('tag'))}" placeholder="e.g. 8 Weeks or Monthly">
+        </label>
+      </div>
+
+      <label class="block text-xs">Description
+        <textarea id="svcDesc" class="form-input w-full mt-1" rows="2" maxlength="1000"
+          placeholder="Short marketing line shown on the card.">${esc(v('description'))}</textarea>
+      </label>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <label class="block text-xs">Price (ZMW)
+          <input id="svcPrice" class="form-input w-full mt-1" type="number" min="0" step="1"
+            value="${esc(v('price', 0))}">
+        </label>
+        <label class="block text-xs">Billing unit
+          <select id="svcPriceUnit" class="form-input w-full mt-1">
+            <option value="one-time">one-time</option>
+            <option value="month">per month</option>
+            <option value="week">per week</option>
+            <option value="year">per year</option>
+          </select>
+        </label>
+        <label class="block text-xs">Sort order
+          <input id="svcSort" class="form-input w-full mt-1" type="number" min="0" step="1"
+            value="${esc(v('sort_order', 0))}">
+        </label>
+      </div>
+
+      <label class="block text-xs">Tag color
+        <select id="svcTagColor" class="form-input w-full mt-1">
+          ${['gold', 'green', 'blue', 'purple', 'emerald', 'red', 'slate'].map(c =>
+                    `<option value="${c}" ${v('tag_color', 'gold') === c ? 'selected' : ''}>${c}</option>`
+                ).join('')}
+        </select>
+      </label>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label class="block text-xs">Image URL
+          <input id="svcImageUrl" class="form-input w-full mt-1"
+            value="${esc(v('image_url'))}" placeholder="https://…">
+        </label>
+        <div class="text-xs">Upload image
+          <input id="svcImageFile" class="form-input w-full mt-1" type="file" accept="image/*">
+          <p class="text-[0.65rem] mt-1" style="color:var(--text-muted)">Uploading overrides the URL above.</p>
+        </div>
+      </div>
+
+      <div class="border-t border-[var(--border-color)] pt-3 mt-1">
+        <p class="text-xs font-semibold mb-2" style="color:var(--gold)">Video preview (optional)</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block text-xs">Video URL
+            <input id="svcVideoUrl" class="form-input w-full mt-1"
+              value="${esc(v('video_url'))}" placeholder="https://…mp4">
+          </label>
+          <label class="block text-xs">Video category
+            <select id="svcVideoCategory" class="form-input w-full mt-1">
+              <option value="">— none —</option>
+              <option value="weight-loss">Weight Loss</option>
+              <option value="muscle-gain">Muscle Gain</option>
+              <option value="home-workout">Home Workout</option>
+              <option value="gym-workout">Gym Workout</option>
+              <option value="competition">Competition</option>
+              <option value="online-coaching">Online Coaching</option>
+            </select>
+          </label>
+        </div>
+        <label class="block text-xs mt-3">Video title
+          <input id="svcVideoTitle" class="form-input w-full mt-1" maxlength="160"
+            value="${esc(v('video_title'))}" placeholder="Shown in the modal player">
+        </label>
+        <label class="block text-xs mt-3">Video description
+          <textarea id="svcVideoDesc" class="form-input w-full mt-1" rows="2" maxlength="600"
+            placeholder="Shown under the player.">${esc(v('video_desc'))}</textarea>
+        </label>
+      </div>
+
+      <div class="flex flex-wrap gap-4 text-xs mt-2">
+        <label class="flex items-center gap-2">
+          <input type="checkbox" id="svcActive" ${!editing || editing.is_active === true ? 'checked' : ''}>
+          Published (visible on public site)
+        </label>
+        <label class="flex items-center gap-2">
+          <input type="checkbox" id="svcFeatured" ${editing && editing.featured === true ? 'checked' : ''}>
+          Featured (gold top-bar)
+        </label>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" class="btn-neutral flex-1 py-2 rounded-xl" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="svcSaveBtn">
+          ${editing ? 'Save changes' : 'Create service'}
+        </button>
+      </div>
+    </form>
+  `);
+
+                // Restore the selected video category after openModal's DOM swap
+                if (editing) {
+                    const sel = $('svcVideoCategory');
+                    if (sel) sel.value = editing.video_category || '';
+                    const unit = $('svcPriceUnit');
+                    if (unit) unit.value = editing.price_unit || 'one-time';
+                }
+
+                // Track selected file
+                $('svcImageFile')?.addEventListener('change', (e) => {
+                    SVC.imageFile = e.target.files?.[0] || null;
+                });
+
+                // Submit
+                setTimeout(() => {
+                    $('serviceForm')?.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        await saveService(editing);
+                    }, { once: true });
+                }, 30);
+            }
+            window.openServiceModal = openServiceModal;
+
+            /* ---- save (create or update) ---- */
+            async function saveService(editing) {
+                const btn = $('svcSaveBtn');
+                const original = btn?.textContent || 'Save';
+                if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+
+                try {
+                    let imageUrl = $('svcImageUrl').value.trim();
+
+                    // If a file was chosen, upload first
+                    if (SVC.imageFile) {
+                        const fd = new FormData();
+                        fd.append('file', SVC.imageFile);
+                        const r = await fetch('/api/admin/plans/upload', {
+                            method: 'POST',
+                            body: fd,
+                            credentials: 'same-origin'
+                        });
+                        if (!r.ok) {
+                            const t = await r.text();
+                            throw new Error(t || 'Image upload failed');
+                        }
+                        const j = await r.json();
+                        imageUrl = j.url || imageUrl;
+                    }
+
+                    const payload = {
+                        type: 'workout',
+                        name: $('svcName').value.trim(),
+                        description: $('svcDesc').value.trim(),
+                        image_url: imageUrl,
+                        price: Number($('svcPrice').value) || 0,
+                        price_unit: $('svcPriceUnit').value || 'one-time',
+                        tag: $('svcTag').value.trim(),
+                        tag_color: $('svcTagColor').value || 'gold',
+                        sort_order: Number($('svcSort').value) || 0,
+                        video_url: $('svcVideoUrl').value.trim(),
+                        video_title: $('svcVideoTitle').value.trim(),
+                        video_desc: $('svcVideoDesc').value.trim(),
+                        video_category: $('svcVideoCategory').value || '',
+                        is_active: $('svcActive').checked,
+                        featured: $('svcFeatured').checked
+                    };
+
+                    if (!payload.name) throw new Error('Name is required');
+
+                    if (editing) {
+                        await apiCall('/admin/plans/' + encodeURIComponent(editing.id), {
+                            method: 'PUT',
+                            body: payload
+                        });
+                        toast('Service updated', 'success');
+                    } else {
+                        await apiCall('/admin/plans', { method: 'POST', body: payload });
+                        toast('Service created', 'success');
+                    }
+
+                    closeModal();
+                    await loadServices();
+                } catch (err) {
+                    toast(err.message || 'Could not save service', 'error');
+                    if (btn) { btn.disabled = false; btn.textContent = original; }
+                }
+            }
+
+            /* ---- quick toggles ---- */
+            async function toggleServiceActive(id) {
+                const svc = (state.services || []).find(s => Number(s.id) === Number(id));
+                if (!svc) return;
+                const next = svc.is_active !== true;
+                try {
+                    await apiCall('/admin/plans/' + encodeURIComponent(id), {
+                        method: 'PUT',
+                        body: { is_active: next }
+                    });
+                    svc.is_active = next;
+                    renderServices();
+                    toast(next ? 'Service published' : 'Service unpublished', 'success');
+                } catch (err) {
+                    toast(err.message || 'Could not update', 'error');
+                }
+            }
+            window.toggleServiceActive = toggleServiceActive;
+
+            async function toggleServiceFeatured(id) {
+                const svc = (state.services || []).find(s => Number(s.id) === Number(id));
+                if (!svc) return;
+                const next = svc.featured !== true;
+                try {
+                    await apiCall('/admin/plans/' + encodeURIComponent(id), {
+                        method: 'PUT',
+                        body: { featured: next }
+                    });
+                    svc.featured = next;
+                    renderServices();
+                    toast(next ? 'Marked featured' : 'Unfeatured', 'success');
+                } catch (err) {
+                    toast(err.message || 'Could not update', 'error');
+                }
+            }
+            window.toggleServiceFeatured = toggleServiceFeatured;
+
+            /* ---- delete ---- */
+            async function deleteService(id) {
+                const svc = (state.services || []).find(s => Number(s.id) === Number(id));
+                if (!svc) return;
+
+                const ok = await showConfirm({
+                    title: `Delete "${svc.name}"?`,
+                    message: 'This removes the service from the public site and cannot be undone.',
+                    confirmText: 'Delete service',
+                    cancelText: 'Cancel',
+                    variant: 'danger',
+                    icon: 'trash-2'
+                });
+                if (!ok) return;
+
+                try {
+                    await apiCall('/admin/plans/' + encodeURIComponent(id), { method: 'DELETE' });
+                    state.services = (state.services || []).filter(s => Number(s.id) !== Number(id));
+                    renderServices();
+                    toast('Service deleted', 'success');
+                } catch (err) {
+                    toast(err.message || 'Could not delete service', 'error');
+                }
+            }
+            window.deleteService = deleteService;
+
+            /* ---- auto-refresh while tab visible ---- */
+            function startServicesAutoRefresh() {
+                clearInterval(SVC.activeTimer);
+                const live = $('serviceLiveIndicator');
+                if (live) live.style.display = 'inline';
+                SVC.activeTimer = setInterval(async () => {
+                    if (!$('servicesView')?.classList.contains('active-view')) return;
+                    if (document.hidden) return;
+                    try {
+                        const data = await apiCall('/admin/plans?type=workout');
+                        state.services = Array.isArray(data.plans) ? data.plans : [];
+                        renderServices();
+                    } catch (_) { }
+                }, 30000);
+            }
+
             /* ═══════════════════════════════════════
                PROGRAMS
                ═══════════════════════════════════════ */
@@ -6130,7 +6623,7 @@
                     .forEach(id => { const el = $id(id); if (el) el.addEventListener('input', updatePreview); });
                 updatePreview();
 
-                                /* ── Save — Publish or Save as draft ── */
+                /* ── Save — Publish or Save as draft ── */
                 window.submitMealPlan = function (status) {
                     const statusInput = $id('mpStatus');
                     if (statusInput) statusInput.value = status;
@@ -6189,9 +6682,9 @@
                         }
                         closeModal();
                         toast(status === 'draft'
-                                ? 'Meal plan saved as draft (not visible to public)'
-                                : (editing ? 'Meal plan published to website' : 'Meal plan created & published'),
-                              'success');
+                            ? 'Meal plan saved as draft (not visible to public)'
+                            : (editing ? 'Meal plan published to website' : 'Meal plan created & published'),
+                            'success');
                         await loadMealPlans();
                     } catch (err) {
                         toast(err.message || 'Could not save', 'error');

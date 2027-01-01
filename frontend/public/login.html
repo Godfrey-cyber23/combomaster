@@ -703,21 +703,17 @@
                         </svg>
                     </button>
 
-                    <button onclick="socialLogin('microsoft')" class="auth-provider" aria-label="Sign in with Microsoft">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f25022" d="M1 1h10.5v10.5H1z"/><path fill="#7fba00" d="M12.5 1H23v10.5H12.5z"/><path fill="#00a4ef" d="M1 12.5h10.5V23H1z"/><path fill="#ffb900" d="M12.5 12.5H23V23H12.5z"/></svg>
-                        <span class="auth-provider-label">Microsoft</span>
-                    </button>
-
-                    <button onclick="socialLogin('phone')" class="auth-provider" aria-label="Sign in with phone">
-                        <i data-lucide="phone" class="w-4 h-4"></i>
-                        <span class="auth-provider-label">Phone</span>
-                    </button>
                 </div>
-                <p class="text-center text-[0.6rem] text-muted-custom mt-2">Google, Microsoft, Apple, or phone</p>
+                <p class="text-center text-[0.6rem] text-muted-custom mt-2">Sign in with Google or your email and password</p>
 
                 <div class="mt-4 text-center text-xs text-muted-custom">
                     Not a member yet? <a href="signup.html" class="text-gold font-semibold hover:underline">Join Now</a>
                 </div>
+                <p class="mt-3 text-center text-[0.7rem] text-muted-custom">
+                    <a href="/privacy.html" class="text-gold hover:underline">Privacy Policy</a>
+                    <span aria-hidden="true"> · </span>
+                    <a href="/terms.html" class="text-gold hover:underline">Terms and Conditions</a>
+                </p>
             </div>
 
             <div class="mt-5 text-center lg:hidden hero-animate" style="--delay: 2s">
@@ -765,7 +761,7 @@
             } else if (provider === 'microsoft' || provider === 'apple') {
                 // Microsoft/Apple need extra provider setup in the Firebase Console.
                 // Remove this guard once those providers are configured and verified.
-                showToast(provider.charAt(0).toUpperCase() + provider.slice(1) + ' sign-in is coming soon. Please use Google or email.', 'success');
+                showToast(provider.charAt(0).toUpperCase() + provider.slice(1) + ' sign-in is not configured. Please use Google or email.', 'error');
                 return;
             } else if (provider === 'phone') {
                 showToast('Phone sign-in needs a phone verification step. Please use email or another provider.', 'success');

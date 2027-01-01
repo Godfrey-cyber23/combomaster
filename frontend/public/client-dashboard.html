@@ -1957,6 +1957,19 @@
               class="form-input" step="0.1" min="20" max="400"></div>
           <button class="btn-gold w-full py-2.5 rounded-xl" id="saveProfileBtn" onclick="saveClientProfile()">Save
             Changes</button>
+          <p class="text-xs" style="color:var(--text-muted)">
+            Learn how we handle your information in the <a href="/privacy.html" class="text-gold underline">Privacy Policy</a>
+            and review the <a href="/terms.html" class="text-gold underline">Terms and Conditions</a>.
+          </p>
+        </div>
+        <div class="glass-card p-6 space-y-3">
+          <h2 class="font-semibold">Communication preferences</h2>
+          <label class="flex items-start gap-3 text-sm">
+            <input id="emailMarketingConsent" type="checkbox" class="mt-1 accent-amber-400">
+            <span>Send me optional fitness news, offers, and promotions by email. This does not affect essential account, booking, or payment messages.</span>
+          </label>
+          <button class="btn-neutral px-4 py-2 rounded-xl text-sm" id="saveConsentBtn" onclick="saveEmailConsent()">Save preference</button>
+          <p class="text-xs" style="color:var(--text-muted)">You can opt out at any time. Marketing email is sent only where you have opted in.</p>
         </div>
 
         <!-- DANGER ZONE -->
@@ -2376,7 +2389,7 @@
         updateUnreadBadge(0);
         markReadInFlight = true;
         apiCall('/client/messages/read', { method: 'POST', body: {} })
-          .catch(() => { })
+          .catch(err => toast(err.message || 'Could not mark messages as read', 'error'))
           .finally(() => { markReadInFlight = false; });
       }
 
@@ -3780,6 +3793,32 @@
         $('settingsWeight').value = state.stats.latestWeightKg || '';
       }
 
+      async function loadEmailConsent() {
+        try {
+          const preferences = await apiCall('/client/consent');
+          $('emailMarketingConsent').checked = preferences.email_marketing === true;
+        } catch (err) {
+          if (err.status !== 401) toast(err.message || 'Could not load communication preferences', 'error');
+        }
+      }
+
+      window.saveEmailConsent = async function () {
+        const button = $('saveConsentBtn');
+        Loader.button(button, true, 'Saving…');
+        try {
+          const preferences = await apiCall('/client/consent', {
+            method: 'POST',
+            body: { email_marketing: $('emailMarketingConsent').checked }
+          });
+          $('emailMarketingConsent').checked = preferences.email_marketing === true;
+          toast('Communication preference saved', 'success');
+        } catch (err) {
+          if (!err.handled) toast(err.message || 'Could not save communication preference', 'error');
+        } finally {
+          Loader.button(button, false);
+        }
+      };
+
       window.saveClientProfile = async function () {
         const btn = $('saveProfileBtn');
         const name = $('settingsName').value.trim();
@@ -4331,7 +4370,7 @@
         const list = Array.isArray(items) ? items : [];
         state.notifications = { unreadMessages: Number(unreadMessages) || 0, total: list.length, items: list };
         if (countEl) {
-          const total = list.length + (Number(unreadMessages) || 0);
+          const total = Math.max(list.length, Number(unreadMessages) || 0);
           countEl.textContent = total > 0 ? (total + ' item' + (total === 1 ? '' : 's')) : 'Inbox zero';
         }
         if (!body) return;
@@ -4371,7 +4410,7 @@
           const items = (data && data.items) || [];
           const unread = Number(data && data.unreadMessages) || 0;
           // total badge = unread messages + all booking/message items surfaced
-          const total = unread + items.length;
+          const total = Math.max(unread, items.length);
           setNotifDot(total);
           renderNotifPanel(items, unread);
         } catch (err) {
@@ -4494,6 +4533,7 @@
         // so they don't contend with the initial render), then poll notifs.
         loadInvoices();
         loadNotifications();
+        loadEmailConsent();
         startNotifPoll();
 
         clearInterval(state.refreshTimer);

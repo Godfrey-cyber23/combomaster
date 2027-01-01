@@ -242,6 +242,72 @@ router.get('/payments', async (request, response) => {
   response.json({ payments: normalizeArray(history) });
 });
 
+router.get('/notifications', async (request, response) => {
+  const userId = Number(request.auth.sub);
+  const messages = await listDocuments('messages', {
+    filters: [['user_id', '==', userId]],
+    orderBy: [['created_at', 'desc']],
+    limit: 100
+  });
+  const unreadMessages = messages
+    .filter((message) => Number(message.sender_id) !== userId && !message.read_at)
+    .slice(0, 20)
+    .map((message) => ({
+      id: `msg-${message.id}`,
+      type: 'message',
+      title: 'New message',
+      body: String(message.body || '').slice(0, 120) || 'Sent an attachment',
+      created_at: normalizeTimestamps(message).created_at
+    }));
+
+  response.setHeader('Cache-Control', 'no-store');
+  response.json({
+    total: unreadMessages.length,
+    unreadMessages: unreadMessages.length,
+    items: unreadMessages
+  });
+});
+
+router.get('/consent', async (request, response) => {
+  const userId = Number(request.auth.sub);
+  const records = await listDocuments('consent_records', {
+    filters: [['user_id', '==', userId]],
+    limit: 200
+  });
+  const emailRecords = records
+    .filter((record) => record.channel === 'email')
+    .sort((a, b) => (parseTimestamp(b.created_at)?.getTime() || 0) -
+      (parseTimestamp(a.created_at)?.getTime() || 0));
+  response.setHeader('Cache-Control', 'no-store');
+  response.json({
+    email_marketing: emailRecords[0]?.status === 'opt_in'
+  });
+});
+
+router.post('/consent', async (request, response) => {
+  const optedIn = request.body?.email_marketing;
+  if (typeof optedIn !== 'boolean') {
+    return response.status(400).json({ error: 'Email marketing preference must be true or false.' });
+  }
+  const userId = Number(request.auth.sub);
+  const id = await allocateId('consent_records');
+  const now = new Date();
+  const record = {
+    id,
+    user_id: userId,
+    channel: 'email',
+    status: optedIn ? 'opt_in' : 'opt_out',
+    source: 'client_settings',
+    note: 'Member updated email marketing preference',
+    recorded_by: userId,
+    created_at: now,
+    opted_in_at: optedIn ? now : null,
+    opted_out_at: optedIn ? null : now
+  };
+  await getCollection('consent_records').doc(String(id)).create(record);
+  response.status(201).json({ email_marketing: optedIn });
+});
+
 /* ============================================================
    PROFILE
    ============================================================ */
@@ -654,6 +720,19 @@ router.get('/messages', async (request, response) => {
   });
 });
 
+router.post('/messages/read', async (request, response) => {
+  const userId = Number(request.auth.sub);
+  const messages = await listDocuments('messages', {
+    filters: [['user_id', '==', userId]],
+    limit: 200
+  });
+  const now = new Date();
+  await Promise.all(messages
+    .filter((message) => Number(message.sender_id) !== userId && !message.read_at)
+    .map((message) => getDocument('messages', message.id).set({ read_at: now }, { merge: true })));
+  response.status(204).end();
+});
+
 /* Client polls coach typing — MUST be before :messageId routes */
 router.get('/messages/typing', async (request, response) => {
   const userId = Number(request.auth.sub);
@@ -691,6 +770,14 @@ router.post('/messages/attachments', upload.single('file'), async (request, resp
 /* Serve attachment */
 router.get('/messages/attachments/:storedName', async (request, response) => {
   const storedName = path.basename(request.params.storedName);
+  const userId = Number(request.auth.sub);
+  const attachments = await listDocuments('message_attachments', {
+    filters: [['stored_name', '==', storedName]],
+    limit: 1
+  });
+  if (!attachments.length || Number(attachments[0].user_id) !== userId) {
+    return response.status(404).json({ error: 'Attachment not found' });
+  }
   const filePath = path.join(uploadsDir, storedName);
   try {
     await fs.access(filePath);
@@ -740,19 +827,22 @@ router.post('/messages', async (request, response) => {
     return response.status(400).json({ error: 'Message must be 1–4000 chars, or include an attachment' });
   }
   const userId = Number(request.auth.sub);
+  let attachmentRef = null;
+  if (attachmentId) {
+    attachmentRef = getDocument('message_attachments', attachmentId);
+    const attachment = await attachmentRef.get();
+    if (!attachment.exists || Number(attachment.get('user_id')) !== userId ||
+        attachment.get('message_id')) {
+      return response.status(404).json({ error: 'Attachment not found' });
+    }
+  }
   const messageId = await allocateId('messages');
   const message = {
     id: messageId, user_id: userId, sender_id: userId,
     body: text || '', reply_to: replyTo || null, created_at: new Date()
   };
   await getCollection('messages').doc(String(messageId)).create(message);
-  if (attachmentId) {
-    const attRef = getDocument('message_attachments', attachmentId);
-    const attSnap = await attRef.get();
-    if (attSnap.exists && Number(attSnap.get('user_id')) === userId) {
-      await attRef.set({ message_id: messageId, updated_at: new Date() }, { merge: true });
-    }
-  }
+  if (attachmentRef) await attachmentRef.set({ message_id: messageId, updated_at: new Date() }, { merge: true });
   response.status(201).json({ message: normalizeTimestamps(message) });
 });
 

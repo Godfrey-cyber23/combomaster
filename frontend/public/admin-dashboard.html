@@ -4838,7 +4838,9 @@
                     const data = await apiCall('/admin/notifications');
                     state.notifications = data || null;
                     updateNotifDot(data);
-                } catch (_) { }
+                } catch (error) {
+                    console.warn('[admin] Could not refresh notifications:', error.message);
+                }
             }
             function updateNotifDot(data) {
                 const d = data || {};

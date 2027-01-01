@@ -3869,25 +3869,21 @@
       };
 
       /* ---------- SUBSCRIPTIONS & BILLING ---------- */
-      const PLANS = [
-        { id: 'starter', name: 'Starter', desc: 'Standard workout plans', prices: { monthly: 350, quarterly: 315, yearly: 280 } },
-        { id: 'premium', name: 'Premium', desc: 'Personalised workout and meal plans', prices: { monthly: 475, quarterly: 425, yearly: 380 } },
-        { id: 'elite', name: 'Elite', desc: 'Full coaching and priority support', prices: { monthly: 600, quarterly: 540, yearly: 480 } }
-      ];
+      let PLANS = [];
       const BILLING = {
-        monthly: { label: 'Monthly', months: 1, discount: 0 },
-        quarterly: { label: 'Quarterly', months: 3, discount: 0.10 },
-        yearly: { label: 'Yearly', months: 12, discount: 0.20 }
+        monthly: { label: 'Monthly' },
+        quarterly: { label: 'Quarterly' },
+        yearly: { label: 'Yearly' }
       };
-      let selectedPlanId = 'premium';
+      let selectedPlanId = '';
       let selectedBillingPeriod = 'monthly';
+      let checkoutPending = false;
 
       function money(value) {
         return 'K' + Number(value || 0).toLocaleString('en-ZM', { maximumFractionDigits: 2 });
       }
       function membershipPrice(plan, period) {
-        const billing = BILLING[period];
-        return plan.prices[period] * billing.months;
+        return Number(plan.prices && plan.prices[period]);
       }
       function renderSubscriptionInfo() {
         const host = $('subscriptionInfo');
@@ -3898,47 +3894,71 @@
           if (badge) { badge.textContent = 'No membership'; badge.className = 'badge badge-gray'; }
           host.innerHTML = '<div class="empty-state"><i data-lucide="credit-card"></i><span>No membership yet. Start your 7-day free trial or choose a paid plan.</span></div>';
         } else {
-          const end = sub.ends_at ? new Date(sub.ends_at) : null;
+          const end = sub.trial_ends_at || sub.current_period_end || sub.ends_at
+            ? new Date(sub.trial_ends_at || sub.current_period_end || sub.ends_at) : null;
           const rawStatus = sub.status || 'inactive';
-          const active = ['active', 'trialing'].includes(rawStatus) && end && end > new Date();
-          const status = active ? rawStatus : 'expired';
+          const active = ['active', 'trialing'].includes(rawStatus) ||
+            (rawStatus === 'cancelled' && sub.cancel_at_period_end === true);
+          const hasAccess = active && end && end > new Date();
+          const status = rawStatus === 'cancelled' ? 'cancelled'
+            : hasAccess ? rawStatus : rawStatus === 'past_due' ? 'past_due' : 'expired';
           if (badge) {
-            badge.textContent = active ? (status === 'trialing' ? 'Free trial' : 'Active') : 'Expired';
-            badge.className = 'badge ' + (active ? 'badge-green' : 'badge-gray');
+            badge.textContent = hasAccess ? (status === 'trialing' ? 'Free trial' : status === 'cancelled' ? 'Cancels at expiry' : 'Active')
+              : status === 'cancelled' ? 'Cancelled' : status === 'past_due' ? 'Payment overdue' : 'Expired';
+            badge.className = 'badge ' + (hasAccess ? 'badge-green' : 'badge-gray');
           }
           host.innerHTML = `
             <div class="space-y-2">
               <p><strong>${esc(sub.plan_name || sub.plan_id || 'Membership')}</strong></p>
               <p>Status: <strong>${esc(status.replace('_', ' '))}</strong></p>
-              <p>Billing: ${esc(sub.billing_period || 'monthly')}</p>
-              <p>${status === 'trialing' ? 'Trial ends' : 'Access until'}: ${end && !Number.isNaN(end.getTime()) ? esc(end.toLocaleDateString()) : 'Not available'}</p>
+              <p>Billing: ${esc(sub.billing_period || 'Free trial')}</p>
+              ${sub.amount != null ? `<p>Amount: ${money(sub.amount)} ${esc(sub.currency || 'ZMW')}</p>` : ''}
+              ${sub.trial_started_at ? `<p>Trial started: ${esc(new Date(sub.trial_started_at).toLocaleDateString())}</p>` : ''}
+              ${sub.started_at || sub.current_period_start ? `<p>Subscription started: ${esc(new Date(sub.started_at || sub.current_period_start).toLocaleDateString())}</p>` : ''}
+              <p>${status === 'trialing' ? 'Trial expires' : 'Access until'}: ${end && !Number.isNaN(end.getTime()) ? esc(end.toLocaleDateString()) : 'Not available'}</p>
+              ${status === 'active' ? `<p>Next renewal: ${end && !Number.isNaN(end.getTime()) ? esc(end.toLocaleDateString()) : 'Not available'}</p>` : ''}
               ${sub.cancel_at_period_end ? '<p class="text-amber-500">Cancellation scheduled. Your access remains until the expiry date.</p>' : ''}
-              ${!active ? '<p class="text-amber-500">Your membership has expired. Renew to restore access to member features.</p>' : ''}
-              ${active && !sub.cancel_at_period_end ? '<button type="button" class="btn-outline mt-3 px-3 py-2 rounded-lg text-xs" onclick="cancelMembership()">Cancel at expiry</button>' : ''}
+              ${!hasAccess && status === 'cancelled' ? '<p class="text-amber-500">Your trial was cancelled. Choose a plan to restore member access.</p>' : ''}
+              ${!hasAccess && status === 'past_due' ? '<p class="text-amber-500">Payment is past due. Renew to restore member access.</p>' : ''}
+              ${!hasAccess && status !== 'cancelled' ? '<p class="text-amber-500">Your membership has expired. Renew to restore access to member features.</p>' : ''}
+              ${hasAccess && !sub.cancel_at_period_end && status !== 'cancelled' ? '<button type="button" class="btn-outline mt-3 px-3 py-2 rounded-lg text-xs" onclick="cancelMembership()">Cancel at expiry</button>' : ''}
             </div>`;
         }
         if (window.lucide) lucide.createIcons();
       }
 
+      async function loadSubscriptionCatalog() {
+        const data = await apiCall('/subscriptions/plans');
+        PLANS = Array.isArray(data.plans) ? data.plans.filter(plan =>
+          plan.is_active === true && plan.prices &&
+          ['monthly', 'quarterly', 'yearly'].every(period => Number(plan.prices[period]) > 0)
+        ) : [];
+        if (!PLANS.some(plan => plan.id === selectedPlanId)) selectedPlanId = PLANS[0]?.id || '';
+      }
+
       window.openSubscribeModal = function () {
+        if (!PLANS.length) {
+          toast('Membership plans are unavailable. Please try again later.', 'error');
+          return;
+        }
         openModal('Membership & billing', `
-          <p class="text-sm mb-3" style="color:var(--text-muted)">Choose a plan and billing period. All eligible new members receive one 7-day free trial.</p>
+          <p class="text-sm mb-3" style="color:var(--text-muted)">Choose an active plan and billing period. Eligible members can claim one seven-day trial.</p>
           <div class="grid grid-cols-3 gap-2 mb-4">
             ${Object.entries(BILLING).map(([id, b]) => `
               <button type="button" class="btn-outline py-2 rounded-lg text-xs ${id === selectedBillingPeriod ? 'active' : ''}" data-period="${id}">
-                ${b.label}${b.discount ? ' · ' + (b.discount * 100) + '% off' : ''}
+                ${b.label}
               </button>`).join('')}
           </div>
           <div id="planList" class="space-y-2 mb-4">
             ${PLANS.map(plan => `
               <div class="plan-option ${plan.id === selectedPlanId ? 'selected' : ''}" data-plan="${plan.id}" tabindex="0">
-                <div class="min-w-0"><div class="plan-name">${esc(plan.name)}</div><div class="plan-desc">${esc(plan.desc)}</div></div>
-                <div class="plan-price">${money(membershipPrice(plan, selectedBillingPeriod))}<small>/${selectedBillingPeriod === 'monthly' ? 'mo' : selectedBillingPeriod === 'quarterly' ? '3 mo' : 'yr'}</small></div>
+                <div class="min-w-0"><div class="plan-name">${esc(plan.name)}</div><div class="plan-desc">${esc(plan.description || '')}</div></div>
+                <div class="plan-price">${money(membershipPrice(plan, selectedBillingPeriod))}<small> ${esc(plan.currency || 'ZMW')} / ${esc(selectedBillingPeriod)}</small></div>
               </div>`).join('')}
           </div>
           <div class="flex flex-col sm:flex-row gap-2">
             <button type="button" class="btn-neutral flex-1 py-2 rounded-xl text-sm" onclick="closeModal()">Cancel</button>
-            <button type="button" class="btn-outline flex-1 py-2 rounded-xl text-sm" onclick="startMembershipTrial()">Start 7-day trial</button>
+            <button type="button" class="btn-outline flex-1 py-2 rounded-xl text-sm" onclick="startMembershipTrial()">Start eligible trial</button>
             <button type="button" class="btn-gold flex-1 py-2 rounded-xl text-sm" onclick="confirmSubscribe()">Pay now</button>
           </div>
           <p class="text-xs mt-3" style="color:var(--text-muted)">Payments are processed securely by Flutterwave. Mobile-money renewals are made manually; automatic recurring billing is not assumed.</p>
@@ -3984,6 +4004,11 @@
       };
 
       window.startMembershipTrial = async function () {
+        const plan = PLANS.find(item => item.id === selectedPlanId);
+        if (!plan || plan.trial_eligible !== true) {
+          toast('The selected plan is not eligible for a free trial.', 'error');
+          return;
+        }
         try {
           const result = await apiCall('/subscriptions/trial', {
             method: 'POST', body: { plan_id: selectedPlanId }
@@ -4000,17 +4025,22 @@
 
       window.confirmSubscribe = async function () {
         const plan = PLANS.find(p => p.id === selectedPlanId);
-        if (!plan) return;
+        if (!plan || checkoutPending) return;
         const amount = membershipPrice(plan, selectedBillingPeriod);
+        if (!Number.isFinite(amount) || amount <= 0) {
+          toast('The selected plan has no price for this billing period.', 'error');
+          return;
+        }
         const ok = await showConfirm({
           title: `Continue to ${plan.name}?`,
-          message: `You will pay <b>${money(amount)}</b> for ${esc(BILLING[selectedBillingPeriod].label.toLowerCase())} ${esc(plan.name)} membership.`,
+          message: `You will pay <b>${money(amount)} ${esc(plan.currency || 'ZMW')}</b> for ${esc(BILLING[selectedBillingPeriod].label.toLowerCase())} ${esc(plan.name)} membership.`,
           confirmText: 'Continue to payment',
           cancelText: 'Back',
           variant: 'info',
           icon: 'credit-card'
         });
         if (!ok) return;
+        checkoutPending = true;
         try {
           const result = await apiCall('/payments/subscribe', {
             method: 'POST',
@@ -4020,6 +4050,8 @@
           window.location.href = result.checkout_url;
         } catch (error) {
           toast(error.message || 'Could not start checkout.', 'error');
+        } finally {
+          checkoutPending = false;
         }
       };
 
@@ -4147,6 +4179,7 @@
               <div class="min-w-0">
                 <p class="font-semibold text-sm truncate">${esc(label)}</p>
                 <p class="inv-meta">${formatPaymentDate(p.created_at)}${p.kind ? ' · ' + esc(String(p.kind)) : ''}</p>
+                ${p.tx_ref || p.reference ? `<p class="inv-meta">Reference: ${esc(p.tx_ref || p.reference)}</p>` : ''}
               </div>
               <div class="flex items-center gap-3 shrink-0">
                 <span class="inv-amount">${formatPaymentAmount(p.amount, p.currency)}</span>
@@ -4442,7 +4475,14 @@
 
         Loader.showTop();
         try {
-          await Promise.all([loadDashboard({ silent: true }), loadPlans()]);
+          await Promise.all([
+            loadDashboard({ silent: true }),
+            loadPlans(),
+            loadSubscriptionCatalog().catch(error => {
+              toast(error.message || 'Could not load subscription plans.', 'error');
+              PLANS = [];
+            })
+          ]);
         } finally {
           Loader.hideTop();
           Loader.clearStatCards();
@@ -4467,18 +4507,16 @@
           }
         }, 30000);
 
-        // If the user picked a plan on login/signup (?plan=), pre-select it
-        // and auto-open the subscribe modal, then clear the pending value.
-        try {
-          const pendingPlan = sessionStorage.getItem('combo.selectedPlan');
-          if (pendingPlan) {
-            sessionStorage.removeItem('combo.selectedPlan');
-            if (PLANS.some(p => p.id === pendingPlan)) {
-              selectedPlanId = pendingPlan;
-              window.openSubscribeModal();
-            }
-          }
-        } catch (_) { /* sessionStorage unavailable — ignore */ }
+        const pending = new URLSearchParams(location.search);
+        const pendingPlan = pending.get('checkout_plan');
+        const pendingPeriod = pending.get('billing_period');
+        if (pendingPlan && ['monthly', 'quarterly', 'yearly'].includes(pendingPeriod) &&
+            PLANS.some(plan => plan.id === pendingPlan)) {
+          selectedPlanId = pendingPlan;
+          selectedBillingPeriod = pendingPeriod;
+          history.replaceState({}, document.title, location.pathname);
+          window.confirmSubscribe();
+        }
       }
 
       function boot() {

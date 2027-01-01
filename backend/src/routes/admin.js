@@ -12,6 +12,13 @@ const {
 } = require('../firestore');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const config = require('../config');
+const {
+  BILLING_PERIODS,
+  addBillingPeriod,
+  ensureDefaultPlans,
+  getPlan,
+  validatePlan
+} = require('../services/subscriptions');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('admin'));
@@ -1196,19 +1203,147 @@ router.get('/payments', async (request, response) => {
 /* ═══════════════════════════════════════════════════════
    SUBSCRIPTIONS — active + catalog
    ═══════════════════════════════════════════════════════ */
-router.get('/subscriptions', async (_request, response) => {
-  const subs = await listDocuments('subscriptions', {
+router.get('/subscriptions', async (request, response) => {
+  let subs = (await listDocuments('subscriptions', { orderBy: [['created_at', 'desc']], limit: 1000 }))
+    .map((sub) => {
+      const expiry = parseTimestamp(sub.trial_ends_at || sub.current_period_end || sub.ends_at);
+      const ended = expiry && expiry.getTime() <= Date.now() &&
+        (['active', 'trialing', 'past_due'].includes(sub.status) ||
+          (sub.status === 'cancelled' && sub.cancel_at_period_end === true));
+      return {
+        ...sub,
+        status: ended ? 'expired' : sub.status,
+        payment_status: sub.payment_reference ? 'successful'
+          : sub.source === 'trial' ? 'trial' : sub.source === 'manual' ? 'recorded' : '—'
+      };
+    });
+  const paymentRows = await listDocuments('subscription_payments', {
     orderBy: [['created_at', 'desc']],
     limit: 1000
   });
-  response.json({ subscriptions: normalizeArray(subs) });
+  const existingReferences = new Set(subs.map((sub) => sub.payment_reference).filter(Boolean));
+  subs = subs.concat(paymentRows
+    .filter((payment) => payment.status !== 'successful' && !existingReferences.has(payment.tx_ref))
+    .map((payment) => ({
+      ...payment,
+      id: payment.id,
+      status: payment.status,
+      payment_status: payment.status,
+      payment_reference: payment.tx_ref,
+      billing_period: payment.billing_period,
+      record_type: 'payment'
+    })));
+  const q = String(request.query.q || '').trim().toLowerCase();
+  const status = String(request.query.status || '').trim().toLowerCase();
+  if (status && status !== 'all') subs = subs.filter((sub) => String(sub.status || '').toLowerCase() === status);
+  const users = await Promise.all([...new Set(subs.map((sub) => String(sub.user_id)))].map(async (id) => {
+    const snapshot = await getDocument('users', id).get();
+    return [id, snapshot.exists ? snapshot.data() : null];
+  }));
+  const userById = new Map(users);
+  let subscriptions = normalizeArray(subs.map((sub) => ({
+    ...sub,
+    user: userById.get(String(sub.user_id))
+      ? { name: userById.get(String(sub.user_id)).name, email: userById.get(String(sub.user_id)).email }
+      : null
+  })));
+  if (q) subscriptions = subscriptions.filter((sub) => [
+    sub.user?.name, sub.user?.email, sub.plan_name, sub.plan_id, sub.status,
+    sub.payment_reference, sub.reference, sub.flutterwave_transaction_id
+  ].some((value) => String(value || '').toLowerCase().includes(q)));
+  response.json({ subscriptions, total: subscriptions.length });
+});
+
+router.post('/subscriptions/:id/cancel', async (request, response) => {
+  const ref = getDocument('subscriptions', request.params.id);
+  const now = new Date();
+  const result = await getFirestore().runTransaction(async (transaction) => {
+    const subscription = await transaction.get(ref);
+    if (!subscription.exists) return { error: 'Subscription not found.', status: 404 };
+    const current = subscription.data();
+    if (!['active', 'trialing'].includes(current.status)) {
+      return { error: 'This subscription cannot be cancelled.', status: 409 };
+    }
+    const ends = parseTimestamp(current.trial_ends_at || current.current_period_end) || now;
+    const updates = {
+      status: 'cancelled',
+      cancel_at_period_end: true,
+      cancelled_at: now,
+      current_period_end: ends,
+      updated_at: now,
+      cancellation_source: 'admin'
+    };
+    transaction.update(ref, updates);
+    transaction.set(getDocument('users', current.user_id), {
+      membership_status: 'cancelled',
+      membership_expires_at: ends,
+      updated_at: now
+    }, { merge: true });
+    return { subscription: { id: ref.id, ...current, ...updates } };
+  });
+  if (result.error) return response.status(result.status).json({ error: result.error });
+  response.json({ subscription: normalizeTimestamps(result.subscription) });
+});
+
+router.get('/subscription-plans', async (_request, response) => {
+  await ensureDefaultPlans();
+  const plans = await listDocuments('subscription_plans', { limit: 500 });
+  plans.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  response.json({ plans: normalizeArray(plans) });
+});
+
+router.post('/subscription-plans', async (request, response) => {
+  const parsed = validatePlan(request.body || {}, { creating: true });
+  if (parsed.error) return response.status(400).json({ error: parsed.error });
+  const ref = getDocument('subscription_plans', parsed.value.id);
+  try {
+    await ref.create({ ...parsed.value, created_at: new Date(), updated_at: new Date() });
+  } catch (error) {
+    if (error.code === 6 || /already exists/i.test(error.message)) {
+      return response.status(409).json({ error: 'A plan with this ID already exists.' });
+    }
+    throw error;
+  }
+  response.status(201).json({ plan: { id: ref.id, ...parsed.value } });
+});
+
+router.put('/subscription-plans/:id', async (request, response) => {
+  const body = request.body || {};
+  if (body.id !== undefined && String(body.id) !== request.params.id) {
+    return response.status(400).json({ error: 'Plan IDs cannot be changed after creation.' });
+  }
+  const planBody = { ...body };
+  delete planBody.id;
+  const parsed = validatePlan(planBody);
+  if (parsed.error) return response.status(400).json({ error: parsed.error });
+  const ref = getDocument('subscription_plans', request.params.id);
+  const snapshot = await ref.get();
+  if (!snapshot.exists) return response.status(404).json({ error: 'Plan not found.' });
+  const updates = { ...parsed.value, updated_at: new Date() };
+  await ref.set(updates, { merge: true });
+  response.json({ plan: { id: ref.id, ...snapshot.data(), ...updates } });
+});
+
+router.delete('/subscription-plans/:id', async (request, response) => {
+  const ref = getDocument('subscription_plans', request.params.id);
+  const snapshot = await ref.get();
+  if (!snapshot.exists) return response.status(404).json({ error: 'Plan not found.' });
+  const [subscriptions, payments] = await Promise.all([
+    listDocuments('subscriptions', { filters: [['plan_id', '==', request.params.id]], limit: 1 }),
+    listDocuments('subscription_payments', { filters: [['plan_id', '==', request.params.id]], limit: 1 })
+  ]);
+  if (subscriptions.length || payments.length) {
+    return response.status(409).json({
+      error: 'This plan has subscription or payment history. Deactivate it instead of deleting it.'
+    });
+  }
+  await ref.delete();
+  response.status(204).end();
 });
 
 /* ═══════════════════════════════════════════════════════
    SUBSCRIPTIONS — record manual payment
    ═══════════════════════════════════════════════════════ */
-const BILLING_DAYS = { monthly: 30, quarterly: 90, yearly: 365 };
-
 router.post('/subscriptions/manual', async (request, response) => {
   const body = request.body || {};
   const userId = Number(body.user_id);
@@ -1220,10 +1355,7 @@ router.post('/subscriptions/manual', async (request, response) => {
   const notes = String(body.notes || '').trim().slice(0, 500);
 
   if (!userId) return response.status(400).json({ error: 'user_id is required' });
-  if (!['starter', 'premium', 'elite'].includes(planId)) {
-    return response.status(400).json({ error: 'Unknown plan_id' });
-  }
-  if (!BILLING_DAYS[period]) {
+  if (!BILLING_PERIODS[period]) {
     return response.status(400).json({ error: 'billing_period must be monthly, quarterly, or yearly' });
   }
   if (!['cash', 'mtn_momo', 'airtel_money', 'zamtel_money', 'bank_transfer', 'other'].includes(method)) {
@@ -1233,20 +1365,27 @@ router.post('/subscriptions/manual', async (request, response) => {
     return response.status(400).json({ error: 'Amount must be between 0 and 1,000,000' });
   }
 
-  const userSnap = await getDocument('users', userId).get();
-  if (!userSnap.exists || userSnap.get('role') !== 'client') {
-    return response.status(404).json({ error: 'Client not found' });
+  if (!/^[a-z0-9][a-z0-9_-]{0,59}$/.test(planId)) return response.status(400).json({ error: 'Unknown plan_id' });
+  const plan = await getPlan(planId);
+  if (!plan) return response.status(400).json({ error: 'Unknown plan_id' });
+  if (reference) {
+    const duplicate = await listDocuments('subscriptions', {
+      filters: [['reference', '==', reference]],
+      limit: 1
+    });
+    if (duplicate.length) return response.status(409).json({ error: 'This payment reference is already recorded.' });
   }
 
   const now = new Date();
-  const ends = new Date(now.getTime() + BILLING_DAYS[period] * 86400000);
+  const ends = addBillingPeriod(now, period);
   const subId = await allocateId('subscriptions');
 
   const subscription = {
     id: subId,
     user_id: userId,
-    member_name: getPersonFullName(userSnap.data()),
-    member_email: userSnap.get('email') || '',
+    member_name: '',
+    member_email: '',
+    plan_name: plan.name,
     plan_id: planId,
     billing_period: period,
     amount,
@@ -1263,18 +1402,33 @@ router.post('/subscriptions/manual', async (request, response) => {
     updated_at: now
   };
 
-  await getCollection('subscriptions').doc(String(subId)).create(subscription);
-
-  await getDocument('users', userId).set({
-    membership_status: 'active',
-    membership_plan: planId,
-    membership_renewed_at: now,
-    membership_expires_at: ends,
-    updated_at: now
-  }, { merge: true });
+  const userRef = getDocument('users', userId);
+  const subscriptionRef = getDocument('subscriptions', subId);
+  const userData = await getFirestore().runTransaction(async (transaction) => {
+    const userSnap = await transaction.get(userRef);
+    if (!userSnap.exists || userSnap.get('role') !== 'client') return null;
+    const user = userSnap.data();
+    const storedSubscription = {
+      ...subscription,
+      member_name: getPersonFullName(user),
+      member_email: user.email || ''
+    };
+    transaction.create(subscriptionRef, storedSubscription);
+    transaction.set(userRef, {
+      membership_status: 'active',
+      membership_plan: planId,
+      membership_current_subscription_id: String(subId),
+      membership_started_at: now,
+      membership_renewed_at: now,
+      membership_expires_at: ends,
+      updated_at: now
+    }, { merge: true });
+    return storedSubscription;
+  });
+  if (!userData) return response.status(404).json({ error: 'Client not found' });
 
   response.status(201).json({
-    subscription: normalizeTimestamps(subscription),
+    subscription: normalizeTimestamps(userData),
     message: 'Payment recorded and membership activated.'
   });
 });

@@ -10,6 +10,7 @@ const clientRoutes = require('./routes/client');
 const adminRoutes = require('./routes/admin');
 const contentRoutes = require('./routes/content');
 const paymentRoutes = require('./routes/payments');
+const subscriptionRoutes = require('./routes/subscriptions');
 const publicRoutes = require('./routes/public');
 
 const app = express();
@@ -136,6 +137,7 @@ app.get('/api/health', async (_request, response) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/client', clientRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/public', publicRoutes);  
 app.use('/api', contentRoutes);
 app.use('/api/admin', adminRoutes);

@@ -4,6 +4,33 @@
 
   const page = (location.pathname.split('/').pop() || '').toLowerCase();
 
+  function authenticatedDestination(user) {
+    if (user.role === 'admin') return 'admin-dashboard.html';
+    const params = new URLSearchParams(location.search);
+    const planId = params.get('plan_id') || params.get('plan');
+    const billingPeriod = params.get('billing_period');
+    if (!planId || !['monthly', 'quarterly', 'yearly'].includes(billingPeriod)) {
+      return 'client-dashboard.html';
+    }
+    const destination = new URL('client-dashboard.html', location.href);
+    destination.searchParams.set('checkout_plan', planId);
+    destination.searchParams.set('billing_period', billingPeriod);
+    return destination.toString();
+  }
+
+  function preserveCheckoutQuery() {
+    const params = new URLSearchParams(location.search);
+    const planId = params.get('plan_id') || params.get('plan');
+    const period = params.get('billing_period');
+    if (!planId || !['monthly', 'quarterly', 'yearly'].includes(period)) return;
+    document.querySelectorAll('a[href^="login.html"], a[href^="signup.html"]').forEach((link) => {
+      const target = new URL(link.getAttribute('href'), location.href);
+      target.searchParams.set('plan_id', planId);
+      target.searchParams.set('billing_period', period);
+      link.href = target.toString();
+    });
+  }
+
   /* ============================================================
      SHARED FETCH WRAPPER
      ============================================================ */
@@ -96,9 +123,7 @@
 
         if (window.ComboSession) window.ComboSession.clear();
         toast(message || 'Signed in successfully');
-        window.location.replace(
-          user.role === 'admin' ? 'admin-dashboard.html' : 'client-dashboard.html'
-        );
+        window.location.replace(authenticatedDestination(user));
       } catch (error) {
         // Surface validation-style errors on the right field
         if (error.status === 401 || error.status === 400) {
@@ -137,7 +162,7 @@
       if (typeof window.setLoading === 'function') window.setLoading(true);
 
       try {
-        await request('/auth/register', {
+        const { user } = await request('/auth/register', {
           method: 'POST',
           body: {
             name: document.getElementById('fullName').value.trim(),
@@ -148,7 +173,7 @@
 
         if (window.ComboSession) window.ComboSession.clear();
         toast('Account created. Signing you in…');
-        window.location.replace('client-dashboard.html');
+        window.location.replace(authenticatedDestination(user));
       } catch (error) {
         // Map common server errors to fields
         if (typeof window.showFieldError === 'function') {
@@ -301,6 +326,7 @@
      BOOT
      ============================================================ */
   document.addEventListener('DOMContentLoaded', () => {
+    preserveCheckoutQuery();
     bindLoginForm();
     bindSignupForm();
     bindForgotPasswordForm();

@@ -120,6 +120,26 @@ Review the profile summary, recent activity, and notifications. Dashboard
 activity is a convenience view, not an accounting statement or complete
 lifetime record.
 
+### Notification centre
+
+Select the bell beside the theme control. A badge shows the number of unread
+in-dashboard notifications; it disappears when the count reaches zero. The
+centre updates while the dashboard is open, normally within 30 seconds, and
+notifications remain saved when you sign out and return.
+
+- Select a notification to mark it read and open the related dashboard area.
+- Use the check button to mark one item read, **Mark all as read** for the
+  current inbox, or the trash button to delete an item.
+- Use **Load more** to browse older notifications.
+- Payment and account-security notices are essential and cannot be disabled.
+  Settings can turn off optional coach-message, booking, and plan-assignment
+  notices.
+
+The centre is an in-app feature. It does not send email or SMS. Browser
+desktop alerts for chat messages are a separate optional feature and depend
+on the browser's notification permission; they are not a persistent push
+service.
+
 ### Meal Plans
 
 View a plan assigned by a coach when one is available. You can manually log a
@@ -178,6 +198,11 @@ profile picture, and choose whether to receive optional promotional email.
 Changing marketing preference does not stop essential account, booking, or
 payment messages.
 
+The **In-dashboard notification preferences** card controls optional
+coach-message, booking, and meal/workout plan notifications. Saving those
+choices does not change marketing consent, essential payment/security notices,
+or enable email/browser push delivery.
+
 Profile and progress images are processed through Cloudinary by the backend.
 An upload is complete only after the server reports success. If it fails,
 check the file type/size, retry, and do not assume a preview alone was saved.
@@ -216,10 +241,14 @@ business before relying on them.
 
 ## 6. Notifications and support
 
-The notification bell may show unread coach messages and booking-related
-activity. Browser desktop notifications require permission and can be turned
-off in your browser settings. No scheduled reminder or web-push delivery
-service is configured in the checked-in application.
+The notification bell shows persisted account and service events such as
+membership/payment status, bookings, coach messages, and plan assignments.
+Browser desktop notifications require permission and can be turned off in
+your browser settings. No email/SMS notification delivery, scheduled reminder
+worker, or remote web-push service is configured in the checked-in
+application. Upcoming-expiry notices are created when the dashboard checks
+your subscription within three days of its expiry; they are not a guaranteed
+scheduled email or push reminder.
 
 For support, use the contact page or the published email address. Include
 your account email and a short description, but do not include passwords,

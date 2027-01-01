@@ -54,6 +54,7 @@ const {
 } = require('../firestore');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { runAccountDeletion } = require('../services/account-deletion');
+const { notifyUserSafely } = require('../services/notifications');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('admin'));
@@ -335,12 +336,25 @@ router.post('/bookings/bulk', async (request, response) => {
       const ref = getDocument('bookings', id);
       const snap = await ref.get();
       if (!snap.exists) { results.push({ id, ok: false, error: 'not found' }); continue; }
+      const booking = snap.data();
       if (action === 'delete') {
         await ref.delete();
       } else {
         const status = valid[action];
         await ref.set({ status, [`${status}_at`]: new Date(), updated_at: new Date() }, { merge: true });
       }
+      await notifyUserSafely({
+        role: 'client',
+        userId: Number(booking.user_id),
+        eventKey: `booking:${id}:admin-${action}`,
+        type: 'booking',
+        category: 'bookings',
+        title: action === 'delete' ? 'Booking removed' : 'Booking status updated',
+        message: action === 'delete'
+          ? 'A booking record was removed by the coaching team.'
+          : `Your booking request is now ${valid[action]}.`,
+        navigateTo: 'bookings'
+      });
       results.push({ id, ok: true });
     } catch (err) {
       results.push({ id, ok: false, error: err.message || 'failed' });
@@ -389,6 +403,16 @@ router.patch('/bookings/:id/reschedule', async (request, response) => {
     reschedule_history: history,
     updated_at: new Date()
   }, { merge: true });
+  await notifyUserSafely({
+    role: 'client',
+    userId: Number(snap.get('user_id')),
+    eventKey: `booking:${request.params.id}:admin-rescheduled:${newAt.toISOString()}`,
+    type: 'booking',
+    category: 'bookings',
+    title: 'Booking rescheduled',
+    message: 'Your coach changed the time of your booking.',
+    navigateTo: 'bookings'
+  });
 
   await writeAuditLog(request, {
     action: 'booking.reschedule',
@@ -624,6 +648,17 @@ router.post('/clients/:id/assign-plan', async (request, response) => {
       body, type: 'system', created_at: new Date()
     });
   }
+
+  await notifyUserSafely({
+    role: 'client',
+    userId,
+    eventKey: `plan-assignment:${id}`,
+    type: 'plan',
+    category: 'plans',
+    title: 'Plan assignment updated',
+    message: `Your coach updated a ${planType} plan assignment. Open ${planType === 'meal' ? 'Meal Plans' : 'Workout Plans'} to review it.`,
+    navigateTo: planType === 'meal' ? 'meal-plans' : 'workout-plans'
+  });
 
   await writeAuditLog(request, {
     action: 'plan.assign',

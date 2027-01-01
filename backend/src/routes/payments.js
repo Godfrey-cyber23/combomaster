@@ -4,6 +4,10 @@ const config = require('../config');
 const { getCollection, getDocument, getFirestore, listDocuments } = require('../firestore');
 const { requireAuth } = require('../middleware/auth');
 const {
+  notifyAdminsSafely,
+  notifyUserSafely
+} = require('../services/notifications');
+const {
   asDate,
   createSubscriptionFromPayment,
   getCurrentSubscription,
@@ -101,39 +105,105 @@ async function updateOrderFromTransaction(transactionId, reference) {
     return 'failed';
   }
 
-  await getFirestore().runTransaction(async (transactionUpdate) => {
-    const current = await transactionUpdate.get(orderRef);
-    if (current.exists && current.get('status') !== 'successful') {
-      transactionUpdate.update(orderRef, {
-        status: 'successful', flutterwave_transaction_id: String(transaction.id), updated_at: new Date()
-      });
-    }
+  await setOrderStatus(reference, 'successful', {
+    flutterwave_transaction_id: String(transaction.id)
   });
   return 'successful';
 }
 
-async function setOrderStatus(reference, status) {
+async function setOrderStatus(reference, status, extra = {}) {
   const orderRef = getDocument('shop_orders', reference);
-  await getFirestore().runTransaction(async (transaction) => {
+  const changed = await getFirestore().runTransaction(async (transaction) => {
     const order = await transaction.get(orderRef);
-    if (order.exists && order.get('status') !== 'successful') {
-      transaction.update(orderRef, { status, updated_at: new Date() });
+    if (!order.exists || order.get('status') === status || order.get('status') === 'successful') {
+      return false;
     }
+    transaction.update(orderRef, { status, ...extra, updated_at: new Date() });
+    return true;
   });
+  if (changed) {
+    await notifyAdminsSafely({
+      eventKey: `order:${reference}:${status}`,
+      type: 'order',
+      category: 'orders',
+      title: status === 'successful' ? 'Order payment successful' : 'Order payment failed',
+      message: status === 'successful'
+        ? 'A shop order payment was verified successfully.'
+        : 'A shop order payment could not be completed.',
+      navigateTo: 'payments',
+      essential: true
+    });
+  }
+}
+
+async function notifySubscriptionPayment(reference, payment, status) {
+  const messages = {
+    pending: {
+      memberTitle: 'Membership payment pending',
+      memberMessage: 'Your membership payment is pending. Check Payments before retrying.',
+      adminTitle: 'Membership checkout started',
+      adminMessage: 'A member started a membership checkout.'
+    },
+    failed: {
+      memberTitle: 'Membership payment not completed',
+      memberMessage: 'Your membership payment could not be completed. Check Payments before trying again.',
+      adminTitle: 'Membership payment failed',
+      adminMessage: 'A membership payment could not be completed.'
+    },
+    successful: {
+      memberTitle: 'Membership payment confirmed',
+      memberMessage: 'Your payment was confirmed and your membership is active.',
+      adminTitle: 'Membership payment successful',
+      adminMessage: 'A membership payment was verified and membership access was activated.'
+    }
+  };
+  const copy = messages[status];
+  if (!copy) return;
+  const eventKey = `subscription-payment:${reference}:${status}`;
+  const deliveries = [
+    notifyAdminsSafely({
+      eventKey,
+      type: 'payment',
+      category: 'payments',
+      title: copy.adminTitle,
+      message: copy.adminMessage,
+      navigateTo: 'payments',
+      essential: true
+    })
+  ];
+  if (Number.isSafeInteger(Number(payment.user_id)) && Number(payment.user_id) > 0 &&
+      payment.account_deleted !== true) {
+    deliveries.push(notifyUserSafely({
+      role: 'client',
+      userId: Number(payment.user_id),
+      eventKey,
+      type: status === 'successful' ? 'subscription' : 'payment',
+      category: 'payments',
+      title: copy.memberTitle,
+      message: copy.memberMessage,
+      navigateTo: 'payments',
+      essential: true
+    }));
+  }
+  await Promise.all(deliveries);
 }
 
 async function setSubscriptionPaymentStatus(reference, status, extra = {}) {
   const paymentRef = getDocument('subscription_payments', reference);
-  await getFirestore().runTransaction(async (transaction) => {
+  const payment = await getFirestore().runTransaction(async (transaction) => {
     const payment = await transaction.get(paymentRef);
     if (!payment.exists || payment.get('status') === 'successful') return;
     const userRef = getDocument('users', payment.get('user_id'));
     const user = await transaction.get(userRef);
-    transaction.update(paymentRef, { status, ...extra, updated_at: new Date() });
+    if (payment.get('status') !== status) {
+      transaction.update(paymentRef, { status, ...extra, updated_at: new Date() });
+    }
     if (user.exists && user.get('subscription_pending_payment_id') === reference) {
       transaction.set(userRef, { subscription_pending_payment_id: null, updated_at: new Date() }, { merge: true });
     }
+    return payment.data();
   });
+  if (payment && status === 'failed') await notifySubscriptionPayment(reference, payment, 'failed');
 }
 
 async function updateSubscriptionFromTransaction(transactionId, reference) {
@@ -141,7 +211,10 @@ async function updateSubscriptionFromTransaction(transactionId, reference) {
   const paymentSnapshot = await paymentRef.get();
   if (!paymentSnapshot.exists) return 'not_found';
   const payment = paymentSnapshot.data();
-  if (payment.status === 'successful') return 'successful';
+  if (payment.status === 'successful') {
+    await notifySubscriptionPayment(reference, payment, 'successful');
+    return 'successful';
+  }
 
   const transaction = await flutterwaveRequest(
     `/transactions/${encodeURIComponent(transactionId)}/verify`
@@ -158,6 +231,7 @@ async function updateSubscriptionFromTransaction(transactionId, reference) {
       });
       return 'failed';
     }
+    await notifySubscriptionPayment(reference, payment, 'pending');
     return 'pending';
   }
 
@@ -172,7 +246,21 @@ async function updateSubscriptionFromTransaction(transactionId, reference) {
     });
     return 'failed';
   }
-  return createSubscriptionFromPayment(reference, transaction);
+  const result = await createSubscriptionFromPayment(reference, transaction);
+  if (result === 'successful') {
+    await notifySubscriptionPayment(reference, payment, 'successful');
+  } else if (result === 'account_deleted' || result === 'review') {
+    await notifyAdminsSafely({
+      eventKey: `subscription-payment:${reference}:${result}`,
+      type: 'payment',
+      category: 'operations',
+      title: 'Membership payment needs review',
+      message: 'A verified membership payment could not be applied automatically.',
+      navigateTo: 'payments',
+      essential: true
+    });
+  }
+  return result;
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -267,6 +355,7 @@ router.post('/subscribe', requireAuth, async (request, response) => {
 
   const userSnapshot = await userRef.get();
   const user = userSnapshot.data();
+  await notifySubscriptionPayment(txRef, payment, 'pending');
 
   try {
     const checkout = await flutterwaveRequest('/payments', {
@@ -382,6 +471,15 @@ router.post('/checkout', async (request, response) => {
     tx_ref: reference, customer_name: name, customer_email: email,
     customer_phone: phone || null, payment_method: method, currency, amount, items,
     status: 'pending', flutterwave_transaction_id: null, created_at: new Date(), updated_at: new Date()
+  });
+  await notifyAdminsSafely({
+    eventKey: `order:${reference}:created`,
+    type: 'order',
+    category: 'orders',
+    title: 'New shop order',
+    message: 'A new shop order is awaiting payment verification.',
+    navigateTo: 'payments',
+    essential: true
   });
 
   try {

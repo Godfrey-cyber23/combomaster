@@ -51,7 +51,7 @@ been verified.
 | Frontend upload client | `frontend/public/assets/js/upload-client.js` | Sends files to authenticated backend upload endpoints and reports progress |
 | Backend entry point | `backend/server.js` | Express application and static/API routing |
 | API routes | `backend/src/routes/` | Auth, client, admin, payments, subscriptions, uploads and public APIs |
-| Services/providers | `backend/src/services/`, `backend/src/providers/` | Firestore business logic, Cloudinary, communications, deletion, payment helpers |
+| Services/providers | `backend/src/services/`, `backend/src/providers/` | Firestore business logic, Cloudinary, persistent notifications, communications, deletion, payment helpers |
 | Database access | `backend/src/firestore.js` | Firebase Admin/Firestore initialization and collection access |
 | Automated tests | `backend/tests/` | Node built-in test runner |
 | Deployment hints | `frontend/public/vercel.json`, `.github/workflows/ci.yml` | API rewrite and syntax-check workflow |
@@ -202,6 +202,87 @@ account and backend implementation before production use.
   worker.
 - Visitor chat and member-to-coach chat are separate features/services.
 
+## Notification centre
+
+The client and admin dashboards use one Firestore-backed notification service
+with role-scoped reads and updates. There is no client-supplied recipient ID:
+the API binds every list/count/read/delete operation to the authenticated
+session's user ID and role.
+
+### Storage model
+
+`notifications/{sha256-id}` records contain `user_id`, `recipient_role`,
+`event_key`, `type`, `category`, `title`, `message`, a fixed internal
+`navigate_to` section, `essential`, `is_read`, `created_at`, and `read_at`.
+The hash is deterministic for recipient role + user ID + event key, so retrying
+the same payment callback or event does not create another copy. Notification
+messages avoid payment references, credentials, and message bodies.
+
+`user_notification_preferences/{userId}` stores the role and boolean in-app
+category preferences. Payment and security notifications are essential and
+bypass optional-category settings. Client preferences cover coaching,
+bookings, and plan assignments. Admin preferences cover member messages,
+bookings, registrations, orders, and operational alerts. Preferences are
+deleted with personal data during client account deletion.
+
+### API routes
+
+Both `/api/client` and `/api/admin` expose role-protected endpoints:
+
+| Method and path | Function |
+| --- | --- |
+| `GET /notifications?limit=&cursor=` | Paged newest-first list plus unread count |
+| `GET /notifications/unread-count` | Authoritative unread badge count |
+| `PATCH /notifications/:notificationId/read` | Mark one owned notification read |
+| `POST /notifications/read-all` | Mark all owned unread notifications read |
+| `DELETE /notifications/:notificationId` | Delete one owned notification |
+| `GET /notification-preferences` | Read current role's preferences |
+| `PUT /notification-preferences` | Validate and update preference categories |
+
+`firestore.indexes.json` defines the composite indexes for recipient/date
+pagination and recipient/read-state counts. Deploy updated indexes before
+releasing the API to a Firestore project.
+
+### Implemented event producers
+
+- Member registration → administrator.
+- Member message → administrators; coach/admin message → the member.
+- New booking and member booking changes/cancellation → administrators;
+  booking approval/status/reschedule/removal → the member.
+- Member progress entry → administrators; plan assignment → member.
+- Trial start, membership payment pending/failed/successful, subscription
+  activation/cancellation/expiry → member and relevant administrators.
+- Subscription ending within three days → member when the application checks
+  that subscription.
+- Shop order creation and verified successful/failed payment → administrators.
+- Password reset completion → the affected account.
+
+The list intentionally excludes scheduled campaign dispatch, real-time web
+push, email/SMS delivery, and generic system-error alerts: those are not
+configured as notification channels/features here.
+
+### Delivery and operations
+
+The dashboards poll while open at approximately 30-second intervals and skip
+polls while the browser tab is hidden. Poll timers stop on logout/unload.
+Firestore listeners/WebSockets are not configured, so new events are not
+instantaneous. The notification centre has loading, empty, retry/error, read,
+delete, pagination, and mark-all states.
+
+Notification persistence is best-effort after the primary business operation;
+failures are logged with a safe code and do not roll back a payment, booking,
+or account change. Writes are idempotent, and repeating payment callbacks can
+recreate a missing notification, but there is not a separate durable
+notification outbox or guaranteed automatic retry worker. Monitor server
+logs and the underlying payment/booking records for operational reconciliation.
+
+Upcoming-expiry notices are created during an application subscription check
+within the three-day window. They are not produced by a scheduled job, so a
+member who does not access the app in that window is not guaranteed a
+proactive reminder. Password-reset emails continue through the existing
+password-reset provider; notification-centre events are in-app only. No
+transactional notification email, SMS, or remote browser push is configured.
+
 ### Plan assignment mismatch requiring a fix
 
 The admin editor/catalog saves records in `plans`; the member
@@ -292,6 +373,11 @@ content/images, and settings.
   admin UI is not a Flutterwave refund portal.
 - **Account Deletions:** view sanitized operation status and retry failed
   cleanup. The panel is designed not to expose deleted-user private details.
+- **Notification centre:** use the bell beside the theme control to view recent
+  event records, open the relevant dashboard section, mark one/all read, delete
+  an item, and load older pages. Optional in-app categories are managed in
+  **Settings → In-dashboard notification preferences**. Essential
+  payment/security alerts remain enabled.
 - **Settings:** configure selected app/chat behavior. Provider credentials
   must be set in the backend environment, not this UI.
 
@@ -404,25 +490,28 @@ Prioritize these before presenting all dashboard features as operational:
    member reads, seeder, and edit payload; add end-to-end member-visible tests.
 2. **CI:** execute focused and full Node tests, and fail CI on regressions.
    Resolve the known legacy smoke/subscription failures.
-3. **Campaign operations:** add an admin UI and a reliable worker/queue for
+3. **Notification reliability:** add a durable outbox/retry worker and
+    monitoring for failed in-app notification writes if guaranteed delivery is
+    required.
+4. **Campaign operations:** add an admin UI and a reliable worker/queue for
    scheduled campaigns, idempotency, delivery result, and retry.
-4. **Backups and incident response:** publish Firestore/media backup, restore,
+5. **Backups and incident response:** publish Firestore/media backup, restore,
    retention, RPO/RTO, escalation, and credential-rotation procedures.
-5. **Financial operations:** implement and document an authorized refund and
+6. **Financial operations:** implement and document an authorized refund and
    reconciliation workflow if required; preserve accounting records.
-6. **Deletion operations:** test each partial-failure boundary with real
+7. **Deletion operations:** test each partial-failure boundary with real
    Firebase/Cloudinary staging accounts; define the legal retention schedule
    and communicate delays beyond the 30-day target.
-7. **Contact/legal details:** verify published contact details, business
+8. **Contact/legal details:** verify published contact details, business
    identity, privacy notice, terms, and retention periods with the owner and
    qualified counsel.
-8. **Operational metrics:** correct soft-deleted client and booking date
+9. **Operational metrics:** correct soft-deleted client and booking date
    aggregates; label capped dashboard values.
-9. **Frontend newsletter:** either wire the footer form to a consent-aware
+10. **Frontend newsletter:** either wire the footer form to a consent-aware
    service or remove/disable it until a working endpoint exists.
-10. **Deployment truth:** document and test the actual hosting account, domain,
+11. **Deployment truth:** document and test the actual hosting account, domain,
     backup settings, environment owner, and rollback path.
-11. **Screenshots:** capture authentic, non-sensitive screenshots from
+12. **Screenshots:** capture authentic, non-sensitive screenshots from
     staging after the plan and upload flows are verified. No browser session
     or staging account was available for this handover; no screenshot has
     been fabricated.

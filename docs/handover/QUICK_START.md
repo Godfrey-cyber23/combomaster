@@ -39,6 +39,16 @@ or anonymized where required; separate payment-provider authorizations may
 need separate cancellation. If deletion fails, contact
 [coach@combomaster.fit](mailto:coach@combomaster.fit).
 
+### Use the notification centre
+
+Select the bell beside the theme control. The badge shows unread in-dashboard
+updates and refreshes about every 30 seconds while the dashboard is open.
+Select an item to mark it read and open the relevant dashboard section; use
+**Mark all as read**, the check/trash buttons, or **Load more** to manage the
+list. In Settings, optional coaching, booking, and plan notices can be
+disabled. Essential payment/security notices remain on. This centre does not
+send email, SMS, or remote browser push.
+
 ## Administrators
 
 - Use the Admin Dashboard sections for Clients, Bookings, Messages, plans,
@@ -52,6 +62,11 @@ need separate cancellation. If deletion fails, contact
   assignment/display currently use inconsistent data shapes.
 - Campaign endpoints exist, but no admin campaign tab or scheduled dispatch
   worker is present. `stub` email/SMS providers do not deliver.
+- The notification bell shows persisted member, booking, message, payment,
+  order, subscription, and operational events. Use item actions to mark read
+  or delete, **Mark all as read**, and **Load more**. Administrator-specific
+  optional alert categories are in **Settings**; essential payment/security
+  alerts remain enabled.
 
 ## Developers: local setup
 

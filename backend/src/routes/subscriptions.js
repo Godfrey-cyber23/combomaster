@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const express = require('express');
 const { getDocument, getFirestore, listDocuments } = require('../firestore');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { notifyAdminsSafely, notifyUserSafely } = require('../services/notifications');
 const {
   asDate,
   ensureDefaultPlans,
@@ -104,6 +105,28 @@ router.post('/trial', ...clientAuth, async (request, response) => {
   });
 
   if (result.error) return response.status(result.status).json({ error: result.error });
+  await Promise.all([
+    notifyUserSafely({
+      role: 'client',
+      userId,
+      eventKey: `subscription:${result.subscription.id}:trial-started`,
+      type: 'subscription',
+      category: 'payments',
+      title: 'Membership trial started',
+      message: `Your ${result.subscription.plan_name} trial is active.`,
+      navigateTo: 'payments',
+      essential: true
+    }),
+    notifyAdminsSafely({
+      eventKey: `subscription:${result.subscription.id}:trial-started`,
+      type: 'subscription',
+      category: 'payments',
+      title: 'New membership trial',
+      message: 'A member started a subscription trial.',
+      navigateTo: 'subscriptions',
+      essential: true
+    })
+  ]);
   response.status(201).json({
     subscription: normalize(result.subscription),
     message: 'Your free trial has started.'
@@ -162,6 +185,28 @@ router.post('/cancel', ...clientAuth, async (request, response) => {
     return { subscription: { id: ref.id, ...data, ...updates } };
   });
   if (result.error) return response.status(result.status).json({ error: result.error });
+  await Promise.all([
+    notifyUserSafely({
+      role: 'client',
+      userId,
+      eventKey: `subscription:${result.subscription.id}:cancelled`,
+      type: 'subscription',
+      category: 'payments',
+      title: 'Membership cancellation scheduled',
+      message: 'Your access remains available until the current trial or paid period ends.',
+      navigateTo: 'payments',
+      essential: true
+    }),
+    notifyAdminsSafely({
+      eventKey: `subscription:${result.subscription.id}:cancelled`,
+      type: 'subscription',
+      category: 'payments',
+      title: 'Membership cancellation scheduled',
+      message: 'A member scheduled a subscription cancellation.',
+      navigateTo: 'subscriptions',
+      essential: true
+    })
+  ]);
   response.json({
     subscription: normalize(result.subscription),
     message: result.subscription.source === 'trial'

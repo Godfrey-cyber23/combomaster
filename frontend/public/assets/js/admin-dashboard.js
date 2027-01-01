@@ -134,26 +134,10 @@
   }
   window.showConfirm = showConfirm;
 
-  /* ─── theme ──────────────────────────────── */
-  window.toggleAdminTheme = function () {
-    const btn = document.querySelector('header button[onclick="toggleAdminTheme()"]');
-    if (btn) btn.innerHTML = '<span class="spinner" style="width:16px;height:16px"></span>';
-    document.body.classList.toggle('light-theme');
-    const isLight = document.body.classList.contains('light-theme');
-    localStorage.setItem('adminTheme', isLight ? 'light' : 'dark');
-    requestAnimationFrame(() => {
-      if (btn) btn.innerHTML = `<i data-lucide="${isLight ? 'sun' : 'moon'}" id="themeIcon" class="w-5 h-5"></i>`;
-      if (window.lucide) lucide.createIcons();
-      if (state.loaded.dashboard) renderRevenueChart();
-    });
-  };
+  window.toggleAdminTheme = () => window.ComboTheme?.toggle();
 
   function loadTheme() {
-    if (localStorage.getItem('adminTheme') === 'light') {
-      document.body.classList.add('light-theme');
-      $('themeIcon')?.setAttribute('data-lucide', 'sun');
-    }
-    if (window.lucide) lucide.createIcons();
+    window.ComboTheme?.refresh();
   }
 
   /* ─── navigation ──────────────────────────── */

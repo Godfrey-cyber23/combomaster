@@ -57,6 +57,24 @@ been verified.
 | Deployment hints | `frontend/public/vercel.json`, `.github/workflows/ci.yml` | API rewrite and syntax-check workflow |
 | Existing technical docs | `docs/` | Architecture, production checklist, Cloudinary handover |
 
+### Global theme system
+
+All public pages and both dashboards load
+[`theme.css`](../../frontend/public/assets/css/theme.css) and
+[`theme.js`](../../frontend/public/assets/js/theme.js). The stylesheet owns the dark/light
+semantic tokens (surfaces, text, borders, form controls, status colors, focus,
+and shadows). The controller owns the `cm-theme` preference, applies the
+`data-theme` attribute to the document root, synchronizes controls, and emits
+`theme:change` for components such as charts. Legacy browser preferences are
+migrated once; new code must not read or write page-specific theme keys.
+
+Administrators can change their own view from the dashboard header; that is a
+local browser preference, not a site-wide setting. To intentionally change the
+brand palette, edit both palettes in `assets/css/theme.css`, then check public
+pages and both dashboards. New pages must include the shared controller and
+stylesheet in the document head, use semantic variables instead of fixed
+surface/text colors, and mark theme controls with `data-theme-toggle`.
+
 ### Public site and dashboards
 
 Public pages include Home, About, Services/Training Programs, Membership,

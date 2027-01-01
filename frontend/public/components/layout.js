@@ -10,7 +10,6 @@
     { target: 'site-footer', file: '/components/footer.html' }
   ];
 
-  const THEME_KEY = 'cm-theme';
   const CART_KEY = 'cm-shop-cart';
   const bound = {
     theme: false,
@@ -23,43 +22,6 @@
   function safeStorageGet(key) {
     try { return window.localStorage.getItem(key); }
     catch (_) { return null; }
-  }
-
-  function safeStorageSet(key, value) {
-    try { window.localStorage.setItem(key, value); }
-    catch (error) { console.warn('[layout] Could not save preference:', error); }
-  }
-
-  function applyTheme(theme, persist) {
-    const next = theme === 'light' ? 'light' : 'dark';
-    document.body.classList.toggle('light-theme', next === 'light');
-    updateThemeControls(next);
-    if (persist) safeStorageSet(THEME_KEY, next);
-    document.documentElement.dataset.theme = next;
-    document.dispatchEvent(new CustomEvent('theme:change', {
-      detail: { theme: next }
-    }));
-  }
-
-  function updateThemeControls(theme) {
-    const isLight = theme === 'light';
-    const iconName = isLight ? 'sun' : 'moon';
-    [
-      ['theme-toggle-desktop', 'theme-icon-desktop'],
-      ['theme-toggle-mobile', 'theme-icon-mobile']
-    ].forEach(([buttonId, iconId]) => {
-      const button = document.getElementById(buttonId);
-      const icon = document.getElementById(iconId);
-      if (button) {
-        button.setAttribute('aria-label', isLight ? 'Switch to dark mode' : 'Switch to light mode');
-        button.setAttribute('aria-pressed', String(isLight));
-        button.setAttribute('title', isLight ? 'Switch to dark mode' : 'Switch to light mode');
-      }
-      if (icon) icon.setAttribute('data-lucide', iconName);
-    });
-    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-      window.lucide.createIcons();
-    }
   }
 
   async function inject({ target, file }) {
@@ -99,18 +61,7 @@
   function initTheme() {
     if (bound.theme) return;
     bound.theme = true;
-
-    const savedTheme = safeStorageGet(THEME_KEY);
-    applyTheme(savedTheme || 'dark', false);
-
-    ['theme-toggle-desktop', 'theme-toggle-mobile'].forEach((id) => {
-      const button = document.getElementById(id);
-      if (!button) return;
-      button.addEventListener('click', () => {
-        const current = document.body.classList.contains('light-theme') ? 'light' : 'dark';
-        applyTheme(current === 'light' ? 'dark' : 'light', true);
-      });
-    });
+    window.ComboTheme?.refresh();
   }
 
   function setMobileMenu(open) {
@@ -217,9 +168,6 @@
     bound.storage = true;
 
     window.addEventListener('storage', (event) => {
-      if (event.key === THEME_KEY && event.newValue) {
-        applyTheme(event.newValue, false);
-      }
       if (event.key === CART_KEY) updateCartCount();
     });
   }
@@ -272,9 +220,6 @@
     }));
   }
 
-  // Apply the theme as soon as this script runs, before async partial loading.
-  applyTheme(safeStorageGet(THEME_KEY) || 'dark', false);
-
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot, { once: true });
   } else {
@@ -284,5 +229,5 @@
   // Optional public helper for pages that change cart contents in-place.
   window.ComboLayout = window.ComboLayout || {};
   window.ComboLayout.refreshCartCount = updateCartCount;
-  window.ComboLayout.setTheme = (theme) => applyTheme(theme, true);
+  window.ComboLayout.setTheme = (theme) => window.ComboTheme?.set(theme);
 })();

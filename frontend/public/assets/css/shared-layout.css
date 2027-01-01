@@ -1,14 +1,10 @@
 /* ComboMaster shared layout refinements — keep after page-level navigation styles */
 :root {
-  color-scheme: dark;
-  --cm-black: #050505;
-  --cm-charcoal: #0f0f0f;
-  --cm-gold: #d4a853;
-  --cm-gold-deep: #b8943f;
-  --cm-focus: rgba(212, 168, 83, .55);
-}
-body.light-theme {
-  color-scheme: light;
+  --cm-black: var(--bg-base);
+  --cm-charcoal: var(--bg-secondary);
+  --cm-gold: var(--gold);
+  --cm-gold-deep: var(--gold-accent);
+  --cm-focus: var(--focus-ring);
 }
 nav {
   background: var(--nav-bg, rgba(5, 5, 5, .94));
@@ -91,7 +87,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
 .layout-load-error {
   margin: .5rem;
   padding: .85rem 1rem;
-  border: 1px solid rgba(212,168,83,.35);
+  border: 1px solid rgba(var(--gold-rgb), .35);
   border-radius: .75rem;
   color: var(--text-muted, #a3a3a3);
   background: var(--bg-secondary, #0f0f0f);

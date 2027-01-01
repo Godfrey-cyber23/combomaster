@@ -28,35 +28,6 @@
         }
     </script>
     <style>
-        :root {
-            --bg-base: #050505;
-            --bg-secondary: #0F0F0F;
-            --bg-card: rgba(26, 26, 26, 0.6);
-            --text-main: #F5F5F0;
-            --text-muted: #a3a3a3;
-            --border-color: rgba(255, 255, 255, 0.05);
-            --gold-rgb: 212 168 83;
-            --gold: rgb(var(--gold-rgb));
-            --gold-accent: #B8943F;
-            --card-bg-solid: #1A1A1A;
-            --nav-bg: rgba(5, 5, 5, 0.9);
-            --toast-bg: rgba(26, 26, 26, 0.9);
-        }
-
-        body.light-theme {
-            --bg-base: #f8f9fc;
-            --bg-secondary: #ffffff;
-            --bg-card: rgba(255, 255, 255, 0.8);
-            --text-main: #1e1e2a;
-            --text-muted: #4b5563;
-            --border-color: rgba(0, 0, 0, 0.08);
-            --gold-rgb: 184 134 11;
-            --gold-accent: #9a7209;
-            --card-bg-solid: #ffffff;
-            --nav-bg: rgba(255, 255, 255, 0.95);
-            --toast-bg: rgba(255, 255, 255, 0.95);
-        }
-
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html, body { overflow-x: hidden; scroll-behavior: smooth; }
 
@@ -292,6 +263,8 @@
         .theme-toggle-btn:hover { border-color: var(--gold); }
         @media (max-width: 640px) { .section-padding { padding-top: 2rem; padding-bottom: 2rem; } }
     </style>
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/theme.css">
 </head>
 <body>
 
@@ -300,9 +273,6 @@
         <i data-lucide="check-circle" class="w-5 h-5 text-green-500"></i>
         <span id="toast-message" class="text-sm font-medium"></span>
     </div>
-
-     <!-- Prevent theme flash before layout.js loads -->
-    <script>if (localStorage.getItem('cm-theme') === 'light') document.body.classList.add('light-theme');</script>
 
     <!-- Shared navbar injected here -->
     <div id="site-navbar"></div>
@@ -424,14 +394,12 @@
 
 
     <script>
-        function initTheme(){ let saved=localStorage.getItem('theme'); if(saved==='light') document.body.classList.add('light-theme'); updateIcons(); }
-        function toggleTheme(){ document.body.classList.toggle('light-theme'); localStorage.setItem('theme',document.body.classList.contains('light-theme')?'light':'dark'); updateIcons(); }
-        function updateIcons(){ let isLight=document.body.classList.contains('light-theme'); let icon=isLight?'sun':'moon'; document.querySelectorAll('#theme-icon-desktop, #theme-icon-mobile').forEach(el=>{if(el)el.setAttribute('data-lucide',icon);}); if(window.lucide)lucide.createIcons(); }
+        function initTheme(){ window.ComboTheme?.refresh(); }
         function showToast(msg){ let t=document.getElementById('toast'),m=document.getElementById('toast-message'); if(t&&m){ m.innerText=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3000); } }
         function initMobile(){ let btn=document.getElementById('mobile-toggle'),menu=document.getElementById('mobile-menu'); if(btn&&menu) btn.addEventListener('click',()=>menu.classList.toggle('open')); }
         function initScrollReveal(){ let observer=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('is-visible');});},{threshold:0.1}); document.querySelectorAll('.reveal-on-scroll').forEach(el=>observer.observe(el)); }
         function initNavScroll(){ let nav=document.getElementById('navbar'); window.addEventListener('scroll',()=>{if(window.scrollY>60)nav.classList.add('nav-scrolled'); else nav.classList.remove('nav-scrolled');}); }
-        document.addEventListener('DOMContentLoaded',()=>{ initTheme(); initMobile(); initScrollReveal(); initNavScroll(); if(window.lucide)lucide.createIcons(); document.getElementById('theme-toggle-desktop')?.addEventListener('click',toggleTheme); document.getElementById('theme-toggle-mobile')?.addEventListener('click',toggleTheme); });
+        document.addEventListener('DOMContentLoaded',()=>{ initTheme(); initMobile(); initScrollReveal(); initNavScroll(); if(window.lucide)lucide.createIcons(); });
     </script>
     <script src="assets/js/site-cms.js"></script>
 </body>

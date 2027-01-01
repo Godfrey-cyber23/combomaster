@@ -1,47 +1,4 @@
-/* ===== BASE & VARIABLES ===== */
-:root {
-    /* Dark theme (default) */
-    --bg-base: #050505;
-    --bg-secondary: #0F0F0F;
-    --bg-card: rgba(26, 26, 26, 0.6);
-    --text-main: #F5F5F0;
-    --text-muted: #a3a3a3;
-    --border-color: rgba(255, 255, 255, 0.05);
-    --gold: #D4A853;
-    --gold-accent: #B8943F;
-    --card-bg-solid: #1A1A1A;
-    --nav-bg: rgba(5, 5, 5, 0.9);
-    --hero-overlay-start: #050505;
-    --hero-overlay-mid: rgba(5, 5, 5, 0.85);
-    --hero-bottom-start: #050505;
-    --hero-bottom-mid: rgba(5, 5, 5, 0.4);
-    --tab-inactive: rgba(255, 255, 255, 0.05);
-    --tab-text: #F5F5F0;
-    --toast-bg: rgba(26, 26, 26, 0.9);
-    --input-bg: #0F0F0F;
-}
-
-/* Light theme overrides */
-body.light-theme {
-    --bg-base: #f8f9fc;
-    --bg-secondary: #ffffff;
-    --bg-card: rgba(255, 255, 255, 0.8);
-    --text-main: #1e1e2a;
-    --text-muted: #4b5563;
-    --border-color: rgba(0, 0, 0, 0.08);
-    --gold: #B8860B;
-    --gold-accent: #9a7209;
-    --card-bg-solid: #ffffff;
-    --nav-bg: rgba(255, 255, 255, 0.95);
-    --hero-overlay-start: #f8f9fc;
-    --hero-overlay-mid: rgba(248, 249, 252, 0.85);
-    --hero-bottom-start: #f8f9fc;
-    --hero-bottom-mid: rgba(248, 249, 252, 0.4);
-    --tab-inactive: rgba(0, 0, 0, 0.05);
-    --tab-text: #1e1e2a;
-    --toast-bg: rgba(255, 255, 255, 0.95);
-    --input-bg: #ffffff;
-}
+/* Global light and dark tokens are defined in assets/css/theme.css. */
 
 * {
     margin: 0;

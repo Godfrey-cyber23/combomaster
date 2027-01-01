@@ -7,18 +7,19 @@
   <title>Privacy Policy — ComboMaster Fitness</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root { color-scheme: dark; --gold: #d4a853; --surface: #111; --muted: #a3a3a3; }
-    body { margin: 0; background: #050505; color: #f5f5f0; font: 16px/1.7 Inter, system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg-base); color: var(--text-main); font: 16px/1.7 Inter, system-ui, sans-serif; }
     main { max-width: 860px; margin: auto; padding: 3rem 1.25rem 5rem; }
     h1, h2 { color: var(--gold); line-height: 1.2; }
     h1 { font-size: clamp(2rem, 6vw, 3.5rem); margin: 1rem 0; }
     h2 { font-size: 1.35rem; margin: 2rem 0 .65rem; }
-    p, li { color: #d4d4d4; }
-    a { color: var(--gold); text-underline-offset: 3px; }
-    .notice { padding: 1rem; border: 1px solid #6b542b; border-radius: .75rem; background: #1b170f; }
+    p, li { color: var(--text-secondary); }
+    a { color: var(--link-color); text-underline-offset: 3px; }
+    .notice { padding: 1rem; border: 1px solid var(--border-color); border-radius: .75rem; background: var(--bg-secondary); }
     :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
   </style>
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/theme.css">
 </head>
 <body>
   <div id="site-navbar"></div>

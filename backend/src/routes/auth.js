@@ -8,6 +8,10 @@ const config = require('../config');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { runAccountDeletion } = require('../services/account-deletion');
 const { verifyAccountDeletionIdentity } = require('../services/account-deletion-auth');
+const {
+  accountDeletionBlocker,
+  evaluateAccountDeletionRequirements
+} = require('../services/account-deletion-policy');
 const { notifyAdminsSafely, notifyUserSafely } = require('../services/notifications');
 
 const router = express.Router();
@@ -153,11 +157,26 @@ router.post('/forgot-password', async (request, response, next) => {
 });
          
 
+async function getAccountDeletionRequirements(userId, user) {
+  const subscriptions = await listDocuments('subscriptions', {
+    filters: [['user_id', '==', Number(userId)]],
+    orderBy: [['created_at', 'desc']],
+    limit: 100
+  });
+  let pendingPayment = false;
+  const pendingPaymentId = user.subscription_pending_payment_id;
+  if (typeof pendingPaymentId === 'string' && pendingPaymentId) {
+    const payment = await getDocument('subscription_payments', pendingPaymentId).get();
+    pendingPayment = payment.exists && payment.get('status') === 'pending';
+  }
+  return evaluateAccountDeletionRequirements(user, subscriptions, pendingPayment);
+}
+
 router.get('/account/deletion-requirements', requireAuth, requireRole('client'), async (request, response) => {
   const user = await getDocument('users', request.auth.sub).get();
   if (!user.exists) return response.status(404).json({ error: 'Account not found' });
   response.setHeader('Cache-Control', 'no-store');
-  response.json({ method: user.get('firebase_uid') ? 'firebase' : 'password' });
+  response.json(await getAccountDeletionRequirements(request.auth.sub, user.data()));
 });
 
 router.delete('/account', requireAuth, requireRole('client'), async (request, response, next) => {
@@ -172,6 +191,22 @@ router.delete('/account', requireAuth, requireRole('client'), async (request, re
   if (!confirmationEmail || confirmationEmail !== String(user.email || '').toLowerCase()) {
     return response.status(400).json({ error: 'Type your account email exactly to confirm deletion.' });
   }
+  if (request.body?.confirm_text !== 'DELETE') {
+    return response.status(400).json({
+      code: 'confirmation_required',
+      error: 'Type DELETE exactly to confirm permanent account deletion.'
+    });
+  }
+
+  const requirements = await getAccountDeletionRequirements(userId, user);
+  const blocker = accountDeletionBlocker(requirements);
+  if (blocker) return response.status(409).json(blocker);
+  if (request.body?.external_mandate_confirmation !== true) {
+    return response.status(400).json({
+      code: 'external_mandate_confirmation_required',
+      error: 'Confirm that you have no separate recurring payment arrangement or have cancelled it with the provider.'
+    });
+  }
 
   if (!user.firebase_uid && !user.password_hash) {
     return response.status(403).json({ error: 'This account cannot be re-authenticated. Contact support.' });
@@ -181,8 +216,19 @@ router.delete('/account', requireAuth, requireRole('client'), async (request, re
   }
 
   try {
-    const result = await runAccountDeletion(userId);
+    const latestRequirements = await getAccountDeletionRequirements(userId, user);
+    const latestBlocker = accountDeletionBlocker(latestRequirements);
+    if (latestBlocker) return response.status(409).json(latestBlocker);
+    const result = await runAccountDeletion(userId, { requireBillingClearance: true });
     if (result.status === 'not_found') return response.status(404).json({ error: 'Account not found' });
+    if (['active_subscription', 'pending_payment', 'provider_cancellation_required'].includes(result.status)) {
+      const blocked = accountDeletionBlocker({
+        active_subscription: result.status === 'active_subscription',
+        pending_payment: result.status === 'pending_payment',
+        provider_mandate_requires_manual_cancellation: result.status === 'provider_cancellation_required'
+      });
+      return response.status(409).json(blocked);
+    }
     clearSession(response);
     if (result.status === 'completed') {
       return response.json({ status: 'completed', message: 'Your account has been deleted.' });

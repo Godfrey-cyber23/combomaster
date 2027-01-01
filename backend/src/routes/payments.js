@@ -326,6 +326,7 @@ router.post('/subscribe', requireAuth, async (request, response) => {
       transaction.get(paymentRef)
     ]);
     if (!userSnapshot.exists || userSnapshot.get('role') !== 'client') return 'account_missing';
+    if (userSnapshot.get('deletion_status') === 'pending') return 'account_deleting';
     const membershipStatus = userSnapshot.get('membership_status');
     const membershipExpiry = asDate(userSnapshot.get('membership_expires_at'));
     if (['active', 'trialing', 'cancelled'].includes(membershipStatus) &&
@@ -345,6 +346,9 @@ router.post('/subscribe', requireAuth, async (request, response) => {
     transaction.create(paymentRef, payment);
     transaction.set(userRef, { subscription_pending_payment_id: txRef, updated_at: now }, { merge: true });
     return 'created';
+  });
+  if (pending === 'account_deleting') return response.status(410).json({
+    error: 'Account deletion is being processed. Membership checkout is unavailable.'
   });
   if (pending === 'account_missing') return response.status(401).json({ error: 'Account not found.' });
   if (pending === 'membership_active') return response.status(409).json({

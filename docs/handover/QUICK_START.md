@@ -32,12 +32,14 @@ current paid/trial end date.
 
 ### Delete your account
 
-Open **Settings → Delete My Account**. Read the explanation, confirm the
-account email, complete password/Firebase re-authentication, and pass the final
-confirmation. Success signs you out. Financial/order records may be retained
-or anonymized where required; separate payment-provider authorizations may
-need separate cancellation. If deletion fails, contact
-[coach@combomaster.fit](mailto:coach@combomaster.fit).
+Open **Account & Privacy** and wait for the membership/payment check. Cancel an
+active membership in Payments and wait for any pending checkout to finish or
+expire. Choose **Delete My Account**, re-authenticate, then type **DELETE** and
+confirm that any separate provider mandate is absent or cancelled directly
+with its provider. The app uses one-time Flutterwave checkout and cannot cancel
+or verify a separate recurring mandate. Accepted deletion signs you out;
+required financial/order records may be retained or anonymized. If deletion
+fails, contact [coach@combomaster.fit](mailto:coach@combomaster.fit).
 
 ### Use the notification centre
 

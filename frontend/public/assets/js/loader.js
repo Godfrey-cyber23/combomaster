@@ -52,6 +52,11 @@
     body.light-theme .loader-page{background:rgba(244,247,252,.85)}
     .loader-page.active{opacity:1;pointer-events:auto}
     .loader-page-msg{font-size:.85rem;color:var(--text-muted,#8ea3c0);font-weight:500}
+
+    @media(prefers-reduced-motion:reduce){
+      .top-loader::before,.skeleton-line,.skeleton-circle,.skeleton-row,.spinner,.btn-spinner,.stat-card.loading .stat-val::after{animation:none!important}
+      .loader-page{transition:none!important}
+    }
   `;
 
   if (!document.getElementById('cm-loader-css')) {

@@ -56,6 +56,9 @@ router.post('/trial', ...clientAuth, async (request, response) => {
       transaction.get(planRef)
     ]);
     if (!userSnapshot.exists || userSnapshot.get('role') !== 'client') return { error: 'Account not found.', status: 404 };
+    if (userSnapshot.get('deletion_status') === 'pending') {
+      return { error: 'Account deletion is being processed.', status: 410 };
+    }
     if (!planSnapshot.exists || planSnapshot.get('is_active') !== true) return { error: 'This plan is unavailable.', status: 404 };
     const user = userSnapshot.data();
     if (user.subscription_pending_payment_id) {
@@ -148,8 +151,8 @@ router.post('/cancel', ...clientAuth, async (request, response) => {
   if (!subscriptionRef) {
     const fallback = await getCurrentSubscription(userId);
     const expiry = fallback && asDate(fallback.trial_ends_at || fallback.current_period_end);
-    if (!fallback || !['active', 'trialing'].includes(fallback.status) ||
-        !expiry || expiry.getTime() <= Date.now()) {
+    if (!fallback || !['active', 'trialing', 'past_due'].includes(fallback.status) ||
+        (expiry && expiry.getTime() <= Date.now())) {
       return response.status(404).json({ error: 'No active subscription to cancel.' });
     }
     subscriptionRef = getDocument('subscriptions', fallback.id);
@@ -165,7 +168,7 @@ router.post('/cancel', ...clientAuth, async (request, response) => {
       return { error: 'Subscription not found.', status: 404 };
     }
     const data = subscription.data();
-    if (!['active', 'trialing'].includes(data.status)) {
+    if (!['active', 'trialing', 'past_due'].includes(data.status)) {
       return { error: 'This subscription cannot be cancelled.', status: 409 };
     }
     const periodEnd = asDate(data.trial_ends_at || data.current_period_end) || now;

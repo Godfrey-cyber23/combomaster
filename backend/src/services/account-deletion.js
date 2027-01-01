@@ -6,6 +6,25 @@ const { clearChatForUser } = require('./chat-cleanup');
 const BATCH_SIZE = 400;
 const LEASE_MS = 15 * 60 * 1000;
 
+function asDate(value) {
+  if (!value) return null;
+  const date = value instanceof Date
+    ? value
+    : typeof value.toDate === 'function'
+      ? value.toDate()
+      : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function providerMandateNeedsCancellation(subscription) {
+  const mandateId = subscription.flutterwave_subscription_id ||
+    subscription.provider_subscription_id || subscription.payment_plan_id || subscription.mandate_id;
+  const status = String(subscription.provider_subscription_status ||
+    subscription.provider_cancellation_status ||
+    subscription.recurring_cancellation_status || '').toLowerCase();
+  return Boolean(mandateId) && !['cancelled', 'canceled', 'completed'].includes(status);
+}
+
 const PERSONAL_COLLECTIONS = [
   'meal_logs',
   'workout_logs',
@@ -104,7 +123,7 @@ async function cancelAndAnonymizeFinancialRecords(userId) {
   });
 }
 
-async function claimDeletion(userId, retryOnly, requestedOperationId) {
+async function claimDeletion(userId, retryOnly, requestedOperationId, requireBillingClearance) {
   const db = getFirestore();
   const userRef = getDocument('users', userId);
   const newOperationId = requestedOperationId || crypto.randomUUID();
@@ -122,6 +141,38 @@ async function claimDeletion(userId, retryOnly, requestedOperationId) {
     }
     if (!user.exists || user.get('role') !== 'client') {
       return { status: 'not_found', operation_id: operationId };
+    }
+    if (requireBillingClearance) {
+      const currentSubscriptionId = user.get('membership_current_subscription_id');
+      const pendingPaymentId = user.get('subscription_pending_payment_id');
+      const [currentSubscription, pendingPayment] = await Promise.all([
+        currentSubscriptionId
+          ? transaction.get(getDocument('subscriptions', currentSubscriptionId))
+          : null,
+        pendingPaymentId
+          ? transaction.get(getDocument('subscription_payments', pendingPaymentId))
+          : null
+      ]);
+      const subscriptionData = currentSubscription?.exists ? currentSubscription.data() : null;
+      const subscriptionEnd = subscriptionData && asDate(
+        subscriptionData.trial_ends_at || subscriptionData.current_period_end || subscriptionData.ends_at
+      );
+      const userMembershipEnd = asDate(user.get('membership_expires_at'));
+      const activeStatuses = ['active', 'trialing', 'past_due'];
+      const activeSubscription = Boolean(
+        subscriptionData && activeStatuses.includes(String(subscriptionData.status || '').toLowerCase()) &&
+        (!subscriptionEnd || subscriptionEnd.getTime() > now.getTime())
+      ) || (
+        activeStatuses.includes(String(user.get('membership_status') || '').toLowerCase()) &&
+        (!userMembershipEnd || userMembershipEnd.getTime() > now.getTime())
+      );
+      if (activeSubscription) return { status: 'active_subscription', operation_id: operationId };
+      if (pendingPayment?.exists && pendingPayment.get('status') === 'pending') {
+        return { status: 'pending_payment', operation_id: operationId };
+      }
+      if (subscriptionData && providerMandateNeedsCancellation(subscriptionData)) {
+        return { status: 'provider_cancellation_required', operation_id: operationId };
+      }
     }
     if (retryOnly && (!operation.exists ||
         !['failed', 'pending', 'processing'].includes(operation.get('status')))) {
@@ -197,8 +248,12 @@ async function finishDeletion(userId, email, operationId) {
   });
 }
 
-async function runAccountDeletion(userId, { retryOnly = false, operationId } = {}) {
-  const claim = await claimDeletion(userId, retryOnly, operationId);
+async function runAccountDeletion(userId, {
+  retryOnly = false,
+  operationId,
+  requireBillingClearance = false
+} = {}) {
+  const claim = await claimDeletion(userId, retryOnly, operationId, requireBillingClearance);
   if (claim.status !== 'claimed') return claim;
   const deletionOperationId = claim.operation_id;
 

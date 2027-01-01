@@ -24,6 +24,15 @@ async function requireAuth(request, response, next) {
       });
       return response.status(401).json({ error: 'Account no longer exists' });
     }
+    if (user.get('deletion_status') === 'pending') {
+      response.clearCookie(config.sessionName, {
+        httpOnly: true,
+        secure: config.nodeEnv === 'production',
+        sameSite: 'strict',
+        path: '/'
+      });
+      return response.status(410).json({ error: 'Account deletion is being processed' });
+    }
     request.auth = { sub: String(user.id), role: user.get('role') };
     return next();
   } catch (_error) {

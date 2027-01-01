@@ -61,5 +61,8 @@ brevoSenderName: process.env.BREVO_SENDER_NAME || 'ComboMaster',
   flutterwaveSecretKey: process.env.FLUTTERWAVE_SECRET_KEY || '',
   flutterwaveWebhookSecretHash: process.env.FLUTTERWAVE_WEBHOOK_SECRET_HASH || '',
 
+  cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
+  cloudinaryApiKey: process.env.CLOUDINARY_API_KEY || '',
+  cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET || '',
   uploadDirectory: path.resolve(__dirname, '../../storage/uploads'),
 };

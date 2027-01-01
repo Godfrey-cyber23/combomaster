@@ -1923,7 +1923,8 @@
                 aria-label="Attach file" title="Attach file">
                 <i data-lucide="paperclip" class="w-5 h-5"></i>
               </button>
-              <input type="file" id="fileInput" style="display:none" accept="image/*,.pdf,.txt,.zip,.mp3,.mp4"
+              <input type="file" id="fileInput" style="display:none"
+                accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,application/zip,audio/mpeg,audio/ogg,audio/webm,video/mp4,video/webm"
                 onchange="handleFileSelected(event)">
               <textarea id="messageInput" class="form-input flex-1" placeholder="Message your coach…" rows="1"
                 maxlength="4000" style="resize:none;min-height:44px;max-height:120px" oninput="onComposerInput()"
@@ -1947,6 +1948,21 @@
       <div id="settingsView" class="view-pane space-y-5">
         <h1 class="font-display text-2xl font-semibold">Account Settings</h1>
         <div class="glass-card p-6 space-y-4">
+          <div class="flex flex-wrap items-center gap-4">
+            <img id="settingsAvatarPreview" alt="Profile photo" class="w-16 h-16 rounded-full object-cover"
+              style="display:none">
+            <div class="flex-1 min-w-[220px]">
+              <label class="text-sm block mb-1" for="profileAvatarFile">Profile photo</label>
+              <input type="file" id="profileAvatarFile" class="form-input" accept="image/jpeg,image/png,image/webp,image/gif"
+                onchange="previewProfileAvatar()">
+              <progress id="profileAvatarProgress" max="100" value="0" style="display:none;width:100%;margin-top:8px"></progress>
+              <p id="profileAvatarStatus" class="text-xs mt-1" role="status" style="color:var(--text-muted)"></p>
+            </div>
+            <div class="flex gap-2">
+              <button class="btn-outline px-3 py-2 rounded-xl text-sm" id="uploadAvatarBtn" onclick="uploadProfileAvatar()">Upload photo</button>
+              <button class="btn-neutral px-3 py-2 rounded-xl text-sm" id="removeAvatarBtn" onclick="removeProfileAvatar()">Remove</button>
+            </div>
+          </div>
           <div><label class="text-sm block mb-1">Full Name</label><input type="text" id="settingsName"
               class="form-input"></div>
           <div><label class="text-sm block mb-1">Email</label><input type="email" id="settingsEmail" class="form-input"
@@ -2015,6 +2031,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="assets/js/session.js" defer></script>
   <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/upload-client.js" defer></script>
 
   <script>
     (function () {
@@ -2040,6 +2057,7 @@
       const M = {
         messages: [],
         pendingAttachment: null,
+        failedAttachmentFile: null,
         replyTo: null,
         soundEnabled: true,
         typingEnabled: true,
@@ -2834,6 +2852,17 @@
               .join('');
 
           avatar.textContent = initials.toUpperCase();
+          if (state.profile?.avatar_url) {
+            avatar.style.backgroundImage = `url("${state.profile.avatar_url}?v=${Date.now()}")`;
+            avatar.style.backgroundSize = 'cover';
+            avatar.style.backgroundPosition = 'center';
+            avatar.style.color = 'transparent';
+          } else {
+            avatar.style.backgroundImage = '';
+            avatar.style.backgroundSize = '';
+            avatar.style.backgroundPosition = '';
+            avatar.style.color = '';
+          }
         }
 
         // Current date.
@@ -3203,6 +3232,9 @@
           <div class="list-row">
             <span class="font-semibold">${esc(p.weight_kg)} kg</span>
             <span class="text-xs" style="color:var(--text-muted)">${fmtDate(p.recorded_at)}</span>
+            ${p.photo_url ? `<a href="${esc(p.photo_url)}" target="_blank" rel="noopener" aria-label="View progress photo"><img src="${esc(p.photo_url)}" alt="Progress photo" class="w-10 h-10 rounded-lg object-cover"></a>` : ''}
+            <button type="button" class="btn-outline px-2 py-1 rounded-lg text-xs" onclick="openProgressPhotoModal(${Number(p.id)})">${p.photo_url ? 'Replace' : 'Add photo'}</button>
+            ${p.photo_url ? `<button type="button" class="btn-neutral px-2 py-1 rounded-lg text-xs" onclick="removeProgressPhoto(${Number(p.id)})">Remove</button>` : ''}
           </div>`).join('')
           : emptyState('activity', 'No measurements yet.');
         if (window.lucide) lucide.createIcons();
@@ -3213,6 +3245,13 @@
         <form onsubmit="event.preventDefault();submitLogWeight();" class="space-y-3">
           <div><label class="text-sm block mb-1">Weight (kg)</label>
             <input id="newWeightValue" type="number" step="0.1" min="20" max="400" class="form-input" required placeholder="82.5"></div>
+          <div><label class="text-sm block mb-1" for="newProgressPhoto">Progress photo (optional)</label>
+            <input id="newProgressPhoto" type="file" class="form-input" accept="image/jpeg,image/png,image/webp,image/gif"
+              onchange="previewNewProgressPhoto()">
+            <img id="newProgressPhotoPreview" alt="Progress photo preview" class="mt-2 max-h-40 rounded-xl" style="display:none">
+            <progress id="newProgressPhotoProgress" max="100" value="0" style="display:none;width:100%;margin-top:8px"></progress>
+            <p id="newProgressPhotoStatus" class="text-xs mt-1" role="status" style="color:var(--text-muted)"></p>
+          </div>
           <div class="flex gap-2 pt-1">
             <button type="button" class="btn-neutral flex-1 py-2 rounded-xl text-sm" onclick="closeModal()">Cancel</button>
             <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="logWeightSubmit">Save Weight</button>
@@ -3220,20 +3259,126 @@
         </form>`);
       };
 
+      window.previewNewProgressPhoto = function () {
+        const file = $('newProgressPhoto')?.files?.[0];
+        const image = $('newProgressPhotoPreview');
+        if (!image) return;
+        if (!file) { image.style.display = 'none'; return; }
+        try { window.UploadClient.validate(file); } catch (error) {
+          $('newProgressPhotoStatus').textContent = error.message;
+          $('newProgressPhotoStatus').style.color = 'var(--c-red)';
+          $('newProgressPhoto').value = '';
+          image.style.display = 'none';
+          return;
+        }
+        image.src = URL.createObjectURL(file);
+        image.style.display = 'block';
+        $('newProgressPhotoStatus').textContent = 'Photo selected. It will upload with this progress entry.';
+        $('newProgressPhotoStatus').style.color = 'var(--text-muted)';
+      };
+
       window.submitLogWeight = async function () {
         const val = $('newWeightValue').value;
         if (!val) { toast('Please enter a weight', 'warning'); return; }
         const btn = $('logWeightSubmit');
-        Loader.button(btn, true, 'Saving…');
+        const file = $('newProgressPhoto')?.files?.[0];
+        const progress = $('newProgressPhotoProgress');
+        const status = $('newProgressPhotoStatus');
+        if (progress) { progress.value = 0; progress.style.display = file ? 'block' : 'none'; }
+        Loader.button(btn, true, file ? 'Uploading…' : 'Saving…');
         try {
-          await apiCall('/client/progress', { method: 'POST', body: { weight_kg: Number(val) } });
+          if (file) {
+            await window.UploadClient.upload('/api/client/progress', file, {
+              fields: { weight_kg: Number(val) },
+              onProgress: (percent) => {
+                if (progress) progress.value = percent;
+                if (status) status.textContent = `Uploading photo… ${percent}%`;
+              }
+            });
+          } else {
+            await apiCall('/client/progress', { method: 'POST', body: { weight_kg: Number(val) } });
+          }
           closeModal();
           toast(`Logged ${val} kg`, 'success');
           await loadDashboard();
         } catch (err) {
+          if (file && status) {
+            status.textContent = `${err.message || 'Upload failed.'} Retry saving to upload the photo again.`;
+            status.style.color = 'var(--c-red)';
+          }
           if (!err.handled) toast(err.message || 'Could not log weight', 'error');
         } finally {
           Loader.button(btn, false);
+        }
+      };
+
+      window.openProgressPhotoModal = function (progressId) {
+        openModal('Progress Photo', `
+          <form onsubmit="event.preventDefault();saveProgressPhoto(${Number(progressId)})" class="space-y-3">
+            <label class="text-sm block">Choose a photo
+              <input id="replaceProgressPhoto" type="file" class="form-input mt-1" accept="image/jpeg,image/png,image/webp,image/gif"
+                onchange="previewReplaceProgressPhoto()">
+            </label>
+            <img id="replaceProgressPhotoPreview" alt="Photo preview" class="max-h-48 rounded-xl" style="display:none">
+            <progress id="replaceProgressPhotoProgress" max="100" value="0" style="display:none;width:100%"></progress>
+            <p id="replaceProgressPhotoStatus" class="text-xs" role="status"></p>
+            <div class="flex gap-2">
+              <button type="button" class="btn-neutral flex-1 py-2 rounded-xl" onclick="closeModal()">Cancel</button>
+              <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="replaceProgressPhotoBtn">Upload photo</button>
+            </div>
+          </form>`);
+      };
+
+      window.previewReplaceProgressPhoto = function () {
+        const file = $('replaceProgressPhoto')?.files?.[0];
+        if (!file) return;
+        const preview = $('replaceProgressPhotoPreview');
+        try { window.UploadClient.validate(file); } catch (error) {
+          $('replaceProgressPhotoStatus').textContent = error.message;
+          $('replaceProgressPhoto').value = '';
+          return;
+        }
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = 'block';
+      };
+
+      window.saveProgressPhoto = async function (progressId) {
+        const file = $('replaceProgressPhoto')?.files?.[0];
+        if (!file) { toast('Choose a photo first', 'warning'); return; }
+        const progress = $('replaceProgressPhotoProgress');
+        const status = $('replaceProgressPhotoStatus');
+        const button = $('replaceProgressPhotoBtn');
+        button.disabled = true;
+        button.textContent = 'Uploading…';
+        progress.style.display = 'block';
+        try {
+          await window.UploadClient.upload(`/api/client/progress/${encodeURIComponent(progressId)}/photo`, file, {
+            onProgress: (percent) => { progress.value = percent; status.textContent = `Uploading… ${percent}%`; }
+          });
+          closeModal();
+          toast('Progress photo saved', 'success');
+          await loadDashboard();
+        } catch (error) {
+          status.textContent = `${error.message} Select the file again or retry.`;
+          status.style.color = 'var(--c-red)';
+          button.disabled = false;
+          button.textContent = 'Retry upload';
+        }
+      };
+
+      window.removeProgressPhoto = async function (progressId) {
+        const ok = await showConfirm({
+          title: 'Remove progress photo?',
+          message: 'This removes the photo from this progress entry. Your weight record will remain.',
+          confirmText: 'Remove photo', cancelText: 'Keep photo', variant: 'danger', icon: 'trash-2'
+        });
+        if (!ok) return;
+        try {
+          const result = await apiCall(`/client/progress/${encodeURIComponent(progressId)}/photo`, { method: 'DELETE' });
+          toast(result?.cleanup_pending ? 'Photo removed; Cloudinary cleanup is queued for retry.' : 'Progress photo removed', result?.cleanup_pending ? 'warning' : 'success');
+          await loadDashboard();
+        } catch (error) {
+          toast(error.message || 'Could not remove photo', 'error');
         }
       };
 
@@ -3361,7 +3506,7 @@
       window.clearConversation = async function () {
         const ok = await showConfirm({
           title: 'Clear conversation?',
-          message: 'This removes every message in this chat on your end. Your coach keeps their copy.',
+          message: 'This permanently removes messages and attachments from this conversation for you and your coach.',
           confirmText: 'Clear',
           cancelText: 'Cancel',
           variant: 'danger',
@@ -3374,7 +3519,9 @@
           state.messages = [];
           M.lastCoachMessageId = null;
           cancelReply();
-          cancelAttachment();
+          M.pendingAttachment = null;
+          M.failedAttachmentFile = null;
+          updateAttachmentPreview();
           renderMessages();
           toast('Conversation cleared', 'success');
         } catch (err) {
@@ -3388,37 +3535,60 @@
         event.target.value = '';
         if (!file) return;
         if (!M.attachmentsEnabled) { toast('Attachments disabled', 'warning'); return; }
-        if (file.size > 10 * 1024 * 1024) { toast('File too large (max 10 MB)', 'error'); return; }
+        try {
+          window.UploadClient.validate(file, { chat: true });
+        } catch (error) {
+          toast(error.message, 'error');
+          return;
+        }
+        M.failedAttachmentFile = file;
+        await uploadSelectedChatAttachment(file);
+      };
 
+      async function uploadSelectedChatAttachment(file) {
         const preview = $('attachmentPreview');
         if (!preview) return;
+        const localPreview = file.type.startsWith('image/') ? URL.createObjectURL(file) : '';
         preview.style.display = 'flex';
-        preview.innerHTML = `<div class="attach-chip loading"><span class="spinner" style="width:12px;height:12px"></span> Uploading ${esc(file.name)}…</div>`;
-
+        preview.innerHTML = `<div class="attach-chip loading">${localPreview ? `<img src="${localPreview}" alt="Preview" class="w-8 h-8 rounded object-cover">` : '<span class="spinner" style="width:12px;height:12px"></span>'}<span>Uploading ${esc(file.name)}… 0%</span></div>`;
         try {
-          const fd = new FormData();
-          fd.append('file', file);
-          const res = await fetch('/api/client/messages/attachments', { method: 'POST', credentials: 'same-origin', body: fd });
-          if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Upload failed (${res.status})`);
-          const data = await res.json();
+          const data = await window.UploadClient.upload('/api/client/messages/attachments', file, {
+            chat: true,
+            onProgress: (percent) => {
+              const label = preview.querySelector('.attach-chip span:last-child');
+              if (label) label.textContent = `Uploading ${file.name}… ${percent}%`;
+            }
+          });
           M.pendingAttachment = data.attachment;
+          M.failedAttachmentFile = null;
           updateAttachmentPreview();
-          toast('File ready to send', 'success');
-        } catch (err) {
-          preview.innerHTML = `<div class="attach-chip error">Upload failed</div>`;
-          if (!err.handled) toast(err.message || 'Upload failed', 'error');
-          setTimeout(() => { preview.style.display = 'none'; }, 2000);
+          toast('File uploaded and ready to send', 'success');
+        } catch (error) {
+          preview.innerHTML = `<div class="attach-chip error"><span>${esc(error.message)}</span><button type="button" onclick="retryChatAttachment()">Retry</button></div>`;
+          toast(error.message || 'Upload failed', 'error');
+        } finally {
+          if (localPreview) URL.revokeObjectURL(localPreview);
         }
+      }
+
+      window.retryChatAttachment = function () {
+        if (M.failedAttachmentFile) uploadSelectedChatAttachment(M.failedAttachmentFile);
       };
 
       function updateAttachmentPreview() {
         const preview = $('attachmentPreview');
         if (!preview) return;
-        if (!M.pendingAttachment) { preview.style.display = 'none'; preview.innerHTML = ''; return; }
+        if (!M.pendingAttachment) {
+          if (M.failedAttachmentFile) return;
+          preview.style.display = 'none';
+          preview.innerHTML = '';
+          return;
+        }
         const a = M.pendingAttachment;
         preview.style.display = 'flex';
         preview.innerHTML = `
           <div class="attach-chip">
+            ${a.mime_type?.startsWith('image/') ? `<img src="${esc(a.url)}" alt="Attachment preview" class="w-8 h-8 rounded object-cover">` : ''}
             <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
             <span>${esc(a.original_name)}</span>
             <button onclick="cancelAttachment()" aria-label="Remove"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
@@ -3427,7 +3597,19 @@
       }
       window.updateAttachmentPreview = updateAttachmentPreview;
 
-      window.cancelAttachment = function () { M.pendingAttachment = null; updateAttachmentPreview(); };
+      window.cancelAttachment = async function () {
+        if (M.pendingAttachment) {
+          try {
+            await apiCall(`/client/messages/attachments/${encodeURIComponent(M.pendingAttachment.id)}`, { method: 'DELETE' });
+          } catch (error) {
+            toast(error.message || 'Could not remove the uploaded attachment', 'error');
+            return;
+          }
+        }
+        M.pendingAttachment = null;
+        M.failedAttachmentFile = null;
+        updateAttachmentPreview();
+      };
 
       function toggleEmojiPicker() {
         const picker = $('emojiPicker');
@@ -3793,7 +3975,90 @@
         $('settingsEmail').value = state.profile.email || state.user?.email || '';
         $('settingsHeight').value = state.profile.height_cm || '';
         $('settingsWeight').value = state.stats.latestWeightKg || '';
+        const preview = $('settingsAvatarPreview');
+        if (preview) {
+          preview.hidden = !state.profile.avatar_url;
+          preview.style.display = state.profile.avatar_url ? 'block' : 'none';
+          if (state.profile.avatar_url) preview.src = `${state.profile.avatar_url}?v=${Date.now()}`;
+        }
       }
+
+      window.previewProfileAvatar = function () {
+        const file = $('profileAvatarFile')?.files?.[0];
+        if (!file) return;
+        const status = $('profileAvatarStatus');
+        try { window.UploadClient.validate(file); } catch (error) {
+          status.textContent = error.message;
+          status.style.color = 'var(--c-red)';
+          $('profileAvatarFile').value = '';
+          return;
+        }
+        const preview = $('settingsAvatarPreview');
+        preview.src = URL.createObjectURL(file);
+        preview.hidden = false;
+        preview.style.display = 'block';
+        status.textContent = 'Preview ready. Upload to save your profile photo.';
+        status.style.color = 'var(--text-muted)';
+      };
+
+      window.uploadProfileAvatar = async function () {
+        const file = $('profileAvatarFile')?.files?.[0];
+        const status = $('profileAvatarStatus');
+        const progress = $('profileAvatarProgress');
+        const button = $('uploadAvatarBtn');
+        if (!file) { status.textContent = 'Choose a photo first.'; return; }
+        button.disabled = true;
+        button.textContent = 'Uploading…';
+        progress.value = 0;
+        progress.style.display = 'block';
+        try {
+          const result = await window.UploadClient.upload('/api/client/profile/avatar', file, {
+            onProgress: (percent) => {
+              progress.value = percent;
+              status.textContent = `Uploading securely… ${percent}%`;
+            }
+          });
+          state.profile.avatar_url = result.avatar_url;
+          status.textContent = 'Profile photo uploaded and saved.';
+          status.style.color = 'var(--c-green)';
+          $('profileAvatarFile').value = '';
+          updateProfileHeader();
+          await loadDashboard();
+          toast('Profile photo updated', 'success');
+        } catch (error) {
+          status.textContent = `${error.message} Your selected file is available to retry.`;
+          status.style.color = 'var(--c-red)';
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Upload photo';
+          progress.style.display = 'none';
+        }
+      };
+
+      window.removeProfileAvatar = async function () {
+        if (!state.profile.avatar_url) return;
+        const ok = await showConfirm({
+          title: 'Remove profile photo?',
+          message: 'Your profile photo will be removed. Your account and fitness records will remain.',
+          confirmText: 'Remove photo', cancelText: 'Keep photo', variant: 'danger', icon: 'trash-2'
+        });
+        if (!ok) return;
+        const button = $('removeAvatarBtn');
+        Loader.button(button, true, 'Removing…');
+        try {
+          const result = await apiCall('/client/profile/avatar', { method: 'DELETE' });
+          state.profile.avatar_url = null;
+          $('settingsAvatarPreview').src = '';
+          $('settingsAvatarPreview').style.display = 'none';
+          $('profileAvatarStatus').textContent = 'Profile photo removed.';
+          updateProfileHeader();
+          toast(result?.cleanup_pending ? 'Photo removed; Cloudinary cleanup is queued for retry.' : 'Profile photo removed', result?.cleanup_pending ? 'warning' : 'success');
+        } catch (error) {
+          toast(error.message || 'Could not remove profile photo', 'error');
+        } finally {
+          Loader.button(button, false);
+        }
+      };
 
       async function loadEmailConsent() {
         try {

@@ -1480,7 +1480,8 @@
                                         <i data-lucide="paperclip" class="w-5 h-5"></i>
                                     </button>
                                     <input type="file" id="fileInput" style="display:none"
-                                        accept="image/*,.pdf,.txt,.zip,.mp3,.mp4" onchange="handleFileSelected(event)">
+                                        accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,application/zip,audio/mpeg,audio/ogg,audio/webm,video/mp4,video/webm"
+                                        onchange="handleFileSelected(event)">
                                     <textarea id="chatReplyInput" class="form-input flex-1"
                                         placeholder="Reply to your client… (Shift+Enter for newline)" rows="1"
                                         maxlength="4000" style="resize:none;min-height:44px;max-height:120px"
@@ -1746,12 +1747,31 @@
 
             <!-- ═════ CONTENT / CMS ═════ -->
             <div id="contentView" class="view-pane space-y-5">
-                <div class="flex flex-wrap justify-between items-center gap-3">
-                    <h1 class="font-display text-2xl font-semibold">Content / CMS</h1>
-                    <button class="btn-gold px-4 py-2 rounded-xl text-sm flex items-center gap-2"
-                        onclick="openContentModal()"><i data-lucide="plus" class="w-4 h-4"></i> Add Content</button>
+                <h1 class="font-display text-2xl font-semibold">Website Content &amp; Images</h1>
+                <div class="glass-card p-6 space-y-4">
+                    <p class="text-sm" style="color:var(--text-muted)">Use the page editor to upload and manage website images. Uploads are stored in Cloudinary and linked to the saved content item.</p>
+                    <p class="text-sm">Open a page, then choose <strong>Edit this page</strong> at the bottom-right while signed in as staff.</p>
+                    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <a class="btn-outline px-4 py-3 rounded-xl text-sm" href="/" target="_blank" rel="noopener">Home page</a>
+                        <a class="btn-outline px-4 py-3 rounded-xl text-sm" href="/about.html" target="_blank" rel="noopener">About page</a>
+                        <a class="btn-outline px-4 py-3 rounded-xl text-sm" href="/services.html" target="_blank" rel="noopener">Services page</a>
+                        <a class="btn-outline px-4 py-3 rounded-xl text-sm" href="/membership.html" target="_blank" rel="noopener">Membership page</a>
+                        <a class="btn-outline px-4 py-3 rounded-xl text-sm" href="/mealplans.html" target="_blank" rel="noopener">Meal plans</a>
+                        <a class="btn-outline px-4 py-3 rounded-xl text-sm" href="/shop.html" target="_blank" rel="noopener">Shop</a>
+                        <a class="btn-outline px-4 py-3 rounded-xl text-sm" href="/transformations.html" target="_blank" rel="noopener">Transformations</a>
+                        <a class="btn-outline px-4 py-3 rounded-xl text-sm" href="/contact.html" target="_blank" rel="noopener">Contact page</a>
+                    </div>
                 </div>
-                <div id="contentList" class="space-y-3"></div>
+                <div class="glass-card p-6 space-y-3">
+                    <div class="flex flex-wrap justify-between items-center gap-3">
+                        <div>
+                            <h2 class="font-semibold">Cloudinary cleanup retries</h2>
+                            <p class="text-xs mt-1" style="color:var(--text-muted)">Failed asset removals are kept without member details and can be retried safely.</p>
+                        </div>
+                        <button class="btn-outline px-4 py-2 rounded-xl text-sm" onclick="loadUploadCleanup()">Refresh</button>
+                    </div>
+                    <div id="uploadCleanupList" class="space-y-2 text-sm" role="status">Open this section to check for failed cleanup operations.</div>
+                </div>
             </div>
 
             <!-- ═════ SETTINGS ═════ -->
@@ -1834,6 +1854,7 @@
     <script src="assets/js/loader.js" defer></script>
     <script src="assets/js/session.js" defer></script>
     <script src="assets/js/api.js" defer></script>
+    <script src="assets/js/upload-client.js" defer></script>
 
     <script>
         (function () {
@@ -1848,6 +1869,7 @@
                 activeUserId: null,
                 messages: [],
                 pendingAttachment: null,
+                failedAttachmentFile: null,
                 replyTo: null,
                 soundEnabled: true,
                 typingEnabled: true,
@@ -2300,10 +2322,9 @@
                 payments: [],
                 subscriptions: [],
                 planCatalog: [],
-                content: [],
                 notifications: null,
                 lastClientDetail: null,
-                loaded: { dashboard: false, clients: false, bookings: false, messages: false, 'meal-plans': false, 'workout-plans': false, services: false, programs: false, payments: false, subscriptions: false, 'account-deletions': false, content: false, settings: false },
+                loaded: { dashboard: false, clients: false, bookings: false, messages: false, 'meal-plans': false, 'workout-plans': false, services: false, programs: false, payments: false, subscriptions: false, 'account-deletions': false, settings: false },
                 booted: false
             };
 
@@ -2466,7 +2487,7 @@
             }
 
             /* ── nav ────────────────────────────────── */
-            const SECTION_TITLES = { dashboard: 'Dashboard', clients: 'Clients', bookings: 'Bookings', messages: 'Messages', 'meal-plans': 'Meal Plans', 'workout-plans': 'Workout Plans', services: 'Services', programs: 'Programs', payments: 'Payments', subscriptions: 'Subscriptions', 'account-deletions': 'Account Deletions', content: 'Content / CMS', settings: 'Settings' };
+            const SECTION_TITLES = { dashboard: 'Dashboard', clients: 'Clients', bookings: 'Bookings', messages: 'Messages', 'meal-plans': 'Meal Plans', 'workout-plans': 'Workout Plans', services: 'Services', programs: 'Programs', payments: 'Payments', subscriptions: 'Subscriptions', 'account-deletions': 'Account Deletions', content: 'Website Content & Images', settings: 'Settings' };
             const SECTION_VIEWS = { dashboard: 'dashboardView', clients: 'clientsView', bookings: 'bookingsView', messages: 'messagesView', 'meal-plans': 'mealPlansView', 'workout-plans': 'workoutPlansView', services: 'servicesView', programs: 'programsView', payments: 'paymentsView', subscriptions: 'subscriptionsView', 'account-deletions': 'accountDeletionsView', content: 'contentView', settings: 'settingsView' };
 
             function switchSection(section) {
@@ -2502,7 +2523,7 @@
                     if (section === 'payments') loadPayments();
                     if (section === 'subscriptions') loadSubscriptions();
                     if (section === 'account-deletions') loadAccountDeletions();
-                    if (section === 'content') loadContent();
+                    if (section === 'content') loadUploadCleanup();
                     if (section === 'settings') loadSettings();
                 }
             }
@@ -2670,7 +2691,7 @@
                 if (action === 'new-plan') { switchSection('meal-plans'); setTimeout(() => openMealPlanModal(), 150); return; }
                 if (action === 'new-workout') { switchSection('workout-plans'); setTimeout(() => openWorkoutPlanModal(), 150); return; }
                 if (action === 'new-program') { switchSection('programs'); setTimeout(() => openProgramModal(), 150); return; }
-                if (action === 'new-content') { switchSection('content'); setTimeout(() => openContentModal(), 150); return; }
+                if (action === 'new-content') { switchSection('content'); return; }
                 if (action === 'message') { switchSection('messages'); return; }
                 if (action === 'pending') {
                     switchSection('bookings');
@@ -4325,9 +4346,14 @@
 
             /* ── open thread (enhanced) ─────────────────── */
             window.openChatThread = async function (userId) {
+                if (M.activeUserId && M.pendingAttachment) {
+                    try { await cancelAttachment(); }
+                    catch (_error) { return; }
+                }
                 M.activeUserId = userId;
                 M.replyTo = null;
                 M.pendingAttachment = null;
+                M.failedAttachmentFile = null;
                 M.messages = [];
                 cancelReply();
                 updateAttachmentPreview();
@@ -4627,38 +4653,60 @@
                 event.target.value = '';
                 if (!file) return;
                 if (!M.attachmentsEnabled) { toast('Attachments disabled in settings', 'warning'); return; }
-                if (file.size > 10 * 1024 * 1024) { toast('File too large (max 10 MB)', 'error'); return; }
+                if (!M.activeUserId) return toast('Choose a client conversation first', 'warning');
+                try { window.UploadClient.validate(file, { chat: true }); }
+                catch (error) { return toast(error.message, 'error'); }
+                M.failedAttachmentFile = file;
+                await uploadSelectedChatAttachment(file);
+            };
 
+            async function uploadSelectedChatAttachment(file) {
                 const preview = $('attachmentPreview');
+                const localPreview = file.type.startsWith('image/') ? URL.createObjectURL(file) : '';
                 preview.style.display = 'flex';
-                preview.innerHTML = `<div class="attach-chip loading"><div class="spinner" style="width:12px;height:12px"></div> Uploading ${esc(file.name)}…</div>`;
-
+                preview.innerHTML = `<div class="attach-chip loading">${localPreview ? `<img src="${localPreview}" alt="Preview" class="w-8 h-8 rounded object-cover">` : '<span class="spinner" style="width:12px;height:12px"></span>'}<span>Uploading ${esc(file.name)}… 0%</span></div>`;
                 try {
-                    const fd = new FormData();
-                    fd.append('file', file);
-                    const res = await fetch(`/api/admin/messages/${encodeURIComponent(M.activeUserId)}/attachments`, {
-                        method: 'POST', credentials: 'same-origin', body: fd
-                    });
-                    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Upload failed (${res.status})`);
-                    const data = await res.json();
+                    const data = await window.UploadClient.upload(
+                        `/api/admin/messages/${encodeURIComponent(M.activeUserId)}/attachments`,
+                        file,
+                        {
+                            chat: true,
+                            onProgress: (percent) => {
+                                const label = preview.querySelector('.attach-chip span:last-child');
+                                if (label) label.textContent = `Uploading ${file.name}… ${percent}%`;
+                            }
+                        }
+                    );
                     M.pendingAttachment = data.attachment;
+                    M.failedAttachmentFile = null;
                     updateAttachmentPreview();
-                    toast('File ready to send', 'success');
-                } catch (err) {
-                    preview.innerHTML = `<div class="attach-chip error">Upload failed</div>`;
-                    toast(err.message || 'Upload failed', 'error');
-                    setTimeout(() => { preview.style.display = 'none'; }, 2000);
+                    toast('File uploaded and ready to send', 'success');
+                } catch (error) {
+                    preview.innerHTML = `<div class="attach-chip error"><span>${esc(error.message)}</span><button type="button" onclick="retryChatAttachment()">Retry</button></div>`;
+                    toast(error.message || 'Upload failed', 'error');
+                } finally {
+                    if (localPreview) URL.revokeObjectURL(localPreview);
                 }
+            }
+
+            window.retryChatAttachment = function () {
+                if (M.failedAttachmentFile) uploadSelectedChatAttachment(M.failedAttachmentFile);
             };
 
             function updateAttachmentPreview() {
                 const preview = $('attachmentPreview');
                 if (!preview) return;
-                if (!M.pendingAttachment) { preview.style.display = 'none'; preview.innerHTML = ''; return; }
+                if (!M.pendingAttachment) {
+                    if (M.failedAttachmentFile) return;
+                    preview.style.display = 'none';
+                    preview.innerHTML = '';
+                    return;
+                }
                 const a = M.pendingAttachment;
                 preview.style.display = 'flex';
                 preview.innerHTML = `
                   <div class="attach-chip">
+                    ${a.mime_type?.startsWith('image/') ? `<img src="${esc(a.url)}" alt="Attachment preview" class="w-8 h-8 rounded object-cover">` : ''}
                     <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
                     <span>${esc(a.original_name)}</span>
                     <button onclick="cancelAttachment()" aria-label="Remove"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
@@ -4666,7 +4714,19 @@
                 if (window.lucide) lucide.createIcons();
             }
 
-            window.cancelAttachment = function () { M.pendingAttachment = null; updateAttachmentPreview(); };
+            window.cancelAttachment = async function () {
+                if (M.pendingAttachment && M.activeUserId) {
+                    try {
+                        await apiCall(`/admin/messages/${encodeURIComponent(M.activeUserId)}/attachments/${encodeURIComponent(M.pendingAttachment.id)}`, { method: 'DELETE' });
+                    } catch (error) {
+                        toast(error.message || 'Could not remove the uploaded attachment', 'error');
+                        throw error;
+                    }
+                }
+                M.pendingAttachment = null;
+                M.failedAttachmentFile = null;
+                updateAttachmentPreview();
+            };
 
             window.toggleEmojiPicker = function () {
                 const picker = $('emojiPicker');
@@ -4778,7 +4838,7 @@
                 const client = state.clients.find(c => Number(c.id) === Number(M.activeUserId));
                 const ok = await showConfirm({
                     title: 'Clear conversation with ' + (client?.name || 'this client') + '?',
-                    message: 'This removes every message in this thread on your end. The client keeps their copy.',
+                    message: 'This permanently removes messages and attachments from this conversation for you and the client.',
                     confirmText: 'Clear',
                     cancelText: 'Cancel',
                     variant: 'danger',
@@ -4790,7 +4850,9 @@
                     M.messages = [];
                     if (state.threads) state.threads[M.activeUserId] = [];
                     cancelReply();
-                    cancelAttachment();
+                    M.pendingAttachment = null;
+                    M.failedAttachmentFile = null;
+                    updateAttachmentPreview();
                     renderChatMessages();
                     toast('Conversation cleared', 'success');
                 } catch (err) {
@@ -5086,7 +5148,9 @@
             const SVC = {
                 items: [],
                 activeTimer: null,
-                imageFile: null
+                imageFile: null,
+                imageAssetId: null,
+                originalImageAssetId: null
             };
 
             /* ---- fetch ---- */
@@ -5274,13 +5338,16 @@
       </label>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label class="block text-xs">Image URL
-          <input id="svcImageUrl" class="form-input w-full mt-1"
-            value="${esc(v('image_url'))}" placeholder="https://…">
+        <label class="block text-xs">Current image URL
+          <input id="svcImageUrl" class="form-input w-full mt-1" readonly
+            value="${esc(v('image_url'))}" placeholder="Upload an image below">
         </label>
         <div class="text-xs">Upload image
-          <input id="svcImageFile" class="form-input w-full mt-1" type="file" accept="image/*">
-          <p class="text-[0.65rem] mt-1" style="color:var(--text-muted)">Uploading overrides the URL above.</p>
+          <input id="svcImageFile" class="form-input w-full mt-1" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+          <img id="svcImagePreview" src="${esc(v('image_url'))}" alt="Service image preview" class="mt-2 max-h-36 rounded-xl" style="${v('image_url') ? '' : 'display:none'}">
+          <progress id="svcImageProgress" max="100" value="0" style="display:none;width:100%;margin-top:8px"></progress>
+          <p id="svcImageStatus" class="text-[0.65rem] mt-1" role="status" style="color:var(--text-muted)">JPEG, PNG, WebP or GIF; maximum 5 MB.</p>
+          <button type="button" class="btn-neutral px-3 py-1 rounded-lg text-xs mt-1" onclick="removeServiceImage()">Remove image</button>
         </div>
       </div>
 
@@ -5344,7 +5411,22 @@
                 // Track selected file
                 $('svcImageFile')?.addEventListener('change', (e) => {
                     SVC.imageFile = e.target.files?.[0] || null;
+                    if (!SVC.imageFile) return;
+                    try { window.UploadClient.validate(SVC.imageFile); }
+                    catch (error) {
+                        $('svcImageStatus').textContent = error.message;
+                        $('svcImageStatus').style.color = 'var(--c-red)';
+                        e.target.value = '';
+                        SVC.imageFile = null;
+                        return;
+                    }
+                    $('svcImagePreview').src = URL.createObjectURL(SVC.imageFile);
+                    $('svcImagePreview').style.display = 'block';
+                    $('svcImageStatus').textContent = 'Preview ready. Save to upload and publish this image.';
+                    $('svcImageStatus').style.color = 'var(--text-muted)';
                 });
+                SVC.imageAssetId = editing?.image_asset_id || null;
+                SVC.originalImageAssetId = editing?.image_asset_id || null;
 
                 // Submit
                 setTimeout(() => {
@@ -5356,6 +5438,24 @@
             }
             window.openServiceModal = openServiceModal;
 
+            window.removeServiceImage = async function () {
+                if (SVC.imageAssetId && Number(SVC.imageAssetId) !== Number(SVC.originalImageAssetId)) {
+                    try {
+                        await apiCall(`/admin/uploads/${encodeURIComponent(SVC.imageAssetId)}`, { method: 'DELETE' });
+                    } catch (error) {
+                        toast(error.message || 'Could not discard staged image', 'error');
+                        return;
+                    }
+                }
+                SVC.imageFile = null;
+                SVC.imageAssetId = null;
+                $('svcImageFile').value = '';
+                $('svcImageUrl').value = '';
+                $('svcImagePreview').src = '';
+                $('svcImagePreview').style.display = 'none';
+                $('svcImageStatus').textContent = 'Image removed. Save the service to apply the change.';
+            };
+
             /* ---- save (create or update) ---- */
             async function saveService(editing) {
                 const btn = $('svcSaveBtn');
@@ -5364,22 +5464,24 @@
 
                 try {
                     let imageUrl = $('svcImageUrl').value.trim();
+                    let imageAssetId = SVC.imageAssetId;
 
-                    // If a file was chosen, upload first
                     if (SVC.imageFile) {
-                        const fd = new FormData();
-                        fd.append('file', SVC.imageFile);
-                        const r = await fetch('/api/admin/plans/upload', {
-                            method: 'POST',
-                            body: fd,
-                            credentials: 'same-origin'
+                        const progress = $('svcImageProgress');
+                        progress.style.display = 'block';
+                        const uploadResult = await window.UploadClient.upload('/api/admin/plans/upload', SVC.imageFile, {
+                            onProgress: (percent) => {
+                                progress.value = percent;
+                                $('svcImageStatus').textContent = `Uploading to Cloudinary… ${percent}%`;
+                            }
                         });
-                        if (!r.ok) {
-                            const t = await r.text();
-                            throw new Error(t || 'Image upload failed');
-                        }
-                        const j = await r.json();
-                        imageUrl = j.url || imageUrl;
+                        imageUrl = uploadResult.secure_url;
+                        imageAssetId = uploadResult.id;
+                        SVC.imageAssetId = imageAssetId;
+                        SVC.imageFile = null;
+                        $('svcImageFile').value = '';
+                        $('svcImageStatus').textContent = 'Uploaded to Cloudinary. Save the service to link this image.';
+                        progress.style.display = 'none';
                     }
 
                     const payload = {
@@ -5387,6 +5489,7 @@
                         name: $('svcName').value.trim(),
                         description: $('svcDesc').value.trim(),
                         image_url: imageUrl,
+                        image_asset_id: imageAssetId,
                         price: Number($('svcPrice').value) || 0,
                         price_unit: $('svcPriceUnit').value || 'one-time',
                         tag: $('svcTag').value.trim(),
@@ -5930,152 +6033,37 @@
                 }
             }
 
-            /* ═══════════════════════════════════════
-               CONTENT / CMS
-               ═══════════════════════════════════════ */
-            async function loadContent() {
-                Loader.showTop();
-                Loader.skeleton('contentList', { rows: 4, height: 80 });
-                try {
-                    const data = await apiCall('/admin/content');
-                    state.content = data.items || data.content || [];
-                    renderContent();
-                    state.loaded.content = true;
-                } catch (err) {
-                    if (err.status === 401) return location.replace('login.html');
-                    toast(err.message || 'Could not load content', 'error');
-                } finally { Loader.hideTop(); }
-            }
-            function renderContent() {
-                const host = $('contentList');
+            async function loadUploadCleanup() {
+                const host = $('uploadCleanupList');
                 if (!host) return;
-                const items = state.content || [];
-                if (!items.length) {
-                    host.innerHTML = `<div class="empty-state"><i data-lucide="file-text"></i><span>No content yet. Add some.</span></div>`;
-                    if (window.lucide) lucide.createIcons();
-                    return;
-                }
-                const groups = {};
-                items.forEach(it => {
-                    const key = (it.page || 'general') + ' / ' + (it.section || 'main');
-                    (groups[key] = groups[key] || []).push(it);
-                });
-                host.innerHTML = Object.entries(groups).map(([key, list]) => `
-                    <div class="glass-card p-4">
-                        <h3 class="font-display text-sm font-semibold text-gold mb-2 uppercase tracking-wide">${esc(key)}</h3>
-                        <div class="space-y-2">
-                            ${list.map(it => `
-                                <div class="flex justify-between items-center gap-2 p-2 rounded" style="background:var(--bg-secondary)">
-                                    <div class="min-w-0">
-                                        <p class="font-medium truncate">${esc(it.title || '(untitled)')}</p>
-                                        <p class="text-xs truncate" style="color:var(--text-muted)">${esc((it.body || '').slice(0, 90))}</p>
-                                    </div>
-                                    <div class="flex gap-1 flex-shrink-0">
-                                        <button class="icon-btn" onclick="openContentModal(${it.id})" title="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                                        <button class="icon-btn" onclick="deleteContent(${it.id})" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                                    </div>
-                                </div>`).join('')}
-                        </div>
-                    </div>`).join('');
-                if (window.lucide) lucide.createIcons();
-            }
-            window.renderContent = renderContent;
-
-            window.openContentModal = function (id) {
-                const editing = id != null ? (state.content || []).find(c => Number(c.id) === Number(id)) : null;
-                openModal((editing ? 'Edit' : 'Add') + ' Content', `
-                    <form id="contentForm" class="space-y-3">
-                        <div class="flex gap-2">
-                            <label class="block text-xs flex-1">Page
-                                <input id="ctPage" class="form-input w-full mt-1" maxlength="60" value="${esc(editing ? editing.page : '')}" placeholder="home / about / services">
-                            </label>
-                            <label class="block text-xs" style="width:140px">Section
-                                <input id="ctSection" class="form-input w-full mt-1" maxlength="60" value="${esc(editing ? editing.section : '')}">
-                            </label>
-                        </div>
-                        <label class="block text-xs">Title
-                            <input id="ctTitle" class="form-input w-full mt-1" maxlength="160" value="${esc(editing ? editing.title : '')}">
-                        </label>
-                        <label class="block text-xs">Body
-                            <textarea id="ctBody" class="form-input w-full mt-1" rows="4" maxlength="2000">${esc(editing ? editing.body : '')}</textarea>
-                        </label>
-                        <label class="block text-xs">Image URL
-                            <div class="flex gap-2 mt-1">
-                                <input id="ctImage" class="form-input flex-1" value="${esc(editing ? editing.image_url : '')}" placeholder="https://…">
-                                <button type="button" class="btn-outline px-3 rounded-xl text-sm flex items-center gap-1" id="ctUploadBtn" onclick="uploadContentImage()"><i data-lucide="upload" class="w-4 h-4"></i></button>
-                                <input type="file" id="ctFileInput" accept="image/*" style="display:none">
-                            </div>
-                        </label>
-                        <label class="block text-xs">Sort order
-                            <input id="ctSort" class="form-input w-full mt-1" type="number" min="0" value="${esc(editing ? (editing.sort_order != null ? editing.sort_order : 0) : 0)}">
-                        </label>
-                        <div class="flex gap-2">
-                            <button type="button" class="btn-neutral flex-1 py-2 rounded-xl" onclick="closeModal()">Cancel</button>
-                            <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="ctSaveBtn">Save</button>
-                        </div>
-                    </form>
-                `);
-                setTimeout(() => {
-                    $('contentForm').addEventListener('submit', async (e) => {
-                        e.preventDefault();
-                        const btn = $('ctSaveBtn');
-                        Loader.button(btn, true, 'Saving…');
-                        const payload = {
-                            page: $('ctPage').value.trim(),
-                            section: $('ctSection').value.trim(),
-                            title: $('ctTitle').value.trim(),
-                            body: $('ctBody').value.trim(),
-                            image_url: $('ctImage').value.trim(),
-                            sort_order: Number($('ctSort').value) || 0
-                        };
-                        try {
-                            if (editing) await apiCall('/admin/content/' + encodeURIComponent(editing.id), { method: 'PUT', body: payload });
-                            else await apiCall('/admin/content', { method: 'POST', body: payload });
-                            toast('Content saved', 'success');
-                            closeModal();
-                            await loadContent();
-                        } catch (err) { toast(err.message || 'Could not save content', 'error'); Loader.button(btn, false); }
-                    });
-                }, 40);
-            };
-
-            window.uploadContentImage = async function () {
-                const input = $('ctFileInput');
-                if (!input) return;
-                input.onchange = async (e) => {
-                    const file = e.target.files && e.target.files[0];
-                    e.target.value = '';
-                    if (!file) return;
-                    const btn = $('ctUploadBtn');
-                    Loader.button(btn, true, 'Uploading…');
-                    try {
-                        const fd = new FormData();
-                        fd.append('file', file);
-                        const res = await fetch('/api/admin/uploads', { method: 'POST', credentials: 'same-origin', body: fd });
-                        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Upload failed (${res.status})`);
-                        const data = await res.json();
-                        const url = data.url || data.image_url || (data.attachment && data.attachment.url);
-                        if (!url) throw new Error('No URL returned');
-                        $('ctImage').value = url;
-                        toast('Image uploaded', 'success');
-                    } catch (err) {
-                        toast(err.message || 'Upload failed', 'error');
-                    } finally {
-                        Loader.button(btn, false);
-                    }
-                };
-                input.click();
-            };
-
-            window.deleteContent = async function (id) {
-                const ok = await showConfirm({ title: 'Delete this content?', message: 'This cannot be undone.', confirmText: 'Delete', variant: 'danger', icon: 'trash-2' });
-                if (!ok) return;
+                host.textContent = 'Loading cleanup operations…';
                 try {
-                    await apiCall('/admin/content/' + encodeURIComponent(id), { method: 'DELETE' });
-                    toast('Content deleted', 'success');
-                    await loadContent();
-                } catch (err) { toast(err.message || 'Could not delete', 'error'); }
-            };
+                    const { uploads = [] } = await apiCall('/admin/uploads/cleanup-failures');
+                    if (!uploads.length) {
+                        host.textContent = 'No failed Cloudinary cleanup operations.';
+                        return;
+                    }
+                    host.innerHTML = uploads.map((upload) => `
+                        <div class="flex flex-wrap justify-between items-center gap-3 p-3 rounded-xl" style="background:var(--bg-secondary)">
+                            <span>${esc(upload.scope)} · ${esc(upload.status)} · ${esc(upload.updated_at ? fmtDate(upload.updated_at) : 'Date unavailable')}</span>
+                            <button class="btn-outline px-3 py-1 rounded-lg text-xs" onclick="retryUploadCleanup('${esc(upload.id)}')">Retry deletion</button>
+                        </div>`).join('');
+                } catch (error) {
+                    host.textContent = error.message || 'Could not load upload cleanup operations.';
+                }
+            }
+
+            async function retryUploadCleanup(id) {
+                try {
+                    const result = await apiCall(`/admin/uploads/${encodeURIComponent(id)}/retry-delete`, {
+                        method: 'POST', body: {}
+                    });
+                    toast(result.deleted ? 'Cloudinary asset removed.' : 'Asset is still in use and was not deleted.', result.deleted ? 'success' : 'warning');
+                    await loadUploadCleanup();
+                } catch (error) {
+                    toast(error.message || 'Could not retry asset deletion', 'error');
+                }
+            }
 
             /* ═══════════════════════════════════════
                CLIENT EDIT/DELETE + BOOKING DELETE
@@ -6224,7 +6212,10 @@
                 search: '',
                 statusFilter: 'all',
                 pendingImageUrl: null,
-                pendingImageFile: null
+                pendingImageFile: null,
+                pendingImageAssetId: null,
+                originalImageAssetId: null,
+                imageUploading: false
             };
             window.__MP = MP;
 
@@ -6399,6 +6390,9 @@
 
                 MP.pendingImageUrl = editing?.image_url || '';
                 MP.pendingImageFile = null;
+                MP.pendingImageAssetId = editing?.image_asset_id || null;
+                MP.originalImageAssetId = editing?.image_asset_id || null;
+                MP.imageUploading = false;
 
                 const initialItems = editing && Array.isArray(editing.items) && editing.items.length
                     ? editing.items.map(it => ({
@@ -6502,11 +6496,9 @@
             </button>
           </div>
           <input type="file" id="mpImageInput" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none">
-          <p class="text-xs mt-1" style="color:var(--text-muted)">
-            Or paste a URL:
-            <input id="mpImageUrl" class="mp-input mt-1" type="url" placeholder="https://…"
-                   value="${esc(MP.pendingImageUrl.startsWith('http') ? MP.pendingImageUrl : '')}">
-          </p>
+          <p class="text-xs mt-1" style="color:var(--text-muted)">Files are uploaded securely to Cloudinary. JPEG, PNG, WebP or GIF; maximum 5 MB.</p>
+          <progress id="mpImageProgress" max="100" value="0" style="display:none;width:100%;margin-top:8px"></progress>
+          <p id="mpImageStatus" class="text-xs mt-1" role="status"></p>
         </div>
 
         <!-- Features (bullets) -->
@@ -6652,16 +6644,17 @@
                 /* ── Image upload / drop ── */
                 const drop = $id('mpImageDrop');
                 const fileInput = $id('mpImageInput');
-                const urlInput = $id('mpImageUrl');
                 const previewImg = $id('mpImagePreview');
                 const removeBtn = $id('mpRemoveImg');
+                const imageProgress = $id('mpImageProgress');
+                const imageStatus = $id('mpImageStatus');
 
-                const setImage = (url) => {
+                const setImage = (url, assetId = null) => {
                     MP.pendingImageUrl = url;
+                    MP.pendingImageAssetId = assetId;
                     previewImg.src = url || '';
                     previewImg.style.display = url ? 'block' : 'none';
                     drop.classList.toggle('has-image', !!url);
-                    if (urlInput) urlInput.value = url.startsWith('http') ? url : '';
                     updatePreview();
                 };
 
@@ -6679,57 +6672,83 @@
                     e.preventDefault();
                     drop.classList.remove('drag-over');
                     const f = e.dataTransfer.files?.[0];
-                    if (f) uploadImageFile(f);
+                    if (f) {
+                        try { window.UploadClient.validate(f); }
+                        catch (error) { imageStatus.textContent = error.message; imageStatus.style.color = 'var(--c-red)'; return; }
+                        MP.pendingImageFile = f;
+                        previewImg.src = URL.createObjectURL(f);
+                        previewImg.style.display = 'block';
+                        drop.classList.add('has-image');
+                        uploadImageFile(f);
+                    }
                 });
 
                 fileInput.addEventListener('change', () => {
                     const f = fileInput.files?.[0];
-                    if (f) uploadImageFile(f);
+                    if (!f) return;
+                    try { window.UploadClient.validate(f); }
+                    catch (error) {
+                        imageStatus.textContent = error.message;
+                        imageStatus.style.color = 'var(--c-red)';
+                        fileInput.value = '';
+                        return;
+                    }
+                    MP.pendingImageFile = f;
+                    previewImg.src = URL.createObjectURL(f);
+                    previewImg.style.display = 'block';
+                    drop.classList.add('has-image');
+                    uploadImageFile(f);
                 });
 
                 async function uploadImageFile(file) {
-                    if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) {
-                        return toast('Only JPEG, PNG, WebP or GIF images', 'warning');
-                    }
-                    if (file.size > 5 * 1024 * 1024) {
-                        return toast('Image too large (max 5 MB)', 'warning');
-                    }
-
-                    drop.innerHTML = `<div class="spinner big"></div>`;
-                    drop.classList.remove('has-image');
-
+                    if (MP.imageUploading) return;
+                    MP.imageUploading = true;
+                    imageProgress.style.display = 'block';
+                    imageProgress.value = 0;
+                    imageStatus.textContent = 'Uploading to Cloudinary…';
+                    imageStatus.style.color = 'var(--text-muted)';
                     try {
-                        const fd = new FormData();
-                        fd.append('file', file);
-                        const res = await fetch('/api/admin/plans/upload', {
-                            method: 'POST',
-                            credentials: 'same-origin',
-                            body: fd
+                        const result = await window.UploadClient.upload('/api/admin/plans/upload', file, {
+                            onProgress: (percent) => {
+                                imageProgress.value = percent;
+                                imageStatus.textContent = `Uploading to Cloudinary… ${percent}%`;
+                            }
                         });
-                        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Upload failed');
-                        const { url } = await res.json();
-                        setImage(url);
-                    } catch (err) {
-                        toast(err.message || 'Upload failed', 'error');
-                        // restore UI
-                        drop.innerHTML = `
-        <img id="mpImagePreview" src="${esc(MP.pendingImageUrl)}" alt="" style="${MP.pendingImageUrl ? '' : 'display:none'}">
-        <div class="mp-image-hint">
-          <i data-lucide="image-plus" class="w-6 h-6"></i>
-          <span>Drop image or click to upload</span>
-        </div>
-        <button type="button" class="mp-remove-img" id="mpRemoveImg"><i data-lucide="x" class="w-4 h-4"></i></button>
-      `;
-                        if (window.lucide) lucide.createIcons();
+                        MP.pendingImageFile = null;
+                        fileInput.value = '';
+                        setImage(result.secure_url, result.id);
+                        imageStatus.textContent = 'Uploaded. Save the meal plan to link this image.';
+                        imageProgress.style.display = 'none';
+                    } catch (error) {
+                        MP.imageUploading = false;
+                        imageProgress.style.display = 'none';
+                        imageStatus.textContent = '';
+                        imageStatus.style.color = 'var(--c-red)';
+                        imageStatus.append(document.createTextNode(`${error.message} `));
+                        const retry = document.createElement('button');
+                        retry.type = 'button';
+                        retry.className = 'btn-outline px-2 py-1 rounded-lg';
+                        retry.textContent = 'Retry upload';
+                        retry.addEventListener('click', () => uploadImageFile(file), { once: true });
+                        imageStatus.append(retry);
+                        return;
                     }
+                    MP.imageUploading = false;
                 }
 
-                removeBtn.addEventListener('click', (e) => {
+                removeBtn.addEventListener('click', async (e) => {
                     e.stopPropagation();
+                    const discardId = MP.pendingImageAssetId &&
+                        Number(MP.pendingImageAssetId) !== Number(MP.originalImageAssetId)
+                        ? MP.pendingImageAssetId : null;
+                    if (discardId) {
+                        try { await apiCall(`/admin/uploads/${encodeURIComponent(discardId)}`, { method: 'DELETE' }); }
+                        catch (error) { toast(error.message || 'Could not discard staged image', 'error'); return; }
+                    }
+                    MP.pendingImageFile = null;
                     setImage('');
+                    imageStatus.textContent = 'Image removed. Save the meal plan to apply the change.';
                 });
-
-                urlInput.addEventListener('change', () => setImage(urlInput.value.trim()));
 
                 /* ── Live preview ── */
                 const previewHost = $id('mpPreviewCard');
@@ -6793,6 +6812,10 @@
                     const btn = $id('mpSaveBtn');
                     const draftBtn = $id('mpDraftBtn');
                     const status = ($id('mpStatus') && $id('mpStatus').value) || 'published';
+                    if (MP.imageUploading) {
+                        toast('Wait for the image upload to finish before saving.', 'warning');
+                        return;
+                    }
                     const original = btn.textContent;
                     const originalDraft = draftBtn ? draftBtn.textContent : '';
                     btn.disabled = true;
@@ -6804,6 +6827,7 @@
                         name: $id('mpName').value.trim(),
                         description: $id('mpDesc').value.trim(),
                         image_url: MP.pendingImageUrl || '',
+                        image_asset_id: MP.pendingImageAssetId,
                         price: Number($id('mpPrice').value) || 0,
                         price_unit: $id('mpPriceUnit').value,
                         tag: $id('mpTag').value.trim(),
@@ -6889,7 +6913,7 @@
                     'loadPayments', 'renderPayments',
                     'loadSubscriptions', 'renderSubscriptions', 'openPlanModal',
                     'loadAccountDeletions', 'retryAccountDeletion',
-                    'loadContent', 'renderContent', 'openContentModal',
+                    'loadUploadCleanup', 'retryUploadCleanup',
 
                     // Settings / theme / auth
                     'loadSettings', 'saveAdminSettings', 'toggleAdminTheme', 'doLogout',

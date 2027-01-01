@@ -1,12 +1,10 @@
 const crypto = require('node:crypto');
-const fs = require('node:fs/promises');
-const path = require('node:path');
-const config = require('../config');
 const { getCollection, getDocument, getFirestore } = require('../firestore');
+const { cleanupUpload } = require('./cloudinary-uploads');
+const { clearChatForUser } = require('./chat-cleanup');
 
 const BATCH_SIZE = 400;
 const LEASE_MS = 15 * 60 * 1000;
-const uploadsDirectory = path.resolve(config.uploadDirectory, 'messages');
 
 const PERSONAL_COLLECTIONS = [
   'meal_logs',
@@ -63,50 +61,8 @@ async function mutateQuery(collectionName, field, value, mutate) {
   }
 }
 
-async function deleteReactionsForMessages(messageIds) {
-  for (let offset = 0; offset < messageIds.length; offset += 20) {
-    const ids = messageIds.slice(offset, offset + 20);
-    while (true) {
-      const reactions = await getCollection('message_reactions')
-        .where('message_id', 'in', ids).limit(BATCH_SIZE).get();
-      if (reactions.empty) break;
-      const batch = getFirestore().batch();
-      reactions.docs.forEach((document) => batch.delete(document.ref));
-      await batch.commit();
-    }
-  }
-}
-
 async function deleteMessageArtifacts(userId) {
-  const messages = await getCollection('messages')
-    .where('user_id', '==', userId).get();
-  const messageIds = messages.docs.map((document) => document.id);
-
-  await deleteQuery('message_reactions', 'user_id', userId);
-  await deleteReactionsForMessages(messageIds);
-
-  const attachments = await getCollection('message_attachments')
-    .where('user_id', '==', userId).get();
-  for (const attachment of attachments.docs) {
-    const storedName = attachment.get('stored_name');
-    if (typeof storedName !== 'string' || path.basename(storedName) !== storedName) continue;
-    await fs.unlink(path.join(uploadsDirectory, storedName)).catch((error) => {
-      if (error.code !== 'ENOENT') throw error;
-    });
-  }
-  for (let offset = 0; offset < attachments.docs.length; offset += BATCH_SIZE) {
-    const documents = attachments.docs.slice(offset, offset + BATCH_SIZE);
-    const batch = getFirestore().batch();
-    documents.forEach((document) => batch.delete(document.ref));
-    await batch.commit();
-  }
-
-  for (let offset = 0; offset < messageIds.length; offset += BATCH_SIZE) {
-    const ids = messageIds.slice(offset, offset + BATCH_SIZE);
-    const batch = getFirestore().batch();
-    ids.forEach((id) => batch.delete(getDocument('messages', id)));
-    await batch.commit();
-  }
+  await clearChatForUser(userId);
 }
 
 async function cancelAndAnonymizeFinancialRecords(userId) {
@@ -257,6 +213,22 @@ async function runAccountDeletion(userId, { retryOnly = false, operationId } = {
     }
     await deleteMessageArtifacts(userId);
     await deleteQuery('client_profiles', 'user_id', userId);
+      const remainingProfile = await getDocument('client_profiles', userId).get();
+      if (remainingProfile.exists) {
+        await getDocument('client_profiles', userId).set({
+          avatar_asset_id: null,
+          avatar_public_id: null,
+          avatar_secure_url: null,
+          updated_at: new Date()
+        }, { merge: true });
+      }
+      const uploadedAssets = await getCollection('uploaded_assets')
+        .where('owner_user_id', '==', userId).get();
+      for (const asset of uploadedAssets.docs) {
+        if (['profile-avatar', 'progress-photo', 'chat-attachment'].includes(asset.get('scope'))) {
+          await cleanupUpload(asset.id);
+        }
+      }
 
     stage = 'revoke_firebase_access';
     await setStage(deletionOperationId, stage);

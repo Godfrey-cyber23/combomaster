@@ -636,6 +636,44 @@
       box-shadow: 0 30px 80px rgba(0, 0, 0, .5);
     }
 
+    .deletion-skeleton {
+      height: .85rem;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--bg-secondary), var(--border-color), var(--bg-secondary));
+      background-size: 200% 100%;
+      animation: deletionShimmer 1.5s ease-in-out infinite;
+    }
+
+    .deletion-spinner {
+      width: 1.25rem;
+      height: 1.25rem;
+      border: 2px solid rgba(248, 113, 113, .25);
+      border-top-color: var(--c-red);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes deletionShimmer {
+      to { background-position: -200% 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .deletion-skeleton,
+      .deletion-spinner {
+        animation: none !important;
+      }
+
+      .view-pane,
+      .modal-overlay {
+        animation: none !important;
+        transition: none !important;
+      }
+
+      .deletion-skeleton {
+        background: var(--bg-secondary);
+      }
+    }
+
     /* Confirm dialog */
     .confirm-ico-wrap {
       width: 56px;
@@ -1695,7 +1733,7 @@
           class="w-5 h-5"></i><span>Achievements</span></a>
       <div class="border-t border-[var(--border-color)] my-4 mx-4"></div>
       <a href="#" class="sidebar-link" data-section="settings"><i data-lucide="settings"
-          class="w-5 h-5"></i><span>Settings</span></a>
+          class="w-5 h-5"></i><span>Account &amp; Privacy</span></a>
       <a href="#" id="logoutLink" class="sidebar-link danger" data-logout><i data-lucide="log-out"
           class="w-5 h-5"></i><span>Logout</span></a>
     </div>
@@ -2014,7 +2052,10 @@
 
       <!-- ============ SETTINGS ============ -->
       <div id="settingsView" class="view-pane space-y-5">
-        <h1 class="font-display text-2xl font-semibold">Account Settings</h1>
+        <div>
+          <h1 class="font-display text-2xl font-semibold">Account &amp; Privacy</h1>
+          <p class="text-sm mt-1" style="color:var(--text-muted)">Manage your account, privacy choices, and personal data.</p>
+        </div>
         <div class="glass-card p-6 space-y-4">
           <div class="flex flex-wrap items-center gap-4">
             <img id="settingsAvatarPreview" alt="Profile photo" class="w-16 h-16 rounded-full object-cover"
@@ -2080,38 +2121,59 @@
           <p id="notifPreferencesStatus" class="text-xs" role="status" style="color:var(--text-muted)"></p>
         </div>
 
-        <!-- DANGER ZONE -->
-        <div class="glass-card p-6" style="border-color:rgba(248,113,113,.25)">
-          <div class="flex items-center gap-2 mb-2">
-            <i data-lucide="alert-triangle" class="w-5 h-5" style="color:var(--c-red)"></i>
-            <h3 class="font-semibold" style="color:var(--c-red)">Danger Zone</h3>
-          </div>
-          <p class="text-sm mb-4" style="color:var(--text-muted)">These actions are permanent. Sign out if you only
-            want to switch accounts.</p>
-
-          <div class="space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl"
-              style="background:var(--bg-secondary)">
-              <div>
-                <p class="font-medium text-sm">Sign out</p>
-                <p class="text-xs" style="color:var(--text-muted)">Log out on this device only.</p>
-              </div>
-              <button class="btn-neutral px-4 py-2 rounded-xl text-sm" id="settingsLogoutBtn">Logout</button>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl"
-              style="background:rgba(248,113,113,.06);border:1px solid rgba(248,113,113,.2)">
-              <div>
-                <p class="font-medium text-sm">Delete My Account</p>
-                <p class="text-xs" style="color:var(--text-muted)">Permanently close your account after identity verification.</p>
-              </div>
-              <button class="btn-danger px-4 py-2 rounded-xl text-sm flex items-center gap-2" id="deleteAccountBtn"
-                onclick="openDeleteAccountModal()">
-                <i data-lucide="trash-2" class="w-4 h-4"></i> Delete My Account
-              </button>
-            </div>
-          </div>
+        <div class="glass-card p-6 space-y-4">
+          <h2 class="font-semibold">Sign out</h2>
+          <p class="text-sm" style="color:var(--text-muted)">Log out on this device without changing or deleting your account.</p>
+          <button class="btn-neutral px-4 py-2 rounded-xl text-sm" id="settingsLogoutBtn">Sign out</button>
         </div>
+
+        <section class="glass-card p-5 sm:p-7 space-y-5" aria-labelledby="accountDeletionHeading"
+          style="border-color:rgba(248,113,113,.3)">
+          <div class="flex items-start gap-3">
+            <div class="w-11 h-11 rounded-xl grid place-items-center shrink-0"
+              style="background:rgba(248,113,113,.12);color:var(--c-red)">
+              <i data-lucide="shield-alert" class="w-5 h-5" aria-hidden="true"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 id="accountDeletionHeading" class="font-display text-xl font-semibold">Delete My Account</h2>
+              <p class="text-sm mt-1" style="color:var(--text-muted)">Permanently close your ComboMaster member account and request removal of eligible personal data.</p>
+            </div>
+          </div>
+
+          <div class="rounded-xl p-4 space-y-3" style="background:var(--bg-secondary)">
+            <p class="text-sm font-medium">Before you continue</p>
+            <ul class="space-y-2 text-sm" style="color:var(--text-muted)">
+              <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 shrink-0 text-gold" aria-hidden="true"></i><span>You will lose account access. Eligible profile, workout, meal, progress, message, and uploaded personal data will be deleted or anonymised under the retention policy.</span></li>
+              <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 shrink-0 text-gold" aria-hidden="true"></i><span>Bookings, orders, invoices, and payment records may be retained or anonymised where accounting, legal, or dispute requirements apply.</span></li>
+              <li class="flex gap-2"><i data-lucide="alert-circle" class="w-4 h-4 shrink-0" style="color:var(--c-amber)" aria-hidden="true"></i><span>Account deletion is separate from membership cancellation. Cancel an active membership first; deletion itself is not a cancellation or refund.</span></li>
+            </ul>
+            <p class="text-xs" style="color:var(--text-muted)">
+              ComboMaster currently accepts one-time Flutterwave checkout payments and cannot cancel or verify a separate bank or provider mandate. If you have one, cancel it directly with that provider before continuing. See the <a href="/privacy.html" class="text-gold underline">Privacy Policy</a>.
+            </p>
+          </div>
+
+          <div id="deletionRequirementsPanel" class="rounded-xl p-4" role="status" aria-live="polite"
+            style="background:rgba(148,163,184,.08);border:1px solid var(--border-color)">
+            <div class="flex items-center gap-3">
+              <div class="deletion-spinner" aria-hidden="true"></div>
+              <div class="flex-1 space-y-2" aria-hidden="true">
+                <div class="deletion-skeleton" style="width:48%"></div>
+                <div class="deletion-skeleton" style="width:78%"></div>
+              </div>
+              <span class="sr-only">Checking membership and pending payment status…</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button type="button" class="btn-neutral px-4 py-2.5 rounded-xl text-sm"
+              id="keepAccountBtn">Keep My Account</button>
+            <button type="button" class="btn-danger px-4 py-2.5 rounded-xl text-sm flex items-center justify-center gap-2"
+              id="deleteAccountBtn" disabled onclick="openDeleteAccountModal()">
+              <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Delete My Account</span>
+            </button>
+          </div>
+        </section>
       </div>
 
     </div>
@@ -2140,6 +2202,9 @@
         refreshTimer: null,
         booted: false
       };
+      let deletionRequirements = null;
+      let deletionRequirementsRequest = null;
+      let deletionFlowInProgress = false;
 
       /* ═══════════════════════════════════════════════════════
          MESSAGING SUBSYSTEM  (parity with admin dashboard)
@@ -2636,6 +2701,7 @@
           const confirmText = opts.confirmText || 'Confirm';
           const cancelText = opts.cancelText || 'Cancel';
           const requireText = opts.requireText || null;
+          const requireCheckbox = opts.requireCheckbox || null;
 
           const html = `
             <div>
@@ -2651,9 +2717,14 @@
                   </label>
                   <input id="confirmTextInput" class="form-input" placeholder="${esc(opts.inputPlaceholder || requireText)}" autocomplete="off">
                 </div>` : ''}
+              ${requireCheckbox ? `
+                <label class="flex items-start gap-3 text-xs my-4" style="color:var(--text-muted)">
+                  <input id="confirmRequiredCheckbox" type="checkbox" class="mt-0.5 accent-amber-400">
+                  <span>${esc(requireCheckbox)}</span>
+                </label>` : ''}
               <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
                 <button class="btn-neutral px-4 py-2 rounded-xl text-sm w-full sm:w-auto" data-act="cancel">${esc(cancelText)}</button>
-                <button class="btn-${variant === 'info' ? 'gold' : 'danger'} px-4 py-2 rounded-xl text-sm w-full sm:w-auto" data-act="ok" ${requireText ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>${esc(confirmText)}</button>
+                <button class="btn-${variant === 'info' ? 'gold' : 'danger'} px-4 py-2 rounded-xl text-sm w-full sm:w-auto" data-act="ok" ${(requireText || requireCheckbox) ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>${esc(confirmText)}</button>
               </div>
             </div>
           `;
@@ -2664,6 +2735,7 @@
           const okBtn = body.querySelector('[data-act="ok"]');
           const cancelBtn = body.querySelector('[data-act="cancel"]');
           const textInput = $('confirmTextInput');
+          const requiredCheckbox = $('confirmRequiredCheckbox');
 
           let settled = false;
           const finish = (value) => {
@@ -2673,14 +2745,16 @@
             resolve(value);
           };
 
-          if (textInput) {
-            textInput.addEventListener('input', () => {
-              const ok = textInput.value.trim() === requireText;
-              okBtn.disabled = !ok;
-              okBtn.style.opacity = ok ? '1' : '.5';
-              okBtn.style.cursor = ok ? 'pointer' : 'not-allowed';
-            });
-          }
+          const updateConfirmAvailability = () => {
+            const textValid = !requireText || textInput?.value.trim() === requireText;
+            const checkboxValid = !requireCheckbox || requiredCheckbox?.checked === true;
+            const valid = textValid && checkboxValid;
+            okBtn.disabled = !valid;
+            okBtn.style.opacity = valid ? '1' : '.5';
+            okBtn.style.cursor = valid ? 'pointer' : 'not-allowed';
+          };
+          textInput?.addEventListener('input', updateConfirmAvailability);
+          requiredCheckbox?.addEventListener('change', updateConfirmAvailability);
 
           okBtn.addEventListener('click', () => finish(true));
           cancelBtn.addEventListener('click', () => finish(false));
@@ -2701,7 +2775,7 @@
         'profile-overview': 'Profile & Overview', 'meal-plans': 'Meal Plans',
         'workout-plans': 'Workout Plans', 'progress-tracking': 'Progress Tracking',
         'payments': 'Payments', 'bookings': 'Bookings', 'messages': 'Messages',
-        'achievements': 'Achievements', 'settings': 'Settings'
+        'achievements': 'Achievements', 'settings': 'Account & Privacy'
       };
       const SECTION_VIEW_MAP = {
         'profile-overview': 'profileOverviewView', 'meal-plans': 'mealPlansView',
@@ -2728,7 +2802,10 @@
           });
         }
         if (section === 'payments') { loadInvoices(); }
-        if (section === 'settings') { loadNotificationPreferences(); }
+        if (section === 'settings') {
+          loadNotificationPreferences();
+          loadAccountDeletionRequirements();
+        }
         if (section === 'messages') { renderMessages(); startTypingPoll(); }
         else stopTypingPoll();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2741,6 +2818,7 @@
         document.querySelectorAll('.sidebar-link[data-section]').forEach(link => {
           link.addEventListener('click', (e) => { e.preventDefault(); switchSection(link.dataset.section); });
         });
+        $('keepAccountBtn')?.addEventListener('click', () => switchSection('profile-overview'));
         $('mobileMenuBtn')?.addEventListener('click', (e) => {
           e.stopPropagation();
           if ($('clientSidebar').classList.contains('mobile-open')) closeMobileSidebar();
@@ -4066,6 +4144,116 @@
       }
 
       /* ---------- SETTINGS ---------- */
+      function renderDeletionRequirements({ loading = false, error = '', requirements = null } = {}) {
+        const host = $('deletionRequirementsPanel');
+        const deleteButton = $('deleteAccountBtn');
+        if (!host) return;
+        if (deleteButton) {
+          deleteButton.disabled = loading || deletionFlowInProgress || !requirements?.can_delete;
+        }
+
+        if (loading) {
+          host.setAttribute('aria-busy', 'true');
+          host.innerHTML = `
+            <div class="flex items-center gap-3" role="status">
+              <div class="deletion-spinner" aria-hidden="true"></div>
+              <div class="flex-1 space-y-2" aria-hidden="true">
+                <div class="deletion-skeleton" style="width:48%"></div>
+                <div class="deletion-skeleton" style="width:78%"></div>
+              </div>
+              <span class="sr-only">Checking membership and pending payment status…</span>
+            </div>`;
+          return;
+        }
+
+        host.setAttribute('aria-busy', 'false');
+        if (error) {
+          host.setAttribute('role', 'alert');
+          host.innerHTML = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p class="text-sm" style="color:var(--c-red)">${esc(error)}</p>
+              <button type="button" class="btn-neutral px-3 py-2 rounded-lg text-xs" id="retryDeletionRequirements">Retry check</button>
+            </div>`;
+          $('retryDeletionRequirements')?.addEventListener('click', () => loadAccountDeletionRequirements());
+          return;
+        }
+
+        host.setAttribute('role', 'status');
+        const blockers = [];
+        if (requirements?.active_subscription) blockers.push(
+          '<li>Cancel your active ComboMaster membership in Payments first.</li>'
+        );
+        if (requirements?.pending_payment) blockers.push(
+          '<li>A membership payment is pending. Wait for confirmation or for the checkout to expire.</li>'
+        );
+        if (requirements?.provider_mandate_requires_manual_cancellation) blockers.push(
+          '<li>A provider-linked recurring arrangement requires cancellation confirmation. Contact support before proceeding.</li>'
+        );
+        const membership = requirements?.membership;
+        const membershipDetails = membership
+          ? `<p class="text-xs" style="color:var(--text-muted)">${esc(membership.plan_name || 'Membership')} · ${esc(membership.status)}${membership.period_ends_at ? ` · period ends ${esc(new Date(membership.period_ends_at).toLocaleDateString())}` : ''}</p>`
+          : '';
+
+        if (blockers.length) {
+          host.innerHTML = `
+            <div class="flex items-start gap-3">
+              <i data-lucide="alert-circle" class="w-5 h-5 mt-0.5 shrink-0" style="color:var(--c-amber)" aria-hidden="true"></i>
+              <div class="space-y-2 min-w-0">
+                <p class="font-medium text-sm">Action required before deletion</p>
+                ${membershipDetails}
+                <ul class="text-sm space-y-1" style="color:var(--text-muted)">${blockers.join('')}</ul>
+                ${requirements.active_subscription ? '<button type="button" id="reviewMembershipBtn" class="btn-outline px-3 py-2 rounded-lg text-xs">Review membership in Payments</button>' : ''}
+                ${requirements.provider_mandate_requires_manual_cancellation ? '<a href="mailto:coach@combomaster.fit" class="text-gold underline text-xs block">Contact support to confirm cancellation</a>' : ''}
+              </div>
+            </div>`;
+          $('reviewMembershipBtn')?.addEventListener('click', () => switchSection('payments'));
+        } else {
+          const membershipNote = requirements?.membership?.cancellation_scheduled
+            ? '<p class="text-xs mt-1" style="color:var(--text-muted)">Membership cancellation is recorded. Deleting your account will end access before any remaining paid period expires.</p>'
+            : '';
+          host.innerHTML = `
+            <div class="flex items-start gap-3">
+              <i data-lucide="check-circle-2" class="w-5 h-5 mt-0.5 shrink-0 text-gold" aria-hidden="true"></i>
+              <div>
+                <p class="font-medium text-sm">Account deletion can be requested</p>
+                <p class="text-xs mt-1" style="color:var(--text-muted)">No active ComboMaster membership or pending membership payment was found.</p>
+                ${membershipNote}
+              </div>
+            </div>`;
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      async function loadAccountDeletionRequirements() {
+        if (deletionRequirementsRequest) return deletionRequirementsRequest;
+        renderDeletionRequirements({ loading: true });
+        const request = (async () => {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 15000);
+          try {
+            const result = await apiCall('/auth/account/deletion-requirements', {
+              signal: controller.signal
+            });
+            deletionRequirements = result;
+            renderDeletionRequirements({ requirements: result });
+            return result;
+          } catch (error) {
+            deletionRequirements = null;
+            renderDeletionRequirements({
+              error: error.name === 'AbortError'
+                ? 'The membership and payment check timed out. Retry before requesting deletion.'
+                : error.message || 'Could not check membership and payment status. Retry before requesting deletion.'
+            });
+            return null;
+          } finally {
+            clearTimeout(timeout);
+            deletionRequirementsRequest = null;
+          }
+        })();
+        deletionRequirementsRequest = request;
+        return request;
+      }
+
       function hydrateSettings() {
         $('settingsName').value = getDisplayName() === 'Member' ? '' : getDisplayName();
         $('settingsEmail').value = state.profile.email || state.user?.email || '';
@@ -4322,53 +4510,77 @@
 
       window.openDeleteAccountModal = async function () {
         const button = $('deleteAccountBtn');
-        if (button.disabled) return;
+        if (button.disabled || deletionFlowInProgress) return;
+        deletionFlowInProgress = true;
         button.disabled = true;
+        let deletionTimeout = null;
+        let deletionAccepted = false;
         try {
-          const { method } = await apiCall('/auth/account/deletion-requirements');
+          const requirements = await loadAccountDeletionRequirements();
+          if (!requirements) {
+            throw new Error('Membership and payment status could not be checked. Retry the check before requesting deletion.');
+          }
+          if (!requirements.can_delete) {
+            throw new Error('Resolve the membership or pending payment notice before continuing.');
+          }
           const email = state.profile.email || state.user?.email || '';
           if (!email) throw new Error('Could not verify the email on your account. Reload and try again.');
 
           const confirmed = await showConfirm({
             title: 'Delete My Account?',
             message: `
-              <p style="margin-bottom:.5rem">This permanently closes your ComboMaster account and removes your profile, fitness records, messages, notification preferences, and uploaded personal files.</p>
-              <p style="margin-bottom:.5rem">Payment, invoice, and order records may be retained when required for accounting, legal, or dispute purposes; identifying details will be removed where appropriate. Your local membership will be cancelled. Deleting your account does not cancel any separate payment arrangement with a provider.</p>
-              <p>Deletion cannot be undone. Type your account email to continue:</p>
+              <p style="margin-bottom:.5rem">You will permanently lose access to your account. Eligible profile, fitness, message, notification, and uploaded personal data will be deleted or anonymised.</p>
+              <p style="margin-bottom:.5rem">Bookings, orders, invoices, and payment records may be retained or anonymised for legal, accounting, or dispute requirements. Deleting the account does not cancel a separate provider or bank mandate.</p>
+              <p>Continue only after reviewing the Privacy Policy and confirming your membership and any separate payment arrangements are handled.</p>
             `,
             confirmText: 'Continue to verification',
             cancelText: 'Keep my account',
             variant: 'danger',
-            icon: 'trash-2',
-            requireText: email,
-            inputPlaceholder: email
+            icon: 'shield-alert'
           });
           if (!confirmed) return;
 
-          const credentials = await reauthenticateForDeletion(method);
+          const credentials = await reauthenticateForDeletion(requirements.method);
           if (!credentials) return;
           const finalConfirmation = await showConfirm({
-            title: 'Final confirmation',
-            message: 'Your account access will be disabled immediately. Deletion work may continue securely in the background. This action cannot be reversed.',
+            title: 'Permanently delete your account?',
+            message: `
+              <p style="margin-bottom:.5rem">This cannot be undone. If processing is accepted, account access is disabled and cleanup may continue in the background.</p>
+              <p style="margin-bottom:.5rem">ComboMaster currently uses one-time Flutterwave payments and cannot cancel or verify any separate recurring mandate.</p>
+              <p>Type <b>DELETE</b> and confirm that you have no separate mandate or have cancelled it directly with your provider.</p>
+            `,
             confirmText: 'Permanently delete my account',
-            cancelText: 'Cancel',
+            cancelText: 'Keep my account',
             variant: 'danger',
-            icon: 'alert-octagon'
+            icon: 'alert-octagon',
+            requireText: 'DELETE',
+            inputPlaceholder: 'Type DELETE',
+            requireCheckbox: 'I have no separate recurring payment arrangement, or I have cancelled it directly with the provider. I understand ComboMaster cannot verify or cancel that arrangement.'
           });
           if (!finalConfirmation) return;
 
-          Loader.button(button, true, 'Deleting…');
+          Loader.button(button, true, 'Processing deletion…');
+          Loader.page('Securely processing your account deletion…');
+          const controller = new AbortController();
+          deletionTimeout = setTimeout(() => controller.abort(), 45000);
           const result = await apiCall('/auth/account', {
             method: 'DELETE',
-            body: { ...credentials, confirm_email: email }
+            signal: controller.signal,
+            body: {
+              ...credentials,
+              confirm_email: email,
+              confirm_text: 'DELETE',
+              external_mandate_confirmation: true
+            }
           });
+          deletionAccepted = true;
           const deletionMessage = result.status === 'completed'
             ? 'Your account has been deleted.'
             : result.status === 'failed'
               ? `${result.message || 'A deletion step needs attention.'} Reference: ${result.deletion_id || 'unavailable'}. Contact coach@combomaster.fit for help.`
               : result.message || 'Your account access is disabled and deletion is processing.';
+          Loader.hidePage();
           toast(deletionMessage, result.status === 'failed' ? 'error' : 'success', { duration: 6000 });
-          Loader.page('Closing your account…');
           try {
             if (window.firebase?.apps?.length) await firebase.auth().signOut();
           } catch (error) {
@@ -4377,12 +4589,26 @@
           if (window.ComboSession) window.ComboSession.clear();
           try { localStorage.removeItem('combo_recent_emojis'); } catch (_) { }
           try { sessionStorage.clear(); } catch (_) { }
-          setTimeout(() => location.replace('login.html'), 800);
+          setTimeout(() => location.replace('login.html'), 1800);
         } catch (err) {
           Loader.hidePage();
+          if (err.status === 409) {
+            deletionRequirements = null;
+            await loadAccountDeletionRequirements();
+          }
+          if (err.name === 'AbortError') {
+            toast('The deletion request timed out. The server may still be processing it; try signing in again or contact support before retrying.', 'error', { duration: 8000 });
+            return;
+          }
           toast(err.message || 'Could not delete account. Contact support if this continues.', 'error');
         } finally {
-          if ($('deleteAccountBtn')) Loader.button($('deleteAccountBtn'), false);
+          if (deletionTimeout) clearTimeout(deletionTimeout);
+          deletionFlowInProgress = false;
+          const currentButton = $('deleteAccountBtn');
+          if (currentButton && !deletionAccepted) {
+            Loader.button(currentButton, false);
+            currentButton.disabled = !deletionRequirements?.can_delete;
+          }
         }
       };
 
@@ -4439,7 +4665,7 @@
               ${!hasAccess && status === 'cancelled' ? '<p class="text-amber-500">Your trial was cancelled. Choose a plan to restore member access.</p>' : ''}
               ${!hasAccess && status === 'past_due' ? '<p class="text-amber-500">Payment is past due. Renew to restore member access.</p>' : ''}
               ${!hasAccess && status !== 'cancelled' ? '<p class="text-amber-500">Your membership has expired. Renew to restore access to member features.</p>' : ''}
-              ${hasAccess && !sub.cancel_at_period_end && status !== 'cancelled' ? '<button type="button" class="btn-outline mt-3 px-3 py-2 rounded-lg text-xs" onclick="cancelMembership()">Cancel at expiry</button>' : ''}
+              ${['active', 'trialing', 'past_due'].includes(status) && !sub.cancel_at_period_end ? '<button type="button" class="btn-outline mt-3 px-3 py-2 rounded-lg text-xs" onclick="cancelMembership()">Cancel membership</button>' : ''}
             </div>`;
         }
         if (window.lucide) lucide.createIcons();

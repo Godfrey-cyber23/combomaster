@@ -211,23 +211,30 @@ check the file type/size, retry, and do not assume a preview alone was saved.
 
 ### Request permanent deletion
 
-1. Sign in and open **Settings**.
-2. Choose **Delete My Account** and read the deletion explanation.
-3. Confirm the account email and complete the password or Firebase
-   re-authentication check.
-4. Review the final confirmation and submit only if you intend to permanently
-   close the account.
-5. Wait for the result. A successful request signs you out and the deleted
-   account cannot continue using member features. If processing fails, contact
-   support; the operation can be reviewed and retried.
+1. Sign in and open **Account & Privacy**.
+2. Wait for the membership and pending-payment check. If a membership is
+   active, use **Payments** to cancel it first. A pending checkout must finish
+   or expire before deletion can continue.
+3. Select **Delete My Account**, review the data and financial-record notice,
+   and re-authenticate with your current password or the Firebase sign-in
+   provider.
+4. In the final confirmation, type **DELETE** and confirm that you have no
+   separate recurring payment arrangement or have cancelled it directly with
+   the provider.
+5. Submit and wait for the real server result. Accepted requests sign you out;
+   some cleanup may continue in the background. If a cleanup step fails, the
+   account remains blocked while support reviews and safely retries it.
 
 Deletion removes eligible profile, fitness, progress, message, notification,
 and file data. The service may retain or anonymize order/payment records,
 invoices, transaction references, and a minimal sanitized deletion-operation
 record where required for accounting, legal compliance, disputes, security,
-or a safe retry. Deleting your ComboMaster login does not by itself cancel a
-separate payment-provider mandate. Cancel any provider-side arrangement and
-settle outstanding obligations before requesting deletion.
+or a safe retry. Deletion is separate from membership cancellation and does
+not refund a paid period. ComboMaster checkout uses one-time Flutterwave
+payments; the dashboard cannot cancel or verify a separate bank/provider
+recurring mandate. If you have one, cancel it directly with that provider
+before you proceed. An active membership, pending payment, or known
+uncancelled provider mandate blocks the deletion request.
 
 The Privacy Policy says the service aims to complete a request within 30 days.
 The exact statutory/accounting retention periods have not been established in

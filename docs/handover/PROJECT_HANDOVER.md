@@ -400,6 +400,19 @@ verification, financial-record review, and backup. A soft-delete should not be
 presented as proof that Firebase Auth, Firestore, or Cloudinary data has been
 permanently erased.
 
+Self-service preflight is exposed at
+`GET /api/auth/account/deletion-requirements`; the authenticated deletion
+request is `DELETE /api/auth/account`. Active memberships, pending checkout
+payments, and known unconfirmed provider mandates block the request. The
+deletion service rechecks linked membership and pending-payment state in its
+Firestore claim transaction.
+
+Account deletion does not cancel a membership as a substitute for the
+member's cancellation action. Membership checkout is a one-time Flutterwave
+payment; recurring provider cancellation is not implemented. Separate bank or
+provider mandates require manual cancellation and cannot be verified by this
+application.
+
 ## 9. Privacy, deletion, and retention
 
 The public Privacy Policy says deletion aims to complete within 30 days. It

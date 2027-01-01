@@ -82,6 +82,23 @@ Use Flutterwave test credentials and test the full callback/webhook flow before
 switching to live credentials. Paid orders are recorded only after the server
 verifies their transaction, amount, currency, and reference with Flutterwave.
 
+Subscription plans are stored in the Firestore `subscription_plans` collection
+and are managed from the Admin Dashboard. On first use, the API initializes the
+existing Starter, Premium, and Elite catalogue with its advertised ZMW prices.
+The public Membership page and member dashboard read all current plan names,
+features, currency, and monthly/quarterly/yearly prices from that catalogue.
+Subscription checkout uses the saved plan price, creates a pending
+`subscription_payments` record, and activates access only after server-side
+Flutterwave verification or creation of an eligible seven-day trial. Checkout
+is member-initiated for each renewal; this integration does not claim to provide
+automatic recurring billing. Set `PUBLIC_APP_URL`,
+`FLUTTERWAVE_SECRET_KEY`, and `FLUTTERWAVE_WEBHOOK_SECRET_HASH` in the private
+server environment, configure the Flutterwave webhook at
+`https://your-domain.example/api/payments/webhook`, and test callbacks and
+webhooks with Flutterwave test credentials before going live. Subscription
+records are retained; plans with payment or subscription history must be
+deactivated rather than deleted.
+
 Uploaded images are stored under `storage/uploads` and served through the
 validated `/api/media/` endpoint. Keep that directory private from direct static
 serving and include it in your protected production backup/persistent storage

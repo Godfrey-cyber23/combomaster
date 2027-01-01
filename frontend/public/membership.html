@@ -603,7 +603,7 @@
                 JOIN THE <span class="text-gradient">COMBOMASTER</span> COMMUNITY
             </h1>
             <p class="text-muted-custom max-w-2xl mx-auto mt-5 text-sm sm:text-base leading-relaxed">
-                Plans from K350/month. No joining fee. No contracts. Open every day — even on public holidays.
+                Choose from the active membership plans below. No joining fee. Open every day — even on public holidays.
             </p>
         </div>
     </section>
@@ -622,7 +622,7 @@
                 </h2>
                 <p class="text-sm sm:text-base text-muted-custom mt-4 max-w-xl mx-auto leading-relaxed">
                     Every plan includes full gym access 7 days a week — open even on public holidays. Start where you
-                    are and upgrade as you progress. All prices in Zambian Kwacha.
+                    are and upgrade as you progress. All prices are displayed in Zambian Kwacha.
                 </p>
             </div>
 
@@ -636,129 +636,34 @@
                     </button>
                     <button type="button" data-period="quarterly" aria-pressed="false"
                         class="billing-tab shop-tab px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold tracking-wide transition-all">
-                        Quarterly <span class="text-[0.6rem] sm:text-xs opacity-80">· Save 10%</span>
+                        Quarterly
                     </button>
                     <button type="button" data-period="yearly" aria-pressed="false"
                         class="billing-tab shop-tab px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold tracking-wide transition-all">
-                        Yearly <span class="text-[0.6rem] sm:text-xs opacity-80">· Save 20%</span>
+                        Yearly
                     </button>
                 </div>
             </div>
-            <p class="text-center text-xs text-muted-custom mb-10 sm:mb-12">Save more when you commit longer — up to 20%
-                off on yearly plans.</p>
+            <p class="text-center text-xs text-muted-custom mb-10 sm:mb-12">Select a billing period to see the current plan price.</p>
 
-            <!-- Plan cards -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-8 max-w-5xl mx-auto items-stretch">
-
-                <!-- Starter (Basic) — K350 -->
-                <div id="plan-starter" class="pricing-card glass-card">
-                    <h3 class="font-display text-xl font-semibold">Starter</h3>
-                    <p class="text-[0.65rem] text-muted-custom uppercase tracking-[0.18em] mt-1">Basic · Train
-                        independently</p>
-                    <div class="mt-6 flex items-end gap-1.5">
-                        <span id="price-starter"
-                            class="font-display text-4xl sm:text-5xl font-semibold text-gold leading-none">K350</span>
-                        <span id="period-starter" class="text-sm text-muted-custom mb-1">/month</span>
-                    </div>
-                    <p id="note-starter" class="text-xs text-muted-custom mt-2 min-h-[2.5rem] leading-relaxed">Billed
-                        monthly · cancel anytime</p>
-                    <ul class="space-y-3 text-sm mt-6 mb-8 flex-1">
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Full gym access, 7 days a week</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Standard workout plans (gym &amp;
-                            home)</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> General fitness tips</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> General nutrition education</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Basic progress tracking</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Locker rooms &amp; showers</li>
-                    </ul>
-                    <a href="login.html?plan=starter"
-                        class="btn-outline w-full text-center py-3 rounded-lg text-sm font-semibold uppercase tracking-wide mt-auto">Get
-                        Started</a>
+            <div id="membershipPlanList" class="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-8 max-w-5xl mx-auto items-stretch" aria-live="polite">
+                <div class="pricing-card glass-card animate-pulse space-y-4" aria-label="Loading membership plans">
+                    <div class="h-6 w-2/3 rounded bg-white/10"></div><div class="h-4 w-full rounded bg-white/10"></div>
+                    <div class="h-12 w-3/4 rounded bg-white/10 mt-6"></div><div class="h-4 w-full rounded bg-white/10"></div>
+                    <div class="h-10 w-full rounded bg-white/10 mt-auto"></div>
                 </div>
-
-                <!-- Premium (Transformation) — K475 (Most Popular) -->
-                <div id="plan-premium" class="pricing-card glass-card relative border-brand-gold/60">
-                    <div class="popular-badge">Most Popular</div>
-                    <h3 class="font-display text-xl font-semibold">Premium</h3>
-                    <p class="text-[0.65rem] text-muted-custom uppercase tracking-[0.18em] mt-1">Transformation ·
-                        Personalised guidance</p>
-                    <div class="mt-6 flex items-end gap-1.5">
-                        <span id="price-premium"
-                            class="font-display text-4xl sm:text-5xl font-semibold text-gold leading-none">K475</span>
-                        <span id="period-premium" class="text-sm text-muted-custom mb-1">/month</span>
-                    </div>
-                    <p id="note-premium" class="text-xs text-muted-custom mt-2 min-h-[2.5rem] leading-relaxed">Billed
-                        monthly · cancel anytime</p>
-                    <ul class="space-y-3 text-sm mt-6 mb-8 flex-1">
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Everything in Starter</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Personalised workout plan</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Personalised meal plan</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Monthly progress assessment</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Regular online check-ins</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Fat-loss &amp; muscle-building
-                            guidance</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Priority access to fitness
-                            challenges</li>
-                    </ul>
-                    <a href="login.html?plan=premium"
-                        class="btn-gold cta-pulse w-full text-center py-3 rounded-lg text-sm font-semibold uppercase tracking-wide mt-auto">Join
-                        Premium</a>
+                <div class="pricing-card glass-card animate-pulse hidden md:flex space-y-4" aria-hidden="true">
+                    <div class="h-6 w-2/3 rounded bg-white/10"></div><div class="h-4 w-full rounded bg-white/10"></div>
+                    <div class="h-12 w-3/4 rounded bg-white/10 mt-6"></div><div class="h-4 w-full rounded bg-white/10"></div>
+                    <div class="h-10 w-full rounded bg-white/10 mt-auto"></div>
                 </div>
-
-                <!-- Elite (Total Transformation) — K600 -->
-                <div id="plan-elite" class="pricing-card glass-card">
-                    <h3 class="font-display text-xl font-semibold">Elite</h3>
-                    <p class="text-[0.65rem] text-muted-custom uppercase tracking-[0.18em] mt-1">Total Transformation ·
-                        Full coaching</p>
-                    <div class="mt-6 flex items-end gap-1.5">
-                        <span id="price-elite"
-                            class="font-display text-4xl sm:text-5xl font-semibold text-gold leading-none">K600</span>
-                        <span id="period-elite" class="text-sm text-muted-custom mb-1">/month</span>
-                    </div>
-                    <p id="note-elite" class="text-xs text-muted-custom mt-2 min-h-[2.5rem] leading-relaxed">Billed
-                        monthly · cancel anytime</p>
-                    <ul class="space-y-3 text-sm mt-6 mb-8 flex-1">
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Everything in Premium</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Weekly 1-on-1 personal coaching
-                            sessions</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Weekly progress reviews</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Advanced workout adjustments</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Regular nutrition-plan adjustments
-                        </li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Direct coach support — replies
-                            within
-                            24h (Mon–Sat)</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Priority booking for training
-                            sessions</li>
-                        <li class="flex items-start gap-2.5"><i data-lucide="check"
-                                class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i> Exclusive challenges &amp; member
-                            benefits</li>
-                    </ul>
-                    <a href="contact.html?plan=elite"
-                        class="btn-cta-coaching w-full text-center py-3 rounded-lg text-sm font-semibold uppercase tracking-wide mt-auto">Go
-                        Elite</a>
+                <div class="pricing-card glass-card animate-pulse hidden md:flex space-y-4" aria-hidden="true">
+                    <div class="h-6 w-2/3 rounded bg-white/10"></div><div class="h-4 w-full rounded bg-white/10"></div>
+                    <div class="h-12 w-3/4 rounded bg-white/10 mt-6"></div><div class="h-4 w-full rounded bg-white/10"></div>
+                    <div class="h-10 w-full rounded bg-white/10 mt-auto"></div>
                 </div>
             </div>
+            <p id="membershipPlanError" class="hidden text-center text-sm text-red-400 mt-6" role="alert"></p>
 
             <!-- Trust strip -->
             <div
@@ -906,11 +811,9 @@
             <div class="space-y-4">
                 <div class="glass-card rounded-xl p-5 sm:p-6 reveal-on-scroll">
                     <h3 class="font-semibold mb-2 text-sm sm:text-base">How much does membership cost?</h3>
-                    <p class="text-sm text-muted-custom leading-relaxed">Our plans range from <strong
-                            class="text-gold">K350/month</strong> (Starter) to <strong
-                            class="text-gold">K600/month</strong> (Elite),
-                        with the Premium plan at K475/month. Quarterly and yearly plans include savings — use the
-                        toggle above to see the exact figures.</p>
+                    <p class="text-sm text-muted-custom leading-relaxed">Membership prices are shown above from the
+                        current plan catalogue. Choose a billing period to see the configured price for each active
+                        plan.</p>
                 </div>
                 <div class="glass-card rounded-xl p-5 sm:p-6 reveal-on-scroll" style="transition-delay: 0.05s;">
                     <h3 class="font-semibold mb-2 text-sm sm:text-base">Can I switch plans or billing periods later?
@@ -1036,76 +939,148 @@
             if (banner) banner.classList.remove('visible');
         }
 
-        // ===== PLAN HIGHLIGHT =====
-        function highlightPlan(planId) {
-            document.querySelectorAll('.pricing-card').forEach(function (card) {
-                card.classList.remove('plan-selected');
-            });
-            var selected = document.getElementById(planId);
-            if (selected) selected.classList.add('plan-selected');
-        }
-
-        function initPreselectedPlan() {
-            var plan = new URLSearchParams(window.location.search).get('plan');
-            if (plan && ['starter', 'premium', 'elite'].indexOf(plan) !== -1) {
-                highlightPlan('plan-' + plan);
-            }
-        }
-        // ===== BILLING PERIOD TOGGLE =====
+        // ===== MEMBERSHIP CATALOG AND CHECKOUT =====
         (function () {
-            var PLANS = {
-                starter: { monthly: 350, quarterly: 945, yearly: 3360 },
-                premium: { monthly: 475, quarterly: 1280, yearly: 4560 },
-                elite: { monthly: 600, quarterly: 1620, yearly: 5760 }
-            };
-            var PERIOD_MONTHS = { monthly: 1, quarterly: 3, yearly: 12 };
-            var PERIOD_LABELS = { monthly: '/month', quarterly: '/quarter', yearly: '/year' };
-            var PERIOD_DESCRIPTIONS = { monthly: 'monthly', quarterly: 'every 3 months', yearly: 'once a year' };
-            var fmt = function (n) { return 'K' + n.toLocaleString('en-US'); };
+            var plans = [];
+            var period = 'monthly';
+            var busy = false;
+            var periodLabels = { monthly: 'month', quarterly: 'quarter', yearly: 'year' };
+            var list = document.getElementById('membershipPlanList');
+            var errorHost = document.getElementById('membershipPlanError');
 
-            function render(period) {
-                Object.keys(PLANS).forEach(function (key) {
-                    var plan = PLANS[key];
-                    var priceEl = document.getElementById('price-' + key);
-                    var periodEl = document.getElementById('period-' + key);
-                    var noteEl = document.getElementById('note-' + key);
-                    if (!priceEl || !periodEl || !noteEl) return;
-
-                    var price = plan[period];
-                    var saved = plan.monthly * PERIOD_MONTHS[period] - price;
-
-                    priceEl.textContent = fmt(price);
-                    periodEl.textContent = PERIOD_LABELS[period];
-                    noteEl.textContent = period === 'monthly'
-                        ? 'Billed monthly · cancel anytime'
-                        : 'Billed ' + PERIOD_DESCRIPTIONS[period] +
-                        ' · you save ' + fmt(saved);
-
-                    [priceEl, periodEl, noteEl].forEach(function (el) {
-                        el.classList.remove('tab-content');
-                        void el.offsetWidth;
-                        el.classList.add('tab-content');
-                    });
+            function escapeHtml(value) {
+                return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char];
                 });
             }
 
-            function initBillingToggle() {
-                var tabs = document.querySelectorAll('.billing-tab');
-                tabs.forEach(function (btn) {
-                    btn.addEventListener('click', function () {
-                        tabs.forEach(function (b) {
-                            b.classList.remove('active');
-                            b.setAttribute('aria-pressed', 'false');
-                        });
-                        btn.classList.add('active');
-                        btn.setAttribute('aria-pressed', 'true');
-                        render(btn.dataset.period);
+            function render() {
+                if (!plans.length || !list) return;
+                list.innerHTML = plans.map(function (plan) {
+                    var price = Number(plan.prices && plan.prices[period]);
+                    return '<article class="pricing-card glass-card" data-plan-card="' + escapeHtml(plan.id) + '">' +
+                        '<h3 class="font-display text-xl font-semibold">' + escapeHtml(plan.name) + '</h3>' +
+                        '<p class="text-sm text-muted-custom mt-2 min-h-[3rem]">' + escapeHtml(plan.description || '') + '</p>' +
+                        '<div class="mt-6 flex items-end gap-1.5">' +
+                        '<span class="font-display text-4xl sm:text-5xl font-semibold text-gold leading-none">' +
+                        escapeHtml(plan.currency === 'ZMW' ? 'K' : plan.currency + ' ') +
+                        escapeHtml(price.toLocaleString('en-ZM', { maximumFractionDigits: 2 })) + '</span>' +
+                        '<span class="text-sm text-muted-custom mb-1">/' + periodLabels[period] + '</span></div>' +
+                        '<p class="text-xs text-muted-custom mt-2 min-h-[2.5rem]">Billed ' + periodLabels[period] +
+                        (period === 'monthly' ? ' · cancel at expiry' : '') + '</p>' +
+                        '<ul class="space-y-3 text-sm mt-4 mb-8 flex-1">' +
+                        (Array.isArray(plan.features) ? plan.features : []).map(function (feature) {
+                            var label = typeof feature === 'string' ? feature : feature.label || feature.name || '';
+                            return '<li class="flex items-start gap-2.5"><i data-lucide="check" class="w-4 h-4 text-gold flex-shrink-0 mt-0.5"></i><span>' +
+                                escapeHtml(label) + '</span></li>';
+                        }).join('') + '</ul>' +
+                        '<button type="button" class="btn-gold w-full text-center py-3 rounded-lg text-sm font-semibold uppercase tracking-wide mt-auto" data-join-plan="' +
+                        escapeHtml(plan.id) + '">Choose plan</button></article>';
+                }).join('');
+                var params = new URLSearchParams(location.search);
+                var preselected = params.get('plan_id') || params.get('plan');
+                if (preselected) {
+                    var card = Array.from(list.querySelectorAll('[data-plan-card]')).find(function (node) {
+                        return node.dataset.planCard === preselected;
                     });
-                });
-                render('monthly');
+                    if (card) card.classList.add('plan-selected');
+                }
+                if (window.lucide) lucide.createIcons();
             }
 
-            document.addEventListener('DOMContentLoaded', initBillingToggle);
+            async function startCheckout(planId) {
+                if (busy) return;
+                var plan = plans.find(function (item) { return item.id === planId; });
+                if (!plan) return;
+                var displayedAmount = Number(plan.prices[period]);
+                var displayCurrency = plan.currency === 'ZMW' ? 'K' : plan.currency + ' ';
+                if (!window.confirm('Continue to payment for ' + plan.name + ' (' + period + '): ' +
+                    displayCurrency + displayedAmount.toLocaleString('en-ZM', { maximumFractionDigits: 2 }) + '?')) return;
+                busy = true;
+                var buttons = list.querySelectorAll('[data-join-plan]');
+                buttons.forEach(function (button) { button.disabled = true; });
+                if (errorHost) {
+                    errorHost.classList.add('hidden');
+                    errorHost.textContent = '';
+                }
+                try {
+                    var sessionResponse = await fetch('/api/auth/me', { credentials: 'same-origin' });
+                    if (sessionResponse.status === 401) {
+                        var signupUrl = new URL('signup.html', location.href);
+                        signupUrl.searchParams.set('plan_id', plan.id);
+                        signupUrl.searchParams.set('billing_period', period);
+                        location.assign(signupUrl.toString());
+                        return;
+                    }
+                    var sessionData = await sessionResponse.json();
+                    if (!sessionResponse.ok) throw new Error(sessionData.error || 'Could not verify your account.');
+                    if (sessionData.user.role !== 'client') throw new Error('Membership checkout is only available to client accounts.');
+                    var checkoutResponse = await fetch('/api/payments/subscribe', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ plan_id: plan.id, billing_period: period })
+                    });
+                    var checkout = await checkoutResponse.json();
+                    if (!checkoutResponse.ok) throw new Error(checkout.error || 'Could not start checkout.');
+                    if (Number(checkout.amount) !== displayedAmount || checkout.currency !== plan.currency) {
+                        var actualCurrency = checkout.currency === 'ZMW' ? 'K' : checkout.currency + ' ';
+                        if (!window.confirm('The plan price changed. Confirm ' + checkout.plan.name + ' (' +
+                            checkout.billing_period + ') for ' + actualCurrency +
+                            Number(checkout.amount).toLocaleString('en-ZM', { maximumFractionDigits: 2 }) + '?')) return;
+                    }
+                    location.assign(checkout.checkout_url);
+                } catch (error) {
+                    if (errorHost) {
+                        errorHost.textContent = error.message || 'Could not start checkout. Please try again.';
+                        errorHost.classList.remove('hidden');
+                    }
+                } finally {
+                    busy = false;
+                    buttons.forEach(function (button) { button.disabled = false; });
+                }
+            }
+
+            async function loadPlans() {
+                try {
+                    var response = await fetch('/api/subscriptions/plans', { credentials: 'same-origin' });
+                    var data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'Could not load membership plans.');
+                    plans = Array.isArray(data.plans) ? data.plans.filter(function (plan) {
+                        return plan.is_active === true && plan.prices &&
+                            ['monthly', 'quarterly', 'yearly'].every(function (key) {
+                                return Number.isFinite(Number(plan.prices[key])) && Number(plan.prices[key]) > 0;
+                            });
+                    }) : [];
+                    if (!plans.length) {
+                        list.innerHTML = '<div class="glass-card p-6 text-center text-muted-custom md:col-span-3">No membership plans are currently available.</div>';
+                        return;
+                    }
+                    render();
+                } catch (error) {
+                    list.innerHTML = '';
+                    if (errorHost) {
+                        errorHost.textContent = error.message || 'Membership plans could not be loaded. Please try again later.';
+                        errorHost.classList.remove('hidden');
+                    }
+                }
+            }
+
+            document.querySelectorAll('.billing-tab').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    period = button.dataset.period;
+                    document.querySelectorAll('.billing-tab').forEach(function (tab) {
+                        tab.classList.toggle('active', tab === button);
+                        tab.setAttribute('aria-pressed', tab === button ? 'true' : 'false');
+                    });
+                    render();
+                });
+            });
+            list.addEventListener('click', function (event) {
+                var button = event.target.closest('[data-join-plan]');
+                if (button) startCheckout(button.dataset.joinPlan);
+            });
+            loadPlans();
         })();
 
         // ===== TOAST =====

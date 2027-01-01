@@ -5,10 +5,13 @@ const fs = require('node:fs/promises');
 const multer = require('multer');
 const { allocateId, getCollection, getDocument, listDocuments } = require('../firestore');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireMembership } = require('../middleware/membership');
+const { getCurrentSubscription } = require('../services/subscriptions');
 const config = require('../config');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('client'));
+router.use(['/meals', '/workouts', '/progress', '/bookings', '/plans', '/checkins', '/messages'], requireMembership);
 
 /* ═══════════════════════════════════════════════════════
    FILE UPLOADS (attachments)
@@ -97,6 +100,7 @@ router.get('/dashboard', async (request, response) => {
   const [
   userSnapshot,
   profileSnapshot,
+    subscription,
   progress,
   meals,
   workouts,
@@ -105,6 +109,7 @@ router.get('/dashboard', async (request, response) => {
 ] = await Promise.all([
   getDocument('users', userId).get(),
   getDocument('client_profiles', userId).get(),
+  getCurrentSubscription(userId),
   listDocuments('progress_entries', {
     filters: [['user_id', '==', userId]],
     orderBy: [['recorded_at', 'desc']],
@@ -166,11 +171,12 @@ const profile = profileSnapshot.exists ? profileSnapshot.data() : {};
 
   response.json({
     profile: {
-  name: profile.name || user.name || null,
-  phone: profile.phone || null,
-  goal: profile.goal || null,
-  height_cm: profile.height_cm ?? null
-},
+      name: profile.name || user.name || null,
+      phone: profile.phone || null,
+      goal: profile.goal || null,
+      height_cm: profile.height_cm ?? null
+    },
+    subscription: subscription ? normalizeTimestamps(subscription) : null,
     progress: normalizeArray(progress),
     meals:    normalizeArray(meals),
     workouts: normalizeArray(workouts),
@@ -186,6 +192,54 @@ const profile = profileSnapshot.exists ? profileSnapshot.data() : {};
     },
     achievements: { items: achievements }
   });
+});
+
+router.get('/payments', async (request, response) => {
+  const userId = Number(request.auth.sub);
+  const userSnapshot = await getDocument('users', userId).get();
+  if (!userSnapshot.exists) return response.status(404).json({ error: 'Account not found' });
+  const email = String(userSnapshot.get('email') || '').toLowerCase();
+  const [payments, subscriptions, orders] = await Promise.all([
+    listDocuments('subscription_payments', {
+      filters: [['user_id', '==', userId]],
+      orderBy: [['created_at', 'desc']],
+      limit: 100
+    }),
+    listDocuments('subscriptions', {
+      filters: [['user_id', '==', userId]],
+      orderBy: [['created_at', 'desc']],
+      limit: 100
+    }),
+    email ? listDocuments('shop_orders', {
+      filters: [['customer_email', '==', email]],
+      orderBy: [['created_at', 'desc']],
+      limit: 100
+    }) : Promise.resolve([])
+  ]);
+  const history = [
+    ...payments.map((payment) => ({
+      ...payment,
+      kind: 'subscription',
+      tx_ref: payment.tx_ref
+    })),
+    ...orders.map((order) => ({
+      ...order,
+      kind: 'shop',
+      status: order.status === 'successful' ? 'successful' : order.status || 'pending'
+    })),
+    ...subscriptions
+      .filter((subscription) => subscription.payment_reference &&
+        !payments.some((payment) => String(payment.id) === String(subscription.payment_reference)))
+      .map((subscription) => ({
+        ...subscription,
+        kind: 'subscription',
+        status: 'successful',
+        tx_ref: subscription.payment_reference,
+        created_at: subscription.started_at || subscription.created_at
+      }))
+  ].sort((a, b) => (parseTimestamp(b.created_at)?.getTime() || 0) - (parseTimestamp(a.created_at)?.getTime() || 0));
+  response.setHeader('Cache-Control', 'no-store');
+  response.json({ payments: normalizeArray(history) });
 });
 
 /* ============================================================

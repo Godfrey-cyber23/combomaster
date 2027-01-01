@@ -3,19 +3,18 @@ const express = require('express');
 const config = require('../config');
 const { getCollection, getDocument, getFirestore, listDocuments } = require('../firestore');
 const { requireAuth } = require('../middleware/auth');
+const {
+  asDate,
+  createSubscriptionFromPayment,
+  getCurrentSubscription,
+  getPlan
+} = require('../services/subscriptions');
 
 const router = express.Router();
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const referencePattern = /^[0-9a-f-]{36}$/i;
 const currency = 'ZMW';
 const flutterwaveApi = 'https://api.flutterwave.com/v3';
-
-// Plan catalog used by /subscribe
-const SUBSCRIPTION_PLANS = {
-  starter: { id: 'starter', name: 'Starter',          price: 39  },
-  premium: { id: 'premium', name: 'Premium Coaching', price: 89  },
-  elite:   { id: 'elite',   name: 'Elite',            price: 149 }
-};
 
 router.use((_request, response, next) => {
   response.setHeader('Cache-Control', 'no-store');
@@ -123,6 +122,59 @@ async function setOrderStatus(reference, status) {
   });
 }
 
+async function setSubscriptionPaymentStatus(reference, status, extra = {}) {
+  const paymentRef = getDocument('subscription_payments', reference);
+  await getFirestore().runTransaction(async (transaction) => {
+    const payment = await transaction.get(paymentRef);
+    if (!payment.exists || payment.get('status') === 'successful') return;
+    const userRef = getDocument('users', payment.get('user_id'));
+    const user = await transaction.get(userRef);
+    transaction.update(paymentRef, { status, ...extra, updated_at: new Date() });
+    if (user.exists && user.get('subscription_pending_payment_id') === reference) {
+      transaction.set(userRef, { subscription_pending_payment_id: null, updated_at: new Date() }, { merge: true });
+    }
+  });
+}
+
+async function updateSubscriptionFromTransaction(transactionId, reference) {
+  const paymentRef = getDocument('subscription_payments', reference);
+  const paymentSnapshot = await paymentRef.get();
+  if (!paymentSnapshot.exists) return 'not_found';
+  const payment = paymentSnapshot.data();
+  if (payment.status === 'successful') return 'successful';
+
+  const transaction = await flutterwaveRequest(
+    `/transactions/${encodeURIComponent(transactionId)}/verify`
+  );
+  if (transaction.tx_ref !== reference || String(transaction.id) !== String(transactionId)) {
+    console.warn('[payments] Flutterwave verification returned a mismatched subscription transaction.');
+    return 'pending';
+  }
+  if (String(transaction.status).toLowerCase() !== 'successful') {
+    if (['failed', 'cancelled'].includes(String(transaction.status).toLowerCase())) {
+      await setSubscriptionPaymentStatus(reference, 'failed', {
+        flutterwave_transaction_id: String(transaction.id),
+        failure_reason: String(transaction.status).toLowerCase()
+      });
+      return 'failed';
+    }
+    return 'pending';
+  }
+
+  const expectedCents = Math.round(Number(payment.amount) * 100);
+  const paidCents = Math.round(Number(transaction.amount) * 100);
+  if (String(transaction.currency).toUpperCase() !== String(payment.currency).toUpperCase() ||
+      paidCents !== expectedCents || payment.currency !== currency ||
+      !payment.user_id || !payment.plan_id || !payment.billing_period) {
+    await setSubscriptionPaymentStatus(reference, 'failed', {
+      flutterwave_transaction_id: String(transaction.id),
+      failure_reason: 'payment_details_mismatch'
+    });
+    return 'failed';
+  }
+  return createSubscriptionFromPayment(reference, transaction);
+}
+
 /* ═══════════════════════════════════════════════════════
    SUBSCRIPTION CHECKOUT
    ═══════════════════════════════════════════════════════ */
@@ -133,43 +185,121 @@ router.post('/subscribe', requireAuth, async (request, response) => {
     });
   }
 
-  const planId = typeof request.body.plan_id === 'string' ? request.body.plan_id : '';
-  const plan = SUBSCRIPTION_PLANS[planId];
-  if (!plan) {
-    return response.status(400).json({ error: 'Unknown plan' });
+  if (request.auth.role !== 'client') return response.status(403).json({ error: 'Client access is required.' });
+  const planId = typeof request.body.plan_id === 'string' ? request.body.plan_id.trim() : '';
+  const period = typeof request.body.billing_period === 'string' ? request.body.billing_period.trim() : '';
+  if (!/^[a-z0-9][a-z0-9_-]{0,59}$/.test(planId)) {
+    return response.status(400).json({ error: 'Choose a valid subscription plan.' });
+  }
+  if (!['monthly', 'quarterly', 'yearly'].includes(period)) {
+    return response.status(400).json({ error: 'Choose a supported billing period.' });
+  }
+  const plan = await getPlan(planId);
+  if (!plan || plan.is_active !== true) return response.status(400).json({ error: 'This plan is unavailable.' });
+  const amount = Number(plan.prices?.[period]);
+  if (!Number.isFinite(amount) || amount <= 0 || plan.currency !== currency) {
+    return response.status(400).json({ error: 'This plan has no valid price for the selected billing period.' });
   }
 
-  const userSnap = await getDocument('users', request.auth.sub).get();
-  if (!userSnap.exists) {
-    return response.status(401).json({ error: 'Account not found' });
+  const txRef = crypto.randomUUID();
+  const userId = Number(request.auth.sub);
+  const currentSubscription = await getCurrentSubscription(userId);
+  const currentExpiry = currentSubscription &&
+    asDate(currentSubscription.trial_ends_at || currentSubscription.current_period_end);
+  if (currentExpiry && currentExpiry.getTime() > Date.now() &&
+      ['active', 'trialing', 'cancelled'].includes(currentSubscription.status)) {
+    return response.status(409).json({
+      error: currentSubscription.status === 'trialing'
+        ? 'Your free trial is active. Paid checkout becomes available after it expires.'
+        : 'Your membership is active through its expiry date. Renew after it expires.'
+    });
   }
-  const user = userSnap.data();
-  const txRef = `sub_${request.auth.sub}_${Date.now()}`;
+  const userRef = getDocument('users', userId);
+  const paymentRef = getDocument('subscription_payments', txRef);
+  const now = new Date();
+  const payment = {
+    id: txRef,
+    tx_ref: txRef,
+    user_id: userId,
+    plan_id: plan.id,
+    plan_name: plan.name,
+    billing_period: period,
+    amount,
+    currency,
+    status: 'pending',
+    gateway: 'flutterwave',
+    flutterwave_transaction_id: null,
+    created_at: now,
+    updated_at: now
+  };
+  const pending = await getFirestore().runTransaction(async (transaction) => {
+    const [userSnapshot, previousPayment] = await Promise.all([
+      transaction.get(userRef),
+      transaction.get(paymentRef)
+    ]);
+    if (!userSnapshot.exists || userSnapshot.get('role') !== 'client') return 'account_missing';
+    const membershipStatus = userSnapshot.get('membership_status');
+    const membershipExpiry = asDate(userSnapshot.get('membership_expires_at'));
+    if (['active', 'trialing', 'cancelled'].includes(membershipStatus) &&
+        membershipExpiry && membershipExpiry.getTime() > now.getTime()) return 'membership_active';
+    const existingId = userSnapshot.get('subscription_pending_payment_id');
+    if (existingId) {
+      const oldRef = getDocument('subscription_payments', existingId);
+      const oldPayment = await transaction.get(oldRef);
+      if (oldPayment.exists && oldPayment.get('status') === 'pending') {
+        const createdAt = oldPayment.get('created_at');
+        const createdMs = createdAt?.toDate ? createdAt.toDate().getTime() : new Date(createdAt).getTime();
+        if (Number.isFinite(createdMs) && now.getTime() - createdMs < 30 * 60 * 1000) return 'checkout_pending';
+        transaction.update(oldRef, { status: 'abandoned', failure_reason: 'checkout_expired', updated_at: now });
+      }
+    }
+    if (previousPayment.exists) return 'reference_conflict';
+    transaction.create(paymentRef, payment);
+    transaction.set(userRef, { subscription_pending_payment_id: txRef, updated_at: now }, { merge: true });
+    return 'created';
+  });
+  if (pending === 'account_missing') return response.status(401).json({ error: 'Account not found.' });
+  if (pending === 'membership_active') return response.status(409).json({
+    error: 'Your membership is active through its expiry date. Renew after it expires.'
+  });
+  if (pending === 'checkout_pending') return response.status(409).json({ error: 'A checkout is already pending. Complete or wait for it to expire before trying again.' });
+  if (pending !== 'created') return response.status(409).json({ error: 'Could not create a unique payment reference. Please retry.' });
+
+  const userSnapshot = await userRef.get();
+  const user = userSnapshot.data();
 
   try {
     const checkout = await flutterwaveRequest('/payments', {
       method: 'POST',
       body: JSON.stringify({
         tx_ref: txRef,
-        amount: plan.price.toFixed(2),
+        amount: amount.toFixed(2),
         currency,
         redirect_url: new URL('/api/payments/callback', config.publicAppUrl).toString(),
-        payment_options: 'card',
+        payment_options: 'card,mobilemoneyzambia',
         customer: { email: user.email, name: user.name },
         customizations: {
           title: `ComboMaster ${plan.name}`,
-          description: `Subscription — ${plan.name}`,
+          description: `${period} membership — ${plan.name}`,
           logo: 'https://res.cloudinary.com/xfcqi4ts/image/upload/v1788711230/gym_logo.jpg'
         },
-        meta: { type: 'subscription', plan_id: plan.id, user_id: Number(request.auth.sub) }
+        meta: { type: 'subscription', plan_id: plan.id, user_id: userId, billing_period: period }
       })
     });
     const checkoutUrl = new URL(checkout.link);
     if (checkoutUrl.origin !== 'https://checkout.flutterwave.com') {
       throw new Error('Flutterwave returned an untrusted checkout URL');
     }
-    return response.json({ checkout_url: checkoutUrl.toString(), tx_ref: txRef });
+    return response.status(201).json({
+      checkout_url: checkoutUrl.toString(),
+      tx_ref: txRef,
+      plan: { id: plan.id, name: plan.name },
+      billing_period: period,
+      amount,
+      currency
+    });
   } catch (error) {
+    await setSubscriptionPaymentStatus(txRef, 'failed', { failure_reason: 'checkout_initialization_failed' });
     console.error('[payments] Subscription checkout failed:', error.message);
     return response.status(502).json({
       error: 'Could not start subscription checkout. Please try again.'
@@ -299,15 +429,49 @@ router.get('/callback', async (request, response) => {
 
   if (isConfigured() && referencePattern.test(reference) && /^\d{1,30}$/.test(transactionId)) {
     try {
-      status = await updateOrderFromTransaction(transactionId, reference);
+      const subscription = await getDocument('subscription_payments', reference).get();
+      status = subscription.exists
+        ? await updateSubscriptionFromTransaction(transactionId, reference)
+        : await updateOrderFromTransaction(transactionId, reference);
     } catch (error) {
       console.error('[payments] Callback verification failed:', error.message);
+    }
+  } else if (referencePattern.test(reference) &&
+      ['cancelled', 'canceled', 'failed'].includes(String(request.query.status || '').toLowerCase())) {
+    try {
+      const subscription = await getDocument('subscription_payments', reference).get();
+      if (subscription.exists) {
+        await setSubscriptionPaymentStatus(reference, 'failed', { failure_reason: 'checkout_abandoned' });
+        status = 'failed';
+      }
+    } catch (error) {
+      console.error('[payments] Could not close abandoned subscription checkout:', error.message);
     }
   }
   const resultUrl = new URL('/payment-result.html', config.publicAppUrl || 'http://localhost');
   if (referencePattern.test(reference)) resultUrl.searchParams.set('tx_ref', reference);
   resultUrl.searchParams.set('status', status);
   return response.redirect(303, resultUrl.toString());
+});
+
+router.get('/subscription/:reference', requireAuth, async (request, response) => {
+  const reference = request.params.reference;
+  if (!referencePattern.test(reference)) return response.status(404).json({ error: 'Payment not found.' });
+  const snapshot = await getDocument('subscription_payments', reference).get();
+  if (!snapshot.exists || Number(snapshot.get('user_id')) !== Number(request.auth.sub)) {
+    return response.status(404).json({ error: 'Payment not found.' });
+  }
+  const payment = snapshot.data();
+  response.setHeader('Cache-Control', 'no-store');
+  response.json({
+    tx_ref: payment.tx_ref,
+    status: payment.status,
+    plan_id: payment.plan_id,
+    plan_name: payment.plan_name,
+    billing_period: payment.billing_period,
+    currency: payment.currency,
+    amount: payment.amount
+  });
 });
 
 router.get('/:reference', async (request, response) => {
@@ -342,7 +506,10 @@ router.post('/webhook', async (request, response) => {
   }
 
   try {
-    const status = await updateOrderFromTransaction(String(transactionId), reference);
+    const subscription = await getDocument('subscription_payments', reference).get();
+    const status = subscription.exists
+      ? await updateSubscriptionFromTransaction(String(transactionId), reference)
+      : await updateOrderFromTransaction(String(transactionId), reference);
     if (status === 'not_found') {
       console.warn('[payments] Webhook references an unknown order.');
     }

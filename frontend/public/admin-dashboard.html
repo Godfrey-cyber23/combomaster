@@ -1642,6 +1642,8 @@
                             <option value="paid">Paid</option>
                             <option value="pending">Pending</option>
                             <option value="failed">Failed</option>
+                            <option value="abandoned">Abandoned</option>
+                            <option value="review">Payment review</option>
                             <option value="refunded">Refunded</option>
                         </select>
                         <select id="paymentType" class="form-input" style="width:140px" onchange="renderPayments()">
@@ -1678,6 +1680,20 @@
                 <div class="flex flex-wrap justify-between items-center gap-3">
                     <h1 class="font-display text-2xl font-semibold">Subscriptions</h1>
                 </div>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input id="subscriptionSearch" class="form-input flex-1" type="search"
+                        placeholder="Search members, plans, or references" oninput="renderSubscriptions()">
+                    <select id="subscriptionStatusFilter" class="form-input sm:w-52" onchange="renderSubscriptions()">
+                        <option value="all">All statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="trialing">Trialing</option>
+                        <option value="active">Active</option>
+                        <option value="past_due">Past due</option>
+                        <option value="cancelled">Cancelled</option>
+                        <option value="expired">Expired</option>
+                        <option value="failed">Failed</option>
+                    </select>
+                </div>
                 <div class="glass-card overflow-hidden rounded-2xl">
                     <div class="overflow-x-auto">
                         <table class="w-full dash-table">
@@ -1686,9 +1702,10 @@
                                     <th>Member</th>
                                     <th>Plan</th>
                                     <th>Status</th>
-                                    <th>Amount</th>
-                                    <th>Start</th>
-                                    <th>End</th>
+                                    <th>Payment / reference</th>
+                                    <th>Started</th>
+                                    <th>Trial ends</th>
+                                    <th>Renews / expires</th>
                                     <th></th>
                                 </tr>
                             </thead>
@@ -3396,16 +3413,23 @@
             };
 
             /* ── manual payment recording ── */
-            window.recordManualPayment = function (userId) {
+            window.recordManualPayment = async function (userId) {
                 const memberName = (state.clients || [])
                     .find(client => Number(client.id) === Number(userId))?.name
                     || ('Client #' + userId);
-
-                const prices = {
-                    starter: { monthly: 350, quarterly: 945, yearly: 3360 },
-                    premium: { monthly: 475, quarterly: 1275, yearly: 4560 },
-                    elite: { monthly: 600, quarterly: 1620, yearly: 5760 }
-                };
+                try {
+                    const planData = await apiCall('/admin/subscription-plans');
+                    state.planCatalog = planData.plans || [];
+                } catch (error) {
+                    toast(error.message || 'Could not load subscription plans.', 'error');
+                    return;
+                }
+                const plans = (state.planCatalog || []).filter(plan => plan.is_active === true);
+                if (!plans.length) {
+                    toast('Create and activate a subscription plan before recording payment.', 'error');
+                    return;
+                }
+                const prices = Object.fromEntries(plans.map(plan => [plan.id, plan.prices || {}]));
 
                 openModal('Record verified membership payment', `
                   <form id="manualPaymentForm" class="space-y-3">
@@ -3416,9 +3440,7 @@
 
                     <label class="block text-xs">Membership plan
                       <select id="manualPlan" class="form-input w-full mt-1">
-                        <option value="starter">Starter</option>
-                        <option value="premium">Premium</option>
-                        <option value="elite">Elite</option>
+                        ${plans.map(plan => `<option value="${esc(plan.id)}">${esc(plan.name)}</option>`).join('')}
                       </select>
                     </label>
 
@@ -3443,7 +3465,7 @@
 
                     <label class="block text-xs">Amount received (ZMW)
                       <input id="manualAmount" class="form-input w-full mt-1"
-                             type="number" min="1" step="0.01" value="350" required>
+                             type="number" min="0.01" step="0.01" value="${esc(plans[0].prices?.monthly || '')}" required>
                     </label>
 
                     <label class="block text-xs">Receipt / transaction reference (optional)
@@ -3474,7 +3496,7 @@
                     const amount = $('manualAmount');
 
                     const updateAmount = () => {
-                        amount.value = prices[plan.value][period.value];
+                        amount.value = prices[plan.value]?.[period.value] || '';
                     };
                     plan.addEventListener('change', updateAmount);
                     period.addEventListener('change', updateAmount);
@@ -5618,12 +5640,12 @@
                ═══════════════════════════════════════ */
             async function loadSubscriptions() {
                 Loader.showTop();
-                $('subscriptionListTbody').innerHTML = Array.from({ length: 3 }).map(() => `<tr><td colspan="7"><div class="skeleton-row"></div></td></tr>`).join('');
+                $('subscriptionListTbody').innerHTML = Array.from({ length: 3 }).map(() => `<tr><td colspan="8"><div class="skeleton-row"></div></td></tr>`).join('');
                 Loader.skeleton('planCatalogList', { rows: 3, height: 120 });
                 try {
                     const [subsData, plansData] = await Promise.all([
-                        apiCall('/admin/subscriptions').catch(() => ({ subscriptions: [] })),
-                        apiCall('/admin/subscription-plans').catch(() => ({ plans: [] }))
+                        apiCall('/admin/subscriptions'),
+                        apiCall('/admin/subscription-plans')
                     ]);
                     state.subscriptions = Array.isArray(subsData) ? subsData : (subsData.subscriptions || subsData.clients || []);
                     if (!Array.isArray(state.subscriptions)) state.subscriptions = [];
@@ -5633,31 +5655,47 @@
                     state.loaded.subscriptions = true;
                 } catch (err) {
                     if (err.status === 401) return location.replace('login.html');
+                    $('subscriptionListTbody').innerHTML = `<tr><td colspan="8"><div class="empty-state text-red-400" role="alert"><i data-lucide="alert-circle"></i><span>Could not load subscription records: ${esc(err.message || 'Backend unavailable')}</span><button class="btn-outline px-3 py-1 rounded" onclick="loadSubscriptions()">Retry</button></div></td></tr>`;
+                    $('planCatalogList').innerHTML = `<div class="empty-state col-span-full text-red-400" role="alert"><i data-lucide="alert-circle"></i><span>Could not load subscription plans.</span><button class="btn-outline px-3 py-1 rounded" onclick="loadSubscriptions()">Retry</button></div>`;
+                    if (window.lucide) lucide.createIcons();
                     toast(err.message || 'Could not load subscriptions', 'error');
                 } finally { Loader.hideTop(); }
             }
             function renderSubscriptions() {
                 const tbody = $('subscriptionListTbody');
                 if (!tbody) return;
-                const subs = state.subscriptions || [];
+                const query = ($('subscriptionSearch')?.value || '').trim().toLowerCase();
+                const selectedStatus = $('subscriptionStatusFilter')?.value || 'all';
+                const subs = (state.subscriptions || []).filter(s => {
+                    if (selectedStatus !== 'all' && String(s.status || '').toLowerCase() !== selectedStatus) return false;
+                    if (query) {
+                        const haystack = [s.user?.name, s.user?.email, s.plan_name, s.plan_id,
+                            s.status, s.payment_reference, s.reference, s.flutterwave_transaction_id]
+                            .filter(Boolean).join(' ').toLowerCase();
+                        if (!haystack.includes(query)) return false;
+                    }
+                    return true;
+                });
                 if (!subs.length) {
-                    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><i data-lucide="badge-check"></i><span>No subscriptions.</span></div></td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i data-lucide="badge-check"></i><span>No matching subscriptions or payment attempts.</span></div></td></tr>`;
                     if (window.lucide) lucide.createIcons();
                     return;
                 }
                 tbody.innerHTML = subs.map(s => {
                     const st = s.status || '—';
-                    const cls = st === 'active' || st === 'trialing' ? 'badge-green' : st === 'cancelled' ? 'badge-red' : (st === 'past_due' || st === 'expired') ? 'badge-gold' : 'badge-gray';
+                    const cls = st === 'active' || st === 'trialing' || st === 'successful' ? 'badge-green' : st === 'cancelled' || st === 'failed' ? 'badge-red' : (st === 'past_due' || st === 'expired') ? 'badge-gold' : 'badge-gray';
                     const member = (s.user && (s.user.name || s.user.email)) || s.client_name || s.clientName || ('Member #' + (s.user_id || s.id || ''));
-                    const canCancel = st === 'active' || st === 'trialing';
+                    const canCancel = s.record_type !== 'payment' && (st === 'active' || st === 'trialing');
+                    const reference = s.payment_reference || s.reference || s.tx_ref || s.flutterwave_transaction_id || '';
                     return `
                     <tr>
                         <td class="font-medium">${esc(member)}</td>
-                        <td>${esc(s.plan_name || s.plan || '—')}</td>
-                        <td><span class="badge ${cls}">${esc(st)}</span></td>
-                        <td>${esc(s.currency || '')}${Number(s.amount || 0).toLocaleString()}</td>
-                        <td style="color:var(--text-muted)">${fmtDate(s.start_date || s.current_period_start)}</td>
-                        <td style="color:var(--text-muted)">${fmtDate(s.end_date || s.current_period_end)}</td>
+                        <td>${esc(s.plan_name || s.plan || s.plan_id || '—')}<small class="block" style="color:var(--text-muted)">${esc(s.billing_period || '')}</small></td>
+                        <td><span class="badge ${cls}">${esc(st)}</span><small class="block" style="color:var(--text-muted)">Payment: ${esc(s.payment_status || '—')}</small></td>
+                        <td>${esc(s.currency || '')} ${Number(s.amount || 0).toLocaleString()}<small class="block" style="color:var(--text-muted)">${esc(reference)}</small></td>
+                        <td style="color:var(--text-muted)">${fmtDate(s.started_at || s.start_date || s.current_period_start)}</td>
+                        <td style="color:var(--text-muted)">${fmtDate(s.trial_ends_at)}</td>
+                        <td style="color:var(--text-muted)">${fmtDate(s.current_period_end || s.end_date)}</td>
                         <td>${canCancel ? `<button class="btn-danger px-2 py-1 rounded text-xs" onclick="cancelSubscription('${esc(s.id)}')">Cancel</button>` : '—'}</td>
                     </tr>`;
                 }).join('');
@@ -5690,7 +5728,8 @@
                         <div class="flex justify-between items-start gap-2">
                             <div class="min-w-0">
                                 <h3 class="font-display text-lg font-semibold text-gold truncate">${esc(p.name)}</h3>
-                                <p class="text-xs mt-1" style="color:var(--text-muted)">${esc(p.period || '')} · ${esc(p.currency || '')}${Number(p.price || 0).toLocaleString()}</p>
+                                <p class="text-xs mt-1" style="color:var(--text-muted)">${esc(p.currency || 'ZMW')} · Monthly ${Number(p.prices?.monthly || 0).toLocaleString()} · Quarterly ${Number(p.prices?.quarterly || 0).toLocaleString()} · Yearly ${Number(p.prices?.yearly || 0).toLocaleString()}</p>
+                                <p class="text-xs mt-1" style="color:var(--text-muted)">${p.is_active === true ? 'Active' : 'Inactive'} · ${p.trial_eligible ? esc(p.trial_days || 7) + '-day trial' : 'No trial'}</p>
                             </div>
                             <div class="flex gap-1 flex-shrink-0">
                                 <button class="icon-btn" onclick="openPlanModal('${esc(p.id)}')" title="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button>
@@ -5711,24 +5750,41 @@
                 openModal((editing ? 'Edit' : 'New') + ' Subscription Plan', `
                     <form id="planForm" class="space-y-3">
                         <label class="block text-xs">Plan ID (slug)
-                            <input id="plId" class="form-input w-full mt-1" maxlength="60" value="${esc(editing ? editing.id : '')}" placeholder="e.g. premium" required>
+                            <input id="plId" class="form-input w-full mt-1" maxlength="60" value="${esc(editing ? editing.id : '')}" placeholder="e.g. premium" ${editing ? 'readonly' : ''} required>
                         </label>
                         <label class="block text-xs">Name
                             <input id="plName" class="form-input w-full mt-1" maxlength="120" value="${esc(editing ? editing.name : '')}" required>
                         </label>
-                        <div class="flex gap-2">
-                            <label class="block text-xs flex-1">Price
-                                <input id="plPrice" class="form-input w-full mt-1" type="number" min="0" step="0.01" value="${esc(editing ? editing.price : '')}" required>
-                            </label>
-                            <label class="block text-xs" style="width:140px">Period
-                                <select id="plPeriod" class="form-input w-full mt-1">
-                                    ${['monthly', 'quarterly', 'annual'].map(o => `<option value="${o}" ${editing && editing.period === o ? 'selected' : ''}>${o}</option>`).join('')}
-                                </select>
+                        <label class="block text-xs">Description
+                            <textarea id="plDescription" class="form-input w-full mt-1" rows="2" maxlength="1000">${esc(editing ? editing.description || '' : '')}</textarea>
+                        </label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            ${[['monthly', 'Monthly'], ['quarterly', 'Quarterly'], ['yearly', 'Yearly']].map(([key, label]) => `
+                                <label class="block text-xs">${label} price (ZMW)
+                        <input id="plPrice-${key}" class="form-input w-full mt-1" type="number" min="0.01" max="1000000" step="0.01"
+                            value="${esc(editing ? editing.prices?.[key] ?? '' : '')}" required>
+                                </label>`).join('')}
+                            <label class="block text-xs">Currency
+                                <input id="plCurrency" class="form-input w-full mt-1" maxlength="3" value="${esc(editing ? editing.currency || 'ZMW' : 'ZMW')}" required>
                             </label>
                         </div>
                         <div>
                             <div class="flex justify-between items-center mb-1"><span class="text-xs font-semibold">Features</span><button type="button" class="text-xs text-gold hover:underline" onclick="addPlanFeature()">+ Add</button></div>
                             <div id="plFeatures" class="space-y-2"></div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="flex items-center gap-2 text-xs">
+                                <input id="plTrialEligible" type="checkbox" ${!editing || editing.trial_eligible === true ? 'checked' : ''}>
+                                Trial eligible
+                            </label>
+                            <label class="block text-xs">Trial duration (days)
+                                <input id="plTrialDays" class="form-input w-full mt-1" type="number" min="1" max="30"
+                                    value="${esc(editing ? editing.trial_days || 7 : 7)}" required>
+                            </label>
+                            <label class="flex items-center gap-2 text-xs col-span-2">
+                                <input id="plActive" type="checkbox" ${!editing || editing.is_active === true ? 'checked' : ''}>
+                                Active and visible on the public Membership page
+                            </label>
                         </div>
                         <div class="flex gap-2">
                             <button type="button" class="btn-neutral flex-1 py-2 rounded-xl" onclick="closeModal()">Cancel</button>
@@ -5754,9 +5810,17 @@
                         const payload = {
                             id: $('plId').value.trim(),
                             name: $('plName').value.trim(),
-                            price: Number($('plPrice').value) || 0,
-                            period: $('plPeriod').value,
-                            features: features.filter(f => f && f.trim())
+                            description: $('plDescription').value.trim(),
+                            currency: $('plCurrency').value.trim().toUpperCase(),
+                            prices: {
+                                monthly: Number($('plPrice-monthly').value),
+                                quarterly: Number($('plPrice-quarterly').value),
+                                yearly: Number($('plPrice-yearly').value)
+                            },
+                            features: features.filter(f => f && f.trim()),
+                            trial_eligible: $('plTrialEligible').checked,
+                            trial_days: Number($('plTrialDays').value),
+                            is_active: $('plActive').checked
                         };
                         if (!payload.id || !payload.name) { toast('ID and name are required', 'warning'); Loader.button(btn, false); return; }
                         try {

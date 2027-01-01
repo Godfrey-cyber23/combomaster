@@ -36,6 +36,9 @@ openssl rand -base64 48
 ```
 
 Put that command's output directly into `JWT_SECRET` in `.env`. Do not share it.
+Set the server-only `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
+`CLOUDINARY_API_SECRET` there as well to enable image and attachment uploads.
+Never add the API secret to frontend configuration or source control.
 Then deploy the Firestore indexes and verify the service-account connection:
 
 ```bash
@@ -116,10 +119,13 @@ The Privacy Policy and Terms and Conditions are available at `/privacy.html`
 and `/terms.html`. They identify the verified project contact email but are
 marked for qualified legal review before being treated as final legal advice.
 
-Uploaded images are stored under `storage/uploads` and served through the
-validated `/api/media/` endpoint. Keep that directory private from direct static
-serving and include it in your protected production backup/persistent storage
-configuration.
+New content, service/meal plan, profile, progress-photo, and chat uploads are
+stored in Cloudinary and tracked in Firestore. Public website images use secure
+Cloudinary URLs; private member photos and chat files use authenticated
+delivery through owner-checked, short-lived downloads. Existing legacy files
+may still be served from private runtime storage while they are migrated.
+See [docs/CLOUDINARY_UPLOADS.md](docs/CLOUDINARY_UPLOADS.md) for setup,
+management, troubleshooting, and feature-specific limits.
 
 ## Commands
 
@@ -189,22 +195,11 @@ const filtered = state.meals.filter(m => {
 });
 Same for workouts, progress, bookings.
 
-4. Profile photo upload
-The header avatar is just an initial letter. Adding a real photo makes the app feel personal.
-
-Needs:
-
-multer on the backend (you already require it in app.js)
-
-POST /api/client/avatar accepting a 5MB max image
-
-Upload to your existing storage/uploads directory (you already configured config.uploadDirectory)
-
-Save avatar_url on the client profile
-
-Frontend: file input in settings + display in the header avatar
-
-~1 hour.
+4. Profile and progress photos
+Member profile photos and progress-entry photos are available from the Client
+Dashboard. They use authenticated Cloudinary delivery and can be replaced or
+removed by the owning member. See the Cloudinary handover guide for setup and
+recovery details.
 
 5. Password change in settings
 Users expect this. Add a section to settings:

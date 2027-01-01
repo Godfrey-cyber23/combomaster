@@ -1,13 +1,14 @@
 const express = require('express');
-const crypto = require('node:crypto');
 const path = require('node:path');
 const fs = require('node:fs/promises');
-const multer = require('multer');
 const { allocateId, getCollection, getDocument, listDocuments } = require('../firestore');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { requireMembership } = require('../middleware/membership');
 const { getCurrentSubscription } = require('../services/subscriptions');
 const config = require('../config');
+const { attachUpload, cleanupUpload, privateDownloadUrl, publicUploadFields, trackUpload } = require('../services/cloudinary-uploads');
+const { createUploadMiddleware } = require('../services/upload-policy');
+const { clearChatForUser } = require('../services/chat-cleanup');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('client'));
@@ -20,24 +21,9 @@ const uploadsDir = path.resolve(
   config.uploadDirectory || path.join(__dirname, '../../../storage/uploads'),
   'messages'
 );
-fs.mkdir(uploadsDir, { recursive: true }).catch(() => {});
-
-const ALLOWED_MIME = new Set([
-  'image/jpeg', 'image/png', 'image/webp', 'image/gif',
-  'application/pdf', 'text/plain', 'application/zip',
-  'audio/mpeg', 'audio/webm', 'audio/ogg',
-  'video/mp4', 'video/webm'
-]);
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_FILE_SIZE, files: 1 },
-  fileFilter: (_req, file, cb) => {
-    if (!ALLOWED_MIME.has(file.mimetype)) return cb(new Error('Unsupported file type'));
-    cb(null, true);
-  }
-});
+const chatUpload = createUploadMiddleware('chat-attachment');
+const avatarUpload = createUploadMiddleware('profile-avatar');
+const progressPhotoUpload = createUploadMiddleware('progress-photo');
 
 /* ═══════════════════════════════════════════════════════
    TYPING STATE — in-memory, per-process
@@ -81,6 +67,17 @@ function normalizeTimestamps(row) {
 }
 
 const normalizeArray = (rows) => Array.isArray(rows) ? rows.map(normalizeTimestamps) : [];
+function safeProgressEntry(entry) {
+  const {
+    photo_asset_id: _assetId, photo_public_id: _publicId, photo_secure_url: _secureUrl,
+    photo_resource_type: _resourceType, photo_delivery_type: _deliveryType,
+    photo_format: _format, photo_bytes: _bytes, ...safe
+  } = entry;
+  return {
+    ...safe,
+    photo_url: entry.photo_asset_id ? `/api/client/progress/${entry.id}/photo` : null
+  };
+}
 
 const parseTimestamp = (value) => {
   if (!value) return null;
@@ -174,10 +171,11 @@ const profile = profileSnapshot.exists ? profileSnapshot.data() : {};
       name: profile.name || user.name || null,
       phone: profile.phone || null,
       goal: profile.goal || null,
-      height_cm: profile.height_cm ?? null
+      height_cm: profile.height_cm ?? null,
+      avatar_url: profile.avatar_asset_id ? '/api/client/profile/avatar' : null
     },
     subscription: subscription ? normalizeTimestamps(subscription) : null,
-    progress: normalizeArray(progress),
+    progress: normalizeArray(progress).map(safeProgressEntry),
     meals:    normalizeArray(meals),
     workouts: normalizeArray(workouts),
     bookings: normalizeArray(bookings),
@@ -385,6 +383,72 @@ return response.json({
 });
 });
 
+router.post('/profile/avatar', avatarUpload, async (request, response) => {
+  if (!request.file) return response.status(400).json({ error: 'Choose a profile image to upload' });
+  const userId = Number(request.auth.sub);
+  const profileRef = getDocument('client_profiles', userId);
+  const currentSnapshot = await profileRef.get();
+  const current = currentSnapshot.exists ? currentSnapshot.data() : {};
+  const asset = await trackUpload(request.file, {
+    scope: 'profile-avatar', ownerUserId: userId, uploadedBy: userId
+  });
+  const fields = {
+    avatar_asset_id: asset.id,
+    avatar_public_id: asset.public_id,
+    avatar_secure_url: asset.secure_url,
+    avatar_resource_type: asset.resource_type,
+    avatar_delivery_type: asset.delivery_type,
+    avatar_format: asset.format,
+    avatar_bytes: asset.bytes,
+    updated_at: new Date()
+  };
+  try {
+    await profileRef.set({ user_id: userId, ...fields }, { merge: true });
+  } catch (error) {
+    await cleanupUpload(asset.id).catch((cleanupError) => console.error('[uploads] Profile image rollback pending:', cleanupError.code));
+    throw error;
+  }
+  await attachUpload(asset.id, {
+    ownerUserId: userId, uploadedBy: userId, scope: 'profile-avatar',
+    collection: 'client_profiles', recordId: userId
+  }).catch((error) => console.error('[uploads] Profile image link tracking pending:', error.code));
+  if (current.avatar_asset_id && Number(current.avatar_asset_id) !== Number(asset.id)) {
+    await cleanupUpload(current.avatar_asset_id).catch((error) => console.error('[uploads] Replaced profile image cleanup pending:', error.code));
+  }
+  response.status(201).json({
+    avatar_url: '/api/client/profile/avatar',
+    upload: publicUploadFields(asset)
+  });
+});
+
+router.get('/profile/avatar', async (request, response) => {
+  const profile = await getDocument('client_profiles', Number(request.auth.sub)).get();
+  if (!profile.exists || !profile.get('avatar_asset_id')) return response.status(404).end();
+  const asset = await getDocument('uploaded_assets', profile.get('avatar_asset_id')).get();
+  if (!asset.exists) return response.status(404).end();
+  response.setHeader('Cache-Control', 'private, no-store');
+  response.redirect(302, privateDownloadUrl(asset.data()));
+});
+
+router.delete('/profile/avatar', async (request, response) => {
+  const profileRef = getDocument('client_profiles', Number(request.auth.sub));
+  const profile = await profileRef.get();
+  const assetId = profile.exists ? profile.get('avatar_asset_id') : null;
+  if (!assetId) return response.status(204).end();
+  await profileRef.set({
+    avatar_asset_id: null, avatar_public_id: null, avatar_secure_url: null,
+    avatar_resource_type: null, avatar_delivery_type: null, avatar_format: null,
+    avatar_bytes: null, updated_at: new Date()
+  }, { merge: true });
+  try {
+    await cleanupUpload(assetId);
+    response.status(204).end();
+  } catch (error) {
+    console.error('[uploads] Removed profile photo cleanup pending:', error.code);
+    response.status(202).json({ deleted: true, cleanup_pending: true });
+  }
+});
+
 /* ============================================================
    MEALS
    ============================================================ */
@@ -542,10 +606,76 @@ router.get('/progress', async (request, response) => {
     orderBy: [['recorded_at', 'desc']],
     limit: 60
   });
-  response.json({ progress: normalizeArray(progress) });
+  response.json({ progress: normalizeArray(progress).map(safeProgressEntry) });
 });
 
-router.post('/progress', async (request, response) => {
+router.get('/progress/:id/photo', async (request, response) => {
+  if (!/^\d+$/.test(request.params.id)) return response.status(404).end();
+  const entry = await getDocument('progress_entries', request.params.id).get();
+  if (!entry.exists || Number(entry.get('user_id')) !== Number(request.auth.sub) || !entry.get('photo_asset_id')) {
+    return response.status(404).end();
+  }
+  const asset = await getDocument('uploaded_assets', entry.get('photo_asset_id')).get();
+  if (!asset.exists) return response.status(404).end();
+  response.setHeader('Cache-Control', 'private, no-store');
+  response.redirect(302, privateDownloadUrl(asset.data()));
+});
+
+router.post('/progress/:id/photo', progressPhotoUpload, async (request, response) => {
+  if (!/^\d+$/.test(request.params.id) || !request.file) {
+    return response.status(400).json({ error: 'Choose a progress photo to upload' });
+  }
+  const userId = Number(request.auth.sub);
+  const ref = getDocument('progress_entries', request.params.id);
+  const entry = await ref.get();
+  if (!entry.exists || Number(entry.get('user_id')) !== userId) return response.status(404).json({ error: 'Progress entry not found' });
+  const asset = await trackUpload(request.file, {
+    scope: 'progress-photo', ownerUserId: userId, uploadedBy: userId
+  });
+  const previousAssetId = entry.get('photo_asset_id');
+  try {
+    await ref.set({
+      photo_asset_id: asset.id, photo_public_id: asset.public_id,
+      photo_secure_url: asset.secure_url, photo_resource_type: asset.resource_type,
+      photo_delivery_type: asset.delivery_type, photo_format: asset.format,
+      photo_bytes: asset.bytes, updated_at: new Date()
+    }, { merge: true });
+  } catch (error) {
+    await cleanupUpload(asset.id).catch((cleanupError) => console.error('[uploads] Progress photo rollback pending:', cleanupError.code));
+    throw error;
+  }
+  await attachUpload(asset.id, {
+    ownerUserId: userId, uploadedBy: userId, scope: 'progress-photo',
+    collection: 'progress_entries', recordId: request.params.id
+  }).catch((error) => console.error('[uploads] Progress photo link tracking pending:', error.code));
+  if (previousAssetId) await cleanupUpload(previousAssetId).catch((error) => console.error('[uploads] Replaced progress photo cleanup pending:', error.code));
+  response.status(201).json({ photo_url: `/api/client/progress/${request.params.id}/photo`, upload: publicUploadFields(asset) });
+});
+
+router.delete('/progress/:id/photo', async (request, response) => {
+  if (!/^\d+$/.test(request.params.id)) return response.status(404).end();
+  const ref = getDocument('progress_entries', request.params.id);
+  const entry = await ref.get();
+  if (!entry.exists || Number(entry.get('user_id')) !== Number(request.auth.sub)) {
+    return response.status(404).json({ error: 'Progress entry not found' });
+  }
+  const assetId = entry.get('photo_asset_id');
+  if (!assetId) return response.status(204).end();
+  await ref.set({
+    photo_asset_id: null, photo_public_id: null, photo_secure_url: null,
+    photo_resource_type: null, photo_delivery_type: null, photo_format: null,
+    photo_bytes: null, updated_at: new Date()
+  }, { merge: true });
+  try {
+    await cleanupUpload(assetId);
+    response.status(204).end();
+  } catch (error) {
+    console.error('[uploads] Removed progress photo cleanup pending:', error.code);
+    response.status(202).json({ deleted: true, cleanup_pending: true });
+  }
+});
+
+router.post('/progress', progressPhotoUpload, async (request, response) => {
   const body = request.body || {};
   if ((typeof body.weight_kg !== 'number' && typeof body.weight_kg !== 'string') ||
       (body.body_fat_percent !== undefined && body.body_fat_percent !== null && body.body_fat_percent !== '' &&
@@ -561,14 +691,38 @@ router.post('/progress', async (request, response) => {
       (note && note.length > 500)) {
     return response.status(400).json({ error: 'Progress values are invalid' });
   }
+  let photoAsset = null;
+  if (request.file) {
+    photoAsset = await trackUpload(request.file, {
+      scope: 'progress-photo',
+      ownerUserId: Number(request.auth.sub),
+      uploadedBy: Number(request.auth.sub)
+    });
+  }
   const progress = {
     id: await allocateId('progress_entries'),
     user_id: Number(request.auth.sub),
     weight_kg: weight, body_fat_percent: bodyFat, note: note || null,
+    photo_asset_id: photoAsset?.id || null,
+    photo_public_id: photoAsset?.public_id || null,
+    photo_secure_url: photoAsset?.secure_url || null,
+    photo_resource_type: photoAsset?.resource_type || null,
+    photo_delivery_type: photoAsset?.delivery_type || null,
+    photo_format: photoAsset?.format || null,
+    photo_bytes: photoAsset?.bytes || null,
     recorded_at: new Date()
   };
-  await getCollection('progress_entries').doc(String(progress.id)).create(progress);
-  return response.status(201).json(normalizeTimestamps(progress));
+  try {
+    await getCollection('progress_entries').doc(String(progress.id)).create(progress);
+  } catch (error) {
+    if (photoAsset) await cleanupUpload(photoAsset.id).catch((cleanupError) => console.error('[uploads] Progress photo rollback pending:', cleanupError.code));
+    throw error;
+  }
+  if (photoAsset) await attachUpload(photoAsset.id, {
+    ownerUserId: Number(request.auth.sub), uploadedBy: Number(request.auth.sub),
+    scope: 'progress-photo', collection: 'progress_entries', recordId: progress.id
+  }).catch((error) => console.error('[uploads] Progress photo link tracking pending:', error.code));
+  return response.status(201).json(safeProgressEntry(normalizeTimestamps(progress)));
 });
 
 /* ============================================================
@@ -693,6 +847,11 @@ router.get('/messages', async (request, response) => {
     orderBy: [['created_at', 'asc']],
     limit: 200
   });
+
+  router.delete('/messages', async (request, response) => {
+    const result = await clearChatForUser(Number(request.auth.sub));
+    response.json({ cleared: true, count: result.messages, attachments: result.attachments });
+  });
   const messageIds = messages.map(m => Number(m.id));
 
   const [attachments, reactions] = await Promise.all([
@@ -703,7 +862,10 @@ router.get('/messages', async (request, response) => {
   const attachmentsByMsg = {};
   attachments.forEach(a => {
     if (!messageIds.includes(Number(a.message_id))) return;
-    (attachmentsByMsg[a.message_id] ||= []).push(normalizeTimestamps(a));
+    (attachmentsByMsg[a.message_id] ||= []).push({
+      ...normalizeTimestamps(a),
+      url: `/api/client/messages/attachments/${encodeURIComponent(a.id)}`
+    });
   });
   const reactionsByMsg = {};
   reactions.forEach(r => {
@@ -747,44 +909,90 @@ router.post('/messages/typing', async (request, response) => {
 });
 
 /* Upload attachment — MUST be before :messageId routes */
-router.post('/messages/attachments', upload.single('file'), async (request, response) => {
+router.post('/messages/attachments', chatUpload, async (request, response) => {
   if (!request.file) return response.status(400).json({ error: 'No file uploaded' });
   const userId = Number(request.auth.sub);
   const attachmentId = await allocateId('message_attachments');
-  const ext = path.extname(request.file.originalname || '').toLowerCase().slice(0, 10) || '';
-  const storedName = `${attachmentId}-${crypto.randomBytes(6).toString('hex')}${ext}`;
-  const filePath = path.join(uploadsDir, storedName);
-  await fs.writeFile(filePath, request.file.buffer);
-
+  const asset = await trackUpload(request.file, {
+    scope: 'chat-attachment', ownerUserId: userId, uploadedBy: userId
+  });
   const attachment = {
     id: attachmentId, message_id: null, user_id: userId, sender_id: userId,
-    original_name: request.file.originalname, stored_name: storedName,
-    mime_type: request.file.mimetype, size_bytes: request.file.size,
-    url: `/api/client/messages/attachments/${storedName}`,
+    original_name: asset.original_name, stored_name: null,
+    mime_type: asset.mime_type, size_bytes: asset.bytes,
+    upload_asset_id: asset.id, public_id: asset.public_id,
+    cloudinary_asset_id: asset.cloudinary_asset_id,
+    secure_url: asset.secure_url, resource_type: asset.resource_type,
+    delivery_type: asset.delivery_type, format: asset.format,
+    width: asset.width, height: asset.height, duration: asset.duration,
+    url: `/api/client/messages/attachments/${attachmentId}`,
     created_at: new Date()
   };
-  await getCollection('message_attachments').doc(String(attachmentId)).create(attachment);
+  try {
+    await getCollection('message_attachments').doc(String(attachmentId)).create(attachment);
+  } catch (error) {
+    await cleanupUpload(asset.id).catch((cleanupError) => console.error('[uploads] Chat attachment rollback pending:', cleanupError.code));
+    throw error;
+  }
+  await attachUpload(asset.id, {
+    ownerUserId: userId, uploadedBy: userId, scope: 'chat-attachment',
+    collection: 'message_attachments', recordId: attachmentId
+  }).catch((error) => console.error('[uploads] Chat attachment link tracking pending:', error.code));
   response.status(201).json({ attachment: normalizeTimestamps(attachment) });
 });
 
 /* Serve attachment */
-router.get('/messages/attachments/:storedName', async (request, response) => {
-  const storedName = path.basename(request.params.storedName);
+router.get('/messages/attachments/:attachmentId', async (request, response) => {
   const userId = Number(request.auth.sub);
-  const attachments = await listDocuments('message_attachments', {
-    filters: [['stored_name', '==', storedName]],
-    limit: 1
-  });
-  if (!attachments.length || Number(attachments[0].user_id) !== userId) {
+  let attachment;
+  if (/^\d+$/.test(request.params.attachmentId)) {
+    const snapshot = await getDocument('message_attachments', request.params.attachmentId).get();
+    attachment = snapshot.exists ? snapshot.data() : null;
+  } else {
+    const storedName = path.basename(request.params.attachmentId);
+    const found = await listDocuments('message_attachments', {
+      filters: [['stored_name', '==', storedName]], limit: 1
+    });
+    attachment = found[0] || null;
+  }
+  if (!attachment || Number(attachment.user_id) !== userId) {
     return response.status(404).json({ error: 'Attachment not found' });
   }
-  const filePath = path.join(uploadsDir, storedName);
+  if (attachment.upload_asset_id) {
+    const asset = await getDocument('uploaded_assets', attachment.upload_asset_id).get();
+    if (!asset.exists) return response.status(404).end();
+    response.setHeader('Cache-Control', 'private, no-store');
+    return response.redirect(302, privateDownloadUrl(asset.data()));
+  }
+  const filePath = path.join(uploadsDir, path.basename(attachment.stored_name || ''));
   try {
     await fs.access(filePath);
     response.sendFile(filePath);
   } catch {
     response.status(404).json({ error: 'Attachment not found' });
   }
+});
+
+router.delete('/messages/attachments/:attachmentId', async (request, response) => {
+  if (!/^\d+$/.test(request.params.attachmentId)) return response.status(400).json({ error: 'Attachment id is invalid' });
+  const ref = getDocument('message_attachments', request.params.attachmentId);
+  const snapshot = await ref.get();
+  if (!snapshot.exists || Number(snapshot.get('user_id')) !== Number(request.auth.sub) ||
+      Number(snapshot.get('sender_id')) !== Number(request.auth.sub) || snapshot.get('message_id')) {
+    return response.status(404).json({ error: 'Attachment not found' });
+  }
+  const attachment = snapshot.data();
+  const assetId = attachment.cleanup_asset_id || attachment.upload_asset_id;
+  if (!assetId) {
+    const legacyPath = attachment.stored_name ? path.join(uploadsDir, path.basename(attachment.stored_name)) : null;
+    if (legacyPath) await fs.unlink(legacyPath).catch((error) => { if (error.code !== 'ENOENT') throw error; });
+    await ref.delete();
+    return response.status(204).end();
+  }
+  await ref.set({ upload_asset_id: null, cleanup_asset_id: assetId, deletion_requested: true }, { merge: true });
+  await cleanupUpload(assetId);
+  await ref.delete();
+  response.status(204).end();
 });
 
 /* Toggle reaction on a message — verify ownership */
@@ -832,6 +1040,7 @@ router.post('/messages', async (request, response) => {
     attachmentRef = getDocument('message_attachments', attachmentId);
     const attachment = await attachmentRef.get();
     if (!attachment.exists || Number(attachment.get('user_id')) !== userId ||
+        Number(attachment.get('sender_id')) !== userId ||
         attachment.get('message_id')) {
       return response.status(404).json({ error: 'Attachment not found' });
     }

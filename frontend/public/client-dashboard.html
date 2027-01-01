@@ -28,46 +28,6 @@
       box-sizing: border-box
     }
 
-    :root {
-      --bg-base: #070910;
-      --bg-secondary: #0f1422;
-      --bg-card: rgba(22, 28, 42, .72);
-      --text-main: #eef2f8;
-      --text-muted: #8ea3c0;
-      --border-color: rgba(255, 255, 255, .07);
-      --gold-rgb: 250 204 21;
-      --gold: rgb(250 204 21);
-      --gold-accent: #eab308;
-      --card-solid: #161b2b;
-      --toast-bg: #1e2432f2;
-      --success: #10b981;
-      --danger: #ef4444;
-      --c-amber: #facc15;
-      --c-orange: #fb923c;
-      --c-pink: #f472b6;
-      --c-purple: #a78bfa;
-      --c-blue: #60a5fa;
-      --c-cyan: #22d3ee;
-      --c-green: #34d399;
-      --c-red: #f87171;
-      --glow-gold: 0 0 40px rgba(250, 204, 21, .12);
-    }
-
-    body.light-theme {
-      --bg-base: #f4f7fc;
-      --bg-secondary: #ffffff;
-      --bg-card: rgba(255, 255, 255, .85);
-      --text-main: #0f172a;
-      --text-muted: #4b5563;
-      --border-color: rgba(0, 0, 0, .07);
-      --gold-rgb: 217 119 6;
-      --gold: #d97706;
-      --gold-accent: #b45309;
-      --card-solid: #ffffff;
-      --toast-bg: #fffffff2;
-      --glow-gold: 0 0 40px rgba(217, 119, 6, .10);
-    }
-
     body {
       background: var(--bg-base);
       color: var(--text-main);
@@ -1678,6 +1638,8 @@
       border-radius: .5rem;
     }
   </style>
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/theme.css">
 </head>
 
 <body>
@@ -1752,8 +1714,8 @@
         <h2 id="sectionTitle" class="font-display text-xl font-semibold">Profile &amp; Overview</h2>
       </div>
       <div class="flex gap-3 items-center">
-        <button onclick="toggleClientTheme()" class="p-2 hover:text-gold rounded-lg" style="color:var(--text-muted)"
-          aria-label="Toggle theme"><i data-lucide="moon" id="themeIcon" class="w-5 h-5"></i></button>
+        <button type="button" data-theme-toggle class="p-2 hover:text-gold rounded-lg" style="color:var(--text-muted)"
+          aria-label="Switch to light mode"><i data-lucide="sun" id="themeIcon" data-theme-icon class="w-5 h-5"></i></button>
         <div class="relative" id="notifBellWrap">
           <button id="notifBell" class="notif-bell" type="button" aria-label="Notifications" aria-expanded="false"
             aria-haspopup="true" aria-controls="notifPanel" title="Notifications">
@@ -5351,29 +5313,10 @@
         }
       };
 
-      /* ---------- THEME ---------- */
-      window.toggleClientTheme = function () {
-        const btn = document.querySelector('header button[onclick="toggleClientTheme()"]');
-        const restore = btn ? Loader.inline(btn, 16) : () => { };
-
-        document.body.classList.toggle('light-theme');
-        const isLight = document.body.classList.contains('light-theme');
-        localStorage.setItem('clientTheme', isLight ? 'light' : 'dark');
-
-        requestAnimationFrame(() => {
-          renderActivityChart();
-          renderWeightChart();
-          if (btn) btn.innerHTML = `<i data-lucide="${isLight ? 'sun' : 'moon'}" id="themeIcon" class="w-5 h-5"></i>`;
-          if (window.lucide) lucide.createIcons();
-        });
-      };
+      window.toggleClientTheme = () => window.ComboTheme?.toggle();
 
       function loadTheme() {
-        if (localStorage.getItem('clientTheme') === 'light') {
-          document.body.classList.add('light-theme');
-          $('themeIcon')?.setAttribute('data-lucide', 'sun');
-        }
-        if (window.lucide) lucide.createIcons();
+        window.ComboTheme?.refresh();
       }
 
       /* ---------- KEYBOARD ---------- */
@@ -5511,30 +5454,32 @@
         const dateStr = formatPaymentDate(p.created_at);
         const amt = formatPaymentAmount(p.amount, p.currency);
         const receiptNo = ('CM-' + String(p.id || '').slice(0, 8)).toUpperCase();
+        const theme = window.ComboTheme?.get() === 'light' ? 'light' : 'dark';
         const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Receipt ${esc(receiptNo)}</title>
+          <link rel="stylesheet" href="/assets/css/theme.css">
           <style>
-            *{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#0f172a;background:#f4f7fc;margin:0;padding:24px}
-            .sheet{max-width:680px;margin:0 auto;background:#fff;border-radius:16px;padding:36px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+            *{box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;margin:0;padding:24px}
+            .sheet{max-width:680px;margin:0 auto;color:var(--text-main);background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;padding:36px;box-shadow:var(--shadow-card)}
             .brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-            .brand .dot{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#facc15,#fb923c);display:grid;place-items:center;color:#1a1200;font-weight:800}
+            .brand .dot{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--button-primary-bg),var(--c-orange));display:grid;place-items:center;color:var(--button-primary-text);font-weight:800}
             .brand h1{font-family:Oswald,Arial,sans-serif;font-size:22px;margin:0;letter-spacing:.02em}
-            h2{font-family:Oswald,Arial,sans-serif;font-size:18px;margin:24px 0 8px;color:#b45309;text-transform:uppercase;letter-spacing:.08em}
-            .meta{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:#475569;font-size:14px;margin-bottom:18px}
+            h2{font-family:Oswald,Arial,sans-serif;font-size:18px;margin:24px 0 8px;color:var(--gold);text-transform:uppercase;letter-spacing:.08em}
+            .meta{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--text-secondary);font-size:14px;margin-bottom:18px}
             table{width:100%;border-collapse:collapse;margin-top:8px}
-            th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #e2e8f0;font-size:14px}
-            th{color:#64748b;font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.06em}
+            th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--divider-color);font-size:14px}
+            th{color:var(--text-muted);font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.06em}
             td.amt{font-weight:700;font-family:Oswald,Arial,sans-serif;font-size:16px}
-            .total{display:flex;justify-content:space-between;margin-top:18px;padding:14px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-weight:800;font-size:18px;font-family:Oswald,Arial,sans-serif}
-            .status{display:inline-block;padding:4px 12px;border-radius:999px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700}
-            .foot{margin-top:26px;color:#64748b;font-size:12px;line-height:1.5;border-top:1px solid #e2e8f0;padding-top:16px}
+            .total{display:flex;justify-content:space-between;margin-top:18px;padding:14px 10px;background:var(--badge-gold-bg);border:1px solid var(--border-color);border-radius:10px;font-weight:800;font-size:18px;font-family:Oswald,Arial,sans-serif}
+            .status{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--badge-success-bg);color:var(--badge-success-text);font-size:12px;font-weight:700}
+            .foot{margin-top:26px;color:var(--text-muted);font-size:12px;line-height:1.5;border-top:1px solid var(--divider-color);padding-top:16px}
             .actions{margin-top:22px;text-align:center}
-            .btn{display:inline-block;background:#facc15;color:#1a1200;font-weight:700;border:none;padding:12px 22px;border-radius:10px;cursor:pointer;font-size:14px}
-            .btn:hover{background:#eab308}
-            @media print{.actions{display:none}body{background:#fff;padding:0}.sheet{box-shadow:none}}
+            .btn{display:inline-block;background:var(--button-primary-bg);color:var(--button-primary-text);font-weight:700;border:none;padding:12px 22px;border-radius:10px;cursor:pointer;font-size:14px}
+            .btn:hover{background:var(--button-primary-hover)}
+            @media print{.actions{display:none}body[data-theme]{color:#111;background:#fff;padding:0}.sheet{color:#111;background:#fff;border:0;box-shadow:none}}
           </style></head>
-          <body><div class="sheet">
+          <body data-theme="${theme}"><div class="sheet">
             <div class="brand"><div class="dot">M</div><h1>MyCompass</h1></div>
-            <p style="color:#64748b;font-size:13px;margin:0">Payment receipt</p>
+            <p style="color:var(--text-muted);font-size:13px;margin:0">Payment receipt</p>
             <div class="meta">
               <div><div>Receipt №</div><strong>${esc(receiptNo)}</strong></div>
               <div><div>Date</div><strong>${dateStr}</strong></div>
@@ -5542,7 +5487,7 @@
             </div>
             <h2>Billed to</h2>
             <p style="margin:0;font-weight:600">${esc(member)}</p>
-            <p style="margin:0;color:#475569;font-size:14px">${esc(email)}</p>
+            <p style="margin:0;color:var(--text-secondary);font-size:14px">${esc(email)}</p>
             <h2>Line items</h2>
             <table><thead><tr><th>Description</th><th>Type</th><th style="text-align:right">Amount</th></tr></thead>
             <tbody><tr><td>${esc(label)}</td><td>${esc(String(p.kind || 'subscription'))}</td><td class="amt" style="text-align:right">${amt}</td></tr></tbody></table>

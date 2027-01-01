@@ -58,6 +58,16 @@ does not wire that form to a working subscription endpoint. Do not rely on it
 to record marketing consent. Optional marketing consent can be managed in
 Account Settings after signing in.
 
+### Light and Dark Mode
+
+Use the sun or moon button in the site header, or the theme button in either
+dashboard, to switch between Light Mode and Dark Mode. The icon and label tell
+you which mode the button will switch to. Your choice is saved in this browser
+and follows you between public pages, dashboards, and sign-ins. Before you
+choose a mode, the site follows your device's light/dark preference. The theme
+only changes how the site looks; it does not change account data or site-wide
+settings. If the choice does not update, refresh the page.
+
 ## 3. Memberships, payments, and shop orders
 
 ### Membership plans

@@ -6,80 +6,6 @@ document.addEventListener('DOMContentLoaded', () => {
         lucide.createIcons();
     }
 
-    // ===== Dark/Light Mode Toggle =====
-    const themeToggle = document.getElementById('theme-toggle');
-    const themeToggleMobile = document.getElementById('theme-toggle-mobile');
-    const body = document.body;
-
-    // Get icon elements inside toggle buttons
-    function getThemeIconElements() {
-        const icons = [];
-        if (themeToggle) {
-            const icon = themeToggle.querySelector('i');
-            if (icon) icons.push(icon);
-        }
-        if (themeToggleMobile) {
-            const icon = themeToggleMobile.querySelector('i');
-            if (icon) icons.push(icon);
-        }
-        return icons;
-    }
-
-    function updateThemeIcons(isLight) {
-        const iconName = isLight ? 'sun' : 'moon';
-        const icons = getThemeIconElements();
-        icons.forEach(icon => {
-            icon.setAttribute('data-lucide', iconName);
-        });
-        if (typeof lucide !== 'undefined') {
-            lucide.createIcons();
-        }
-    }
-
-    function applyTheme(isLight) {
-        if (isLight) {
-            body.classList.add('light-mode');
-        } else {
-            body.classList.remove('light-mode');
-        }
-        updateThemeIcons(isLight);
-        updateNavbarScroll();
-    }
-
-    // Load saved preference or system preference
-    const currentTheme = localStorage.getItem('theme');
-    const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
-    const initialIsLight = currentTheme === 'light' || (!currentTheme && prefersLight);
-    applyTheme(initialIsLight);
-
-    function toggleTheme(e) {
-        if (e) {
-            e.preventDefault();
-            e.stopPropagation();
-        }
-        const isLight = !body.classList.contains('light-mode');
-        localStorage.setItem('theme', isLight ? 'light' : 'dark');
-        applyTheme(isLight);
-    }
-
-    // Attach click and touch events
-    [themeToggle, themeToggleMobile].forEach(btn => {
-        if (btn) {
-            btn.addEventListener('click', toggleTheme);
-            btn.addEventListener('touchend', function(e) {
-                e.preventDefault();
-                toggleTheme(e);
-            });
-        }
-    });
-
-    // Listen for system theme changes
-    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
-        if (!localStorage.getItem('theme')) {
-            applyTheme(e.matches);
-        }
-    });
-
     // ===== Mobile Menu =====
     const mobileToggle = document.getElementById('mobile-toggle');
     const mobileMenu = document.getElementById('mobile-menu');
@@ -155,19 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateNavbarScroll() {
         if (!navbar) return;
-        const isLight = body.classList.contains('light-mode');
-        
-        if (window.scrollY > 50) {
-            navbar.style.backgroundColor = isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(5, 5, 5, 0.95)';
-            navbar.style.backdropFilter = 'blur(12px)';
-            navbar.style.webkitBackdropFilter = 'blur(12px)';
-            navbar.style.borderBottom = isLight ? '1px solid rgba(0,0,0,0.1)' : '1px solid rgba(255,255,255,0.05)';
-        } else {
-            navbar.style.backgroundColor = 'transparent';
-            navbar.style.backdropFilter = 'none';
-            navbar.style.webkitBackdropFilter = 'none';
-            navbar.style.borderBottom = '1px solid transparent';
-        }
+        navbar.classList.toggle('nav-scrolled', window.scrollY > 50);
     }
 
     // Optimized scroll listener

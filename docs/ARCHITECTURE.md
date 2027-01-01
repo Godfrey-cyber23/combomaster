@@ -10,6 +10,14 @@
 - `storage/` contains runtime-only logs and uploads and is never publicly served.
 - `legacy/php-api/` is retained for migration reference and must not receive new features.
 
+## Frontend theme architecture
+
+- Every public page and dashboard loads [`theme.js`](../frontend/public/assets/js/theme.js) and [`theme.css`](../frontend/public/assets/css/theme.css) from the document head.
+- `theme.js` is the only theme state controller. It migrates older preference keys to `cm-theme`, applies the active theme to `html[data-theme]` and the body, handles cross-tab updates, and synchronizes toggle controls. It follows the operating-system preference until a user chooses a mode.
+- `theme.css` is the source of semantic design tokens for both palettes. Page styles and dynamic dashboard components should use tokens such as `--bg-base`, `--bg-card`, `--text-main`, `--text-muted`, `--border-color`, and `--gold` rather than defining another palette.
+- Theme toggles use `data-theme-toggle`. Components needing to redraw after a switch can listen for `theme:change`; Chart.js defaults and existing chart scales are synchronized by the controller.
+- The stored choice is local to the browser and persists across page navigation and logout. It does not configure a site-wide administrator theme.
+
 ## Production boundary
 
 The browser is an untrusted client. It may display state and submit requests, but it must not decide identity, roles, ownership, prices, or payment status. The Node API and Firestore are authoritative for those decisions.

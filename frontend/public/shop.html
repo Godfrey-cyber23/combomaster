@@ -31,41 +31,6 @@
         }
     </script>
     <style>
-        :root {
-            --bg-base: #050505;
-            --bg-secondary: #0F0F0F;
-            --bg-card: rgba(26, 26, 26, 0.6);
-            --text-main: #F5F5F0;
-            --text-muted: #a3a3a3;
-            --border-color: rgba(255, 255, 255, 0.05);
-            --gold-rgb: 212 168 83;
-            --gold: rgb(var(--gold-rgb));
-            --gold-accent: #B8943F;
-            --card-bg-solid: #1A1A1A;
-            --nav-bg: rgba(5, 5, 5, 0.9);
-            --tab-inactive: rgba(255, 255, 255, 0.05);
-            --tab-text: #F5F5F0;
-            --toast-bg: rgba(26, 26, 26, 0.9);
-            --input-bg: #0F0F0F;
-        }
-
-        body.light-theme {
-            --bg-base: #f8f9fc;
-            --bg-secondary: #ffffff;
-            --bg-card: rgba(255, 255, 255, 0.8);
-            --text-main: #1e1e2a;
-            --text-muted: #4b5563;
-            --border-color: rgba(0, 0, 0, 0.08);
-            --gold-rgb: 184 134 11;
-            --gold-accent: #9a7209;
-            --card-bg-solid: #ffffff;
-            --nav-bg: rgba(255, 255, 255, 0.95);
-            --tab-inactive: rgba(0, 0, 0, 0.05);
-            --tab-text: #1e1e2a;
-            --toast-bg: rgba(255, 255, 255, 0.95);
-            --input-bg: #ffffff;
-        }
-
         * {
             margin: 0;
             padding: 0;
@@ -893,26 +858,6 @@
 
         /* ===== CART DRAWER — THEME-AWARE COLORS ===== */
 
-        :root {
-            --cart-surface: #0F0F0F;
-            --cart-control-bg: #1A1A1A;
-            --cart-input-bg: #080808;
-            --cart-border: rgba(255, 255, 255, 0.10);
-            --cart-text: #F5F5F0;
-            --cart-muted: #a3a3a3;
-            --cart-overlay: rgba(0, 0, 0, 0.68);
-        }
-
-        body.light-theme {
-            --cart-surface: #ffffff;
-            --cart-control-bg: #f1f3f6;
-            --cart-input-bg: #ffffff;
-            --cart-border: rgba(15, 23, 42, 0.14);
-            --cart-text: #1e1e2a;
-            --cart-muted: #4b5563;
-            --cart-overlay: rgba(15, 23, 42, 0.48);
-        }
-
         .cart-backdrop {
             background: var(--cart-overlay);
         }
@@ -1010,12 +955,11 @@
             }
         }
     </style>
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/theme.css">
 </head>
 
 <body class="font-sans antialiased">
-
-    <!-- Prevent theme flash before layout.js loads -->
-    <script>if (localStorage.getItem('cm-theme') === 'light') document.body.classList.add('light-theme');</script>
 
     <!-- Toast -->
     <div id="toast" class="toast glass-card rounded-xl px-6 py-4 flex items-center gap-3">

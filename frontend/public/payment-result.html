@@ -9,15 +9,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
         :root {
-            --gold: #f5c542;
-            --gold-soft: #ffe9a8;
-            --bg: #050507;
-            --card-bg: rgba(18, 18, 24, 0.55);
-            --card-border: rgba(245, 197, 66, 0.22);
-            --muted: rgba(255, 255, 255, 0.62);
-            --accent-a: #f5c542;
-            --accent-b: #ff7a45;
-            --accent-c: #7c3aed;
+            --gold-soft: var(--cm-brand-accent);
+            --bg: var(--bg-base);
+            --card-bg: var(--bg-card);
+            --card-border: var(--border-color);
+            --muted: var(--text-muted);
+            --accent-a: var(--cm-brand-primary);
+            --accent-b: var(--c-orange);
+            --accent-c: var(--c-purple);
             --hue: 0deg;
             --saturate: 1;
             --bg-blur: 0px;
@@ -30,7 +29,7 @@
         body {
             font-family: 'Inter', system-ui, sans-serif;
             background: var(--bg);
-            color: #fff;
+            color: var(--text-main);
             overflow-x: hidden;
             position: relative;
         }
@@ -266,6 +265,8 @@
             .check-circle, .check-circle.done circle.progress { /* keep */ }
         }
     </style>
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/theme.css">
 </head>
 <body class="min-h-screen antialiased">
     <canvas id="bg-canvas"></canvas>

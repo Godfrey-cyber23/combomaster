@@ -36,51 +36,7 @@
 
     <style>
         /* ---------- PROFESSIONAL THEME ---------- */
-        :root {
-            --bg-base: #0A0A0A;
-            --bg-secondary: #121212;
-            --bg-card: rgba(24, 24, 24, 0.85);
-            --text-main: #F5F5F0;
-            --text-muted: #A3A3A3;
-            --border-color: rgba(255, 255, 255, 0.06);
-            --gold-rgb: 212 168 83;
-            --gold: rgb(var(--gold-rgb));
-            --gold-accent: #C9A84C;
-            --card-bg-solid: #1A1A1A;
-            --nav-bg: rgba(10, 10, 10, 0.92);
-            --hero-overlay-start: #0A0A0A;
-            --hero-overlay-mid: rgba(10, 10, 10, 0.85);
-            --hero-bottom-start: #0A0A0A;
-            --hero-bottom-mid: rgba(10, 10, 10, 0.4);
-            --tab-inactive: rgba(255, 255, 255, 0.06);
-            --tab-text: #F5F5F0;
-            --toast-bg: rgba(24, 24, 24, 0.95);
-            --input-bg: #121212;
-            --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.4);
-            --radius-card: 1.25rem;
-        }
-
-        body.light-theme {
-            --bg-base: #F8F9FC;
-            --bg-secondary: #FFFFFF;
-            --bg-card: rgba(255, 255, 255, 0.92);
-            --text-main: #1E1E2A;
-            --text-muted: #4B5563;
-            --border-color: rgba(0, 0, 0, 0.06);
-            --gold-rgb: 184 134 11;
-            --gold-accent: #9A7209;
-            --card-bg-solid: #FFFFFF;
-            --nav-bg: rgba(255, 255, 255, 0.95);
-            --hero-overlay-start: #F8F9FC;
-            --hero-overlay-mid: rgba(248, 249, 252, 0.9);
-            --hero-bottom-start: #F8F9FC;
-            --hero-bottom-mid: rgba(248, 249, 252, 0.4);
-            --tab-inactive: rgba(0, 0, 0, 0.05);
-            --tab-text: #1E1E2A;
-            --toast-bg: rgba(255, 255, 255, 0.95);
-            --input-bg: #FFFFFF;
-            --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.04);
-        }
+        :root { --radius-card: 1.25rem; }
 
         /* ---------- BASE RESET & TYPOGRAPHY ---------- */
         * {
@@ -559,6 +515,8 @@
             box-shadow: 0 0 40px rgba(var(--gold-rgb), 0.06);
         }
     </style>
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/theme.css">
 </head>
 
 <body class="font-sans antialiased">
@@ -571,7 +529,6 @@
 
     <!-- Prevent theme flash before layout.js loads -->
     <script>
-        if (localStorage.getItem('cm-theme') === 'light') document.body.classList.add('light-theme');
     </script>
 
     <!-- Shared navbar injected here -->

@@ -12,34 +12,6 @@
         href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=Oswald:wght@400;500;600;700&display=swap"
         rel="stylesheet">
     <style>
-        :root {
-            --bg-base: #050505;
-            --bg-secondary: #0F0F0F;
-            --bg-card: rgba(26, 26, 26, 0.6);
-            --text-main: #F5F5F0;
-            --text-muted: #a3a3a3;
-            --border-color: rgba(255, 255, 255, 0.05);
-            --gold-rgb: 212 168 83;
-            --gold: rgb(var(--gold-rgb));
-            --gold-accent: #B8943F;
-            --card-bg-solid: #1A1A1A;
-            --nav-bg: rgba(5, 5, 5, 0.9);
-            --toast-bg: rgba(26, 26, 26, 0.9);
-            --zambia-green: #198A00;
-        }
-
-        body.light-theme {
-            --bg-base: #f8f9fc;
-            --bg-secondary: #ffffff;
-            --bg-card: rgba(255, 255, 255, 0.8);
-            --text-main: #1e1e2a;
-            --text-muted: #4b5563;
-            --border-color: rgba(0, 0, 0, 0.08);
-            --gold-rgb: 184 134 11;
-            --nav-bg: rgba(255, 255, 255, 0.95);
-            --toast-bg: rgba(255, 255, 255, 0.95);
-        }
-
         * {
             margin: 0;
             padding: 0;
@@ -287,6 +259,8 @@
             }
         }
     </style>
+    <script src="/assets/js/theme.js"></script>
+    <link rel="stylesheet" href="/assets/css/theme.css">
 </head>
 
 <body class="font-sans antialiased">
@@ -295,9 +269,6 @@
         <i data-lucide="check-circle" class="w-5 h-5 text-green-500"></i>
         <span id="toast-message" class="text-sm font-medium"></span>
     </div>
-
-    <!-- Prevent theme flash before layout.js loads -->
-    <script>if (localStorage.getItem('cm-theme') === 'light') document.body.classList.add('light-theme');</script>
 
     <!-- Shared navbar injected here -->
     <div id="site-navbar"></div>
@@ -500,9 +471,7 @@
 
     <script>
         // ---------- Existing theme / mobile / toast / reveal ----------
-        function initTheme() { const saved = localStorage.getItem('theme'); if (saved === 'light') document.body.classList.add('light-theme'); updateThemeIcons(); }
-        function toggleTheme() { document.body.classList.toggle('light-theme'); localStorage.setItem('theme', document.body.classList.contains('light-theme') ? 'light' : 'dark'); updateThemeIcons(); }
-        function updateThemeIcons() { const isLight = document.body.classList.contains('light-theme'); const icon = isLight ? 'sun' : 'moon';['theme-icon-desktop', 'theme-icon-mobile'].forEach(id => { const el = document.getElementById(id); if (el) el.setAttribute('data-lucide', icon); }); if (window.lucide) lucide.createIcons(); }
+        function initTheme() { window.ComboTheme?.refresh(); }
         function showToast(msg) { const toast = document.getElementById('toast'), msgEl = document.getElementById('toast-message'); if (toast && msgEl) { msgEl.textContent = msg; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 3500); } }
         function initMobile() { const btn = document.getElementById('mobile-toggle'), menu = document.getElementById('mobile-menu'); if (btn && menu) btn.addEventListener('click', () => menu.classList.toggle('open')); }
         function initScrollReveal() { const observer = new IntersectionObserver((entries) => { entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('is-visible'); }); }, { threshold: 0.1 }); document.querySelectorAll('.reveal-on-scroll').forEach(el => observer.observe(el)); }
@@ -760,9 +729,6 @@
         document.addEventListener('DOMContentLoaded', async () => {
             initTheme(); initMobile(); initScrollReveal();
             if (window.lucide) lucide.createIcons();
-
-            document.getElementById('theme-toggle-desktop')?.addEventListener('click', toggleTheme);
-            document.getElementById('theme-toggle-mobile')?.addEventListener('click', toggleTheme);
 
             const modal = document.getElementById('video-modal');
             if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeVideoModal(); });

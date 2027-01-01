@@ -15,11 +15,16 @@ Handover in this folder.
 
 ### Log your progress
 
-- **Meal Plans:** choose **Log Custom Meal**, enter the meal name and optional
-  calories, and save.
-- **Workout Plans:** log a workout or mark an assigned workout complete.
-- **Progress Tracking:** record weight and optionally upload a photo. Supported
-  image formats are JPEG, PNG, WebP, and GIF; photo size limit is 5 MB.
+- **Meal Plans:** log a planned meal individually or choose **Log Custom
+  Meal**. Nutrition values are only recorded when you provide them or they are
+  available in the assigned plan.
+- **Workout Plans:** log the actual duration of a workout. Assigned sessions
+  also let you record completed sets, repetitions, optional weights, and notes.
+- **Progress Tracking:** record weight, optional body measurements, and a note;
+  optionally upload a photo. Supported image formats are JPEG, PNG, WebP, and
+  GIF; photo size limit is 5 MB.
+- **Goals & Weekly Report:** create a target with a unit and optional due date,
+  update progress, and review activity saved in the last seven days.
 - **Messages:** select your coach conversation. Chat attachments are limited
   to 10 MB and supported formats; do not send passwords or payment details.
 
@@ -60,8 +65,9 @@ send email, SMS, or remote browser push.
   Firebase/Firestore/Cloudinary removal.
 - Retry failed deletion or Cloudinary cleanup from the corresponding status
   panels; verify completion before closing a case.
-- Verify plan changes in a member account. The admin plan editor and member
-  assignment/display currently use inconsistent data shapes.
+- Assign plans to a member from the plan-management workflow. The client
+  dashboard adapts saved plan items for display; catalog records do not define
+  dated workout schedules.
 - Campaign endpoints exist, but no admin campaign tab or scheduled dispatch
   worker is present. `stub` email/SMS providers do not deliver.
 - The notification bell shows persisted member, booking, message, payment,

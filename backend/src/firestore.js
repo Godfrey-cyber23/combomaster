@@ -97,20 +97,32 @@ function filterBySearch(rows, q, fields = ['name', 'email']) {
   );
 }
 
-async function listDocuments(name, { filters = [], orderBy = [], limit = 200 } = {}) {
+async function listDocuments(name, {
+  filters = [],
+  orderBy = [],
+  limit = 200,
+  serverOrderBy = false
+} = {}) {
   let query = getCollection(name);
   filters.forEach(([field, operator, value]) => { query = query.where(field, operator, value); });
+  if (serverOrderBy) {
+    orderBy.forEach(([field, direction = 'asc']) => {
+      query = query.orderBy(field, direction);
+    });
+  }
   if (limit) query = query.limit(limit);
   const snapshot = await query.get();
   let docs = snapshot.docs.map((document) => documentData(document));
-  orderBy.forEach(([field, direction = 'asc']) => {
-    docs.sort((a, b) => {
-      const av = a[field], bv = b[field];
-      if (av === bv) return 0;
-      const cmp = av > bv ? 1 : -1;
-      return direction === 'desc' ? -cmp : cmp;
+  if (!serverOrderBy) {
+    orderBy.forEach(([field, direction = 'asc']) => {
+      docs.sort((a, b) => {
+        const av = a[field], bv = b[field];
+        if (av === bv) return 0;
+        const cmp = av > bv ? 1 : -1;
+        return direction === 'desc' ? -cmp : cmp;
+      });
     });
-  });
+  }
   return docs;
 }
 

@@ -169,10 +169,17 @@ test('uploaded media cannot be addressed with an invalid filename', async () => 
   });
 });
 
-test('client dashboard API rejects requests without an authenticated session', async () => {
+test('member dashboard and fitness APIs reject requests without an authenticated session', async () => {
   await withServer(async (baseUrl) => {
-    const response = await fetch(`${baseUrl}/api/client/dashboard`);
-    assert.equal(response.status, config.sessionConfigured ? 401 : 503);
+    for (const path of [
+      '/api/client/dashboard',
+      '/api/client/goals',
+      '/api/client/weekly-summary',
+      '/api/client/workouts'
+    ]) {
+      const response = await fetch(`${baseUrl}${path}`);
+      assert.equal(response.status, config.sessionConfigured ? 401 : 503, `${path} must require authentication`);
+    }
   });
 });
 

@@ -63,7 +63,7 @@ Public pages include Home, About, Services/Training Programs, Membership,
 Meal Plans, Shop, Transformations, Contact, Signup, Login, Forgot/Reset
 Password, Payment Result, Privacy, and Terms. Client dashboard sections are
 Profile & Overview, Meal Plans, Workout Plans, Progress Tracking, Payments,
-Bookings, Messages, Achievements, and Settings. Admin sections include
+Goals & Weekly Report, Bookings, Messages, Achievements, and Settings. Admin sections include
 Dashboard, Clients, Bookings, Messages, Meal Plans, Workout Plans, Services,
 Programs, Payments, Subscriptions, Account Deletions, Website Content &
 Images, and Settings.
@@ -73,7 +73,7 @@ Images, and Settings.
 The code uses collections including `users`, `bookings`, `messages`,
 `payments`, `shop_orders`, `subscriptions`, `plans`, `meal_plans`,
 `workout_plans`, `plan_assignments`, `progress`, `meal_logs`, `workout_logs`,
-`uploaded_assets`, and site-content/communication collections. Exact
+`fitness_goals`, `uploaded_assets`, and site-content/communication collections. Exact
 collection use can evolve; inspect route and service code before destructive
 maintenance.
 
@@ -191,6 +191,18 @@ account and backend implementation before production use.
   password flow.
 - Member-only routes enforce membership status. A lapsed/expired membership
   can block client features while public pages remain accessible.
+- Member workout logs can include actual duration, exercise sets/repetitions,
+  optional weight, and notes. Create requests use per-form UUID idempotency
+  keys so a repeated request does not create another log.
+- Measurable member goals are stored in `fitness_goals`, keyed to the
+  authenticated member. The weekly summary reports saved workouts, activity
+  days, progress entries, completed goals, and coach messages. Missed workouts
+  are not calculated because plans do not store dated schedules.
+- Badge awarding remains disabled until there is a coach verification flow;
+  self-reported workout or goal entries are not treated as verified awards.
+- The member plan endpoint reads active `plan_assignments` and adapts
+  administrator catalog `plans.items` into member meal/workout cards. Older
+  member-specific `meal_plans` and `workout_plans` records remain supported.
 - User passwords are not stored as plaintext; the server uses password
   verification mechanisms. Never place passwords in tickets or logs.
 - Tawk.to is embedded in the shared public layout. Its external chat service
@@ -367,8 +379,8 @@ content/images, and settings.
 - **Messages:** review member conversations and send replies; attachment
   access is permission-checked.
 - **Plans/content:** edit catalog and website content and upload images.
-  Verify a member-facing result after save because of the plan schema mismatch
-  above.
+  Verify a member-facing result after assignment; plans do not define a
+  weekday schedule unless one is explicitly part of the assigned data.
 - **Payments/subscriptions:** review stored payment/subscription states. The
   admin UI is not a Flutterwave refund portal.
 - **Account Deletions:** view sanitized operation status and retry failed

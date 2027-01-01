@@ -790,8 +790,6 @@
                     class="w-5 h-5"></i><span>Workout Plans</span></a>
             <a href="#" class="sidebar-link" data-section="services"><i data-lucide="layout-grid"
                     class="w-5 h-5"></i><span>Services</span></a>
-            <a href="#" class="sidebar-link" data-section="programs"><i data-lucide="list-checks"
-                    class="w-5 h-5"></i><span>Programs</span></a>
             <a href="#" class="sidebar-link" data-section="payments"><i data-lucide="credit-card"
                     class="w-5 h-5"></i><span>Payments</span></a>
             <a href="#" class="sidebar-link" data-section="subscriptions"><i data-lucide="badge-check"
@@ -1618,16 +1616,6 @@
                 </div>
             </div>
 
-            <!-- ═════ PROGRAMS ═════ -->
-            <div id="programsView" class="view-pane space-y-5">
-                <div class="flex flex-wrap justify-between items-center gap-3">
-                    <h1 class="font-display text-2xl font-semibold">Programs</h1>
-                    <button class="btn-gold px-4 py-2 rounded-xl text-sm flex items-center gap-2"
-                        onclick="openProgramModal()"><i data-lucide="plus" class="w-4 h-4"></i> New Program</button>
-                </div>
-                <div id="programList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-            </div>
-
             <!-- ═════ PAYMENTS ═════ -->
             <div id="paymentsView" class="view-pane space-y-5">
                 <div class="flex flex-wrap justify-between items-center gap-3">
@@ -2318,7 +2306,6 @@
                 mealPlans: [],
                 workoutPlans: [],
                 services: [],
-                programs: [],
                 payments: [],
                 subscriptions: [],
                 planCatalog: [],
@@ -2487,8 +2474,8 @@
             }
 
             /* ── nav ────────────────────────────────── */
-            const SECTION_TITLES = { dashboard: 'Dashboard', clients: 'Clients', bookings: 'Bookings', messages: 'Messages', 'meal-plans': 'Meal Plans', 'workout-plans': 'Workout Plans', services: 'Services', programs: 'Programs', payments: 'Payments', subscriptions: 'Subscriptions', 'account-deletions': 'Account Deletions', content: 'Website Content & Images', settings: 'Settings' };
-            const SECTION_VIEWS = { dashboard: 'dashboardView', clients: 'clientsView', bookings: 'bookingsView', messages: 'messagesView', 'meal-plans': 'mealPlansView', 'workout-plans': 'workoutPlansView', services: 'servicesView', programs: 'programsView', payments: 'paymentsView', subscriptions: 'subscriptionsView', 'account-deletions': 'accountDeletionsView', content: 'contentView', settings: 'settingsView' };
+            const SECTION_TITLES = { dashboard: 'Dashboard', clients: 'Clients', bookings: 'Bookings', messages: 'Messages', 'meal-plans': 'Meal Plans', 'workout-plans': 'Workout Plans', services: 'Services', payments: 'Payments', subscriptions: 'Subscriptions', content: 'Content / CMS', settings: 'Settings' };
+            const SECTION_VIEWS = { dashboard: 'dashboardView', clients: 'clientsView', bookings: 'bookingsView', messages: 'messagesView', 'meal-plans': 'mealPlansView', 'workout-plans': 'workoutPlansView', services: 'servicesView', payments: 'paymentsView', subscriptions: 'subscriptionsView', content: 'contentView', settings: 'settingsView' };
 
             function switchSection(section) {
                 document.querySelectorAll('.view-pane').forEach(p => p.classList.remove('active-view'));
@@ -2519,7 +2506,6 @@
                     if (section === 'services') {
                         loadServices().then(() => startServicesAutoRefresh());
                     }
-                    if (section === 'programs') loadPrograms();
                     if (section === 'payments') loadPayments();
                     if (section === 'subscriptions') loadSubscriptions();
                     if (section === 'account-deletions') loadAccountDeletions();
@@ -2690,8 +2676,7 @@
             window.dashQuickAction = function (action) {
                 if (action === 'new-plan') { switchSection('meal-plans'); setTimeout(() => openMealPlanModal(), 150); return; }
                 if (action === 'new-workout') { switchSection('workout-plans'); setTimeout(() => openWorkoutPlanModal(), 150); return; }
-                if (action === 'new-program') { switchSection('programs'); setTimeout(() => openProgramModal(), 150); return; }
-                if (action === 'new-content') { switchSection('content'); return; }
+                if (action === 'new-content') { switchSection('content'); setTimeout(() => openContentModal(), 150); return; }
                 if (action === 'message') { switchSection('messages'); return; }
                 if (action === 'pending') {
                     switchSection('bookings');
@@ -5603,111 +5588,7 @@
                 }, 30000);
             }
 
-            /* ═══════════════════════════════════════
-               PROGRAMS
-               ═══════════════════════════════════════ */
-            async function loadPrograms() {
-                Loader.showTop();
-                Loader.skeleton('programList', { rows: 3, height: 120 });
-                try {
-                    const data = await apiCall('/admin/programs');
-                    state.programs = data.programs || [];
-                    renderPrograms();
-                    state.loaded.programs = true;
-                } catch (err) {
-                    if (err.status === 401) return location.replace('login.html');
-                    toast(err.message || 'Could not load programs', 'error');
-                } finally { Loader.hideTop(); }
-            }
-            function renderPrograms() {
-                const host = $('programList');
-                if (!host) return;
-                const programs = state.programs || [];
-                if (!programs.length) {
-                    host.innerHTML = `<div class="empty-state col-span-full"><i data-lucide="list-checks"></i><span>No programs yet. Create one.</span></div>`;
-                    if (window.lucide) lucide.createIcons();
-                    return;
-                }
-                host.innerHTML = programs.map(p => `
-                    <div class="glass-card p-5">
-                        <div class="flex justify-between items-start gap-2">
-                            <div class="min-w-0">
-                                <h3 class="font-display text-lg font-semibold text-gold truncate">${esc(p.name)}</h3>
-                                <p class="text-xs mt-1" style="color:var(--text-muted)">${esc(p.description || '')}</p>
-                            </div>
-                            <div class="flex gap-1 flex-shrink-0">
-                                <button class="icon-btn" onclick="openProgramModal(${p.id})" title="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                                <button class="icon-btn" onclick="deleteProgram(${p.id})" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                            </div>
-                        </div>
-                        <div class="mt-3 flex flex-wrap gap-2 text-xs">
-                            ${p.duration_weeks != null ? `<span class="badge badge-blue">${esc(p.duration_weeks)} weeks</span>` : ''}
-                            ${p.level ? `<span class="badge badge-purple">${esc(p.level)}</span>` : ''}
-                        </div>
-                    </div>`).join('');
-                if (window.lucide) lucide.createIcons();
-            }
-            window.renderPrograms = renderPrograms;
-
-            window.openProgramModal = function (id) {
-                const editing = id != null ? (state.programs || []).find(p => Number(p.id) === Number(id)) : null;
-                openModal((editing ? 'Edit' : 'New') + ' Program', `
-                    <form id="programForm" class="space-y-3">
-                        <label class="block text-xs">Name
-                            <input id="pgName" class="form-input w-full mt-1" maxlength="120" value="${esc(editing ? editing.name : '')}" required>
-                        </label>
-                        <label class="block text-xs">Description
-                            <textarea id="pgDesc" class="form-input w-full mt-1" rows="2" maxlength="500">${esc(editing ? editing.description : '')}</textarea>
-                        </label>
-                        <div class="flex gap-2">
-                            <label class="block text-xs flex-1">Duration (weeks)
-                                <input id="pgWeeks" class="form-input w-full mt-1" type="number" min="1" value="${esc(editing ? (editing.duration_weeks || editing.duration || '') : '')}">
-                            </label>
-                            <label class="block text-xs" style="width:160px">Level
-                                <select id="pgLevel" class="form-input w-full mt-1">
-                                    ${['beginner', 'intermediate', 'advanced'].map(l => `<option value="${l}" ${editing && (editing.level === l) ? 'selected' : ''}>${l}</option>`).join('')}
-                                </select>
-                            </label>
-                        </div>
-                        <div class="flex gap-2">
-                            <button type="button" class="btn-neutral flex-1 py-2 rounded-xl" onclick="closeModal()">Cancel</button>
-                            <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="pgSaveBtn">Save</button>
-                        </div>
-                    </form>
-                `);
-                setTimeout(() => {
-                    $('programForm').addEventListener('submit', async (e) => {
-                        e.preventDefault();
-                        const btn = $('pgSaveBtn');
-                        Loader.button(btn, true, 'Saving…');
-                        const payload = {
-                            name: $('pgName').value.trim(),
-                            description: $('pgDesc').value.trim(),
-                            duration_weeks: Number($('pgWeeks').value) || 0,
-                            level: $('pgLevel').value
-                        };
-                        if (!payload.name) { toast('Name is required', 'warning'); Loader.button(btn, false); return; }
-                        try {
-                            if (editing) await apiCall('/admin/programs/' + encodeURIComponent(editing.id), { method: 'PUT', body: payload });
-                            else await apiCall('/admin/programs', { method: 'POST', body: payload });
-                            toast('Program saved', 'success');
-                            closeModal();
-                            await loadPrograms();
-                        } catch (err) { toast(err.message || 'Could not save program', 'error'); Loader.button(btn, false); }
-                    });
-                }, 40);
-            };
-
-            window.deleteProgram = async function (id) {
-                const ok = await showConfirm({ title: 'Delete this program?', message: 'This cannot be undone.', confirmText: 'Delete', variant: 'danger', icon: 'trash-2' });
-                if (!ok) return;
-                try {
-                    await apiCall('/admin/programs/' + encodeURIComponent(id), { method: 'DELETE' });
-                    toast('Program deleted', 'success');
-                    await loadPrograms();
-                } catch (err) { toast(err.message || 'Could not delete', 'error'); }
-            };
-
+            
             /* ═══════════════════════════════════════
                PAYMENTS (read-only + CSV export)
                ═══════════════════════════════════════ */
@@ -6909,7 +6790,6 @@
                     // Meal / Workout / Program / Content / Plans
                     'loadMealPlans', 'renderMealPlans', 'openMealPlanModal', 'deleteMealPlan',
                     'loadWorkoutPlans', 'renderWorkoutPlans', 'openWorkoutPlanModal',
-                    'loadPrograms', 'renderPrograms', 'openProgramModal',
                     'loadPayments', 'renderPayments',
                     'loadSubscriptions', 'renderSubscriptions', 'openPlanModal',
                     'loadAccountDeletions', 'retryAccountDeletion',

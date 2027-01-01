@@ -827,12 +827,18 @@
       transform-origin: top right;
       pointer-events: none;
       transition: opacity .18s, transform .18s;
+      visibility: hidden;
     }
 
     .notif-panel.open {
       opacity: 1;
       transform: translateY(0) scale(1);
-      pointer-events: auto
+      pointer-events: auto;
+      visibility: visible
+    }
+
+    .notif-bell.has-unread {
+      color: var(--gold)
     }
 
     .notif-panel-head {
@@ -845,21 +851,65 @@
 
     .notif-panel-body {
       overflow-y: auto;
-      padding: .4rem
+      padding: .4rem;
+      overscroll-behavior: contain
     }
 
     .notif-item {
       display: flex;
-      gap: .7rem;
-      padding: .7rem .8rem;
+      gap: .55rem;
+      padding: .65rem .7rem;
       border-radius: .7rem;
-      cursor: pointer;
       transition: .15s;
-      align-items: flex-start
+      align-items: flex-start;
+      min-width: 0
     }
 
     .notif-item:hover {
       background: rgba(250, 204, 21, .07)
+    }
+
+    .notif-item.unread {
+      background: rgba(250, 204, 21, .06)
+    }
+
+    .notif-open {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer
+    }
+
+    .notif-open:focus-visible,
+    .notif-action:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+      border-radius: .35rem
+    }
+
+    .notif-message {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.4
+    }
+
+    .notif-action {
+      flex: 0 0 auto;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      padding: .2rem;
+      border-radius: .35rem;
+      cursor: pointer
+    }
+
+    .notif-action:hover {
+      color: var(--gold);
+      background: rgba(250, 204, 21, .08)
     }
 
     .notif-item-ico {
@@ -889,6 +939,21 @@
       border-top: 1px solid var(--border-color);
       font-size: .72rem;
       color: var(--text-muted);
+    }
+
+    @media (max-width: 520px) {
+      .notif-panel {
+        position: fixed;
+        top: 4.25rem;
+        right: .5rem;
+        width: min(360px, calc(100vw - 1rem));
+        max-height: min(72vh, 560px)
+      }
+
+      .dash-header {
+        padding-left: .75rem;
+        padding-right: .75rem
+      };
       text-align: center
     }
 
@@ -1650,19 +1715,22 @@
         <button onclick="toggleClientTheme()" class="p-2 hover:text-gold rounded-lg" style="color:var(--text-muted)"
           aria-label="Toggle theme"><i data-lucide="moon" id="themeIcon" class="w-5 h-5"></i></button>
         <div class="relative" id="notifBellWrap">
-          <button id="notifBell" class="notif-bell" aria-label="Notifications" aria-expanded="false"
+          <button id="notifBell" class="notif-bell" type="button" aria-label="Notifications" aria-expanded="false"
             aria-haspopup="true" aria-controls="notifPanel" title="Notifications">
             <i data-lucide="bell" class="w-5 h-5"></i>
             <span id="notifDot" class="notif-dot hidden" aria-label="unread notifications">0</span>
           </button>
-          <div id="notifPanel" class="notif-panel" role="menu" aria-label="Notifications">
+          <section id="notifPanel" class="notif-panel" role="region" aria-label="Notification centre"
+            aria-live="polite">
             <div class="notif-panel-head">
               <h3 class="font-display text-base font-semibold">Notifications</h3>
               <span id="notifPanelCount" class="badge badge-gray"></span>
+              <button id="notifMarkAll" class="notif-action text-xs" type="button"
+                onclick="markAllNotificationsRead()">Mark all as read</button>
             </div>
-            <div id="notifPanelBody" class="notif-panel-body"></div>
-            <div class="notif-panel-foot">Polling every 30s · {unreadMessages, bookings}</div>
-          </div>
+            <div id="notifPanelBody" class="notif-panel-body" role="list" aria-busy="false"></div>
+            <div class="notif-panel-foot">Updates automatically about every 30 seconds.</div>
+          </section>
         </div>
         <div class="w-9 h-9 rounded-full flex items-center justify-center text-black font-bold"
           style="background:linear-gradient(135deg,var(--c-amber),var(--c-orange));box-shadow:0 3px 10px rgba(250,204,21,.35)"
@@ -1986,6 +2054,30 @@
           </label>
           <button class="btn-neutral px-4 py-2 rounded-xl text-sm" id="saveConsentBtn" onclick="saveEmailConsent()">Save preference</button>
           <p class="text-xs" style="color:var(--text-muted)">You can opt out at any time. Marketing email is sent only where you have opted in.</p>
+        </div>
+        <div class="glass-card p-6 space-y-4">
+          <div>
+            <h2 class="font-semibold">In-dashboard notification preferences</h2>
+            <p class="text-xs mt-1" style="color:var(--text-muted)">
+              Choose which optional updates appear in your notification centre. Essential payment and account notices remain on.
+              These settings do not enable email or browser push delivery.
+            </p>
+          </div>
+          <label class="flex items-start gap-3 text-sm">
+            <input id="notifPrefCoaching" type="checkbox" class="mt-1 accent-amber-400">
+            <span>New coach messages</span>
+          </label>
+          <label class="flex items-start gap-3 text-sm">
+            <input id="notifPrefBookings" type="checkbox" class="mt-1 accent-amber-400">
+            <span>Booking changes and updates</span>
+          </label>
+          <label class="flex items-start gap-3 text-sm">
+            <input id="notifPrefPlans" type="checkbox" class="mt-1 accent-amber-400">
+            <span>Meal and workout plan assignments</span>
+          </label>
+          <button class="btn-neutral px-4 py-2 rounded-xl text-sm" id="saveNotifPreferencesBtn"
+            onclick="saveNotificationPreferences()">Save notification preferences</button>
+          <p id="notifPreferencesStatus" class="text-xs" role="status" style="color:var(--text-muted)"></p>
         </div>
 
         <!-- DANGER ZONE -->
@@ -2636,6 +2728,7 @@
           });
         }
         if (section === 'payments') { loadInvoices(); }
+        if (section === 'settings') { loadNotificationPreferences(); }
         if (section === 'messages') { renderMessages(); startTypingPoll(); }
         else stopTypingPoll();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2678,6 +2771,9 @@
         });
         if (!ok) return;
 
+        if (notifPollTimer) clearInterval(notifPollTimer);
+        notifPollTimer = null;
+        if (state.refreshTimer) clearInterval(state.refreshTimer);
         Loader.page('Signing you out…');
         try {
           if (typeof window.logoutClient === 'function') {
@@ -4086,6 +4182,54 @@
         }
       };
 
+      const CLIENT_NOTIFICATION_PREFS = {
+        coaching: 'notifPrefCoaching',
+        bookings: 'notifPrefBookings',
+        plans: 'notifPrefPlans'
+      };
+
+      async function loadNotificationPreferences() {
+        const status = $('notifPreferencesStatus');
+        if (status) status.textContent = 'Loading preferences…';
+        try {
+          const data = await apiCall('/client/notification-preferences');
+          const categories = data.categories || {};
+          Object.entries(CLIENT_NOTIFICATION_PREFS).forEach(([key, elementId]) => {
+            const input = $(elementId);
+            if (input) input.checked = categories[key] !== false;
+          });
+          if (status) status.textContent = 'Preferences loaded.';
+        } catch (err) {
+          if (status) status.textContent = 'Could not load preferences. Try again.';
+          if (err.status !== 401) toast(err.message || 'Could not load notification preferences', 'error');
+        }
+      }
+
+      window.saveNotificationPreferences = async function () {
+        const button = $('saveNotifPreferencesBtn');
+        Loader.button(button, true, 'Saving…');
+        const categories = Object.fromEntries(Object.entries(CLIENT_NOTIFICATION_PREFS).map(([key, elementId]) => [
+          key, $(elementId)?.checked === true
+        ]));
+        try {
+          const data = await apiCall('/client/notification-preferences', {
+            method: 'PUT',
+            body: { categories }
+          });
+          Object.entries(CLIENT_NOTIFICATION_PREFS).forEach(([key, elementId]) => {
+            const input = $(elementId);
+            if (input) input.checked = data.categories[key] !== false;
+          });
+          $('notifPreferencesStatus').textContent = 'Notification preferences saved.';
+          toast('Notification preferences saved', 'success');
+        } catch (err) {
+          $('notifPreferencesStatus').textContent = 'Could not save preferences. Try again.';
+          toast(err.message || 'Could not save notification preferences', 'error');
+        } finally {
+          Loader.button(button, false);
+        }
+      };
+
       window.saveClientProfile = async function () {
         const btn = $('saveProfileBtn');
         const name = $('settingsName').value.trim();
@@ -4506,7 +4650,7 @@
       // until at least one successful payment exists, then opens a print-ready
       // receipt window (no PDF endpoint on the backend).
       state.payments = state.payments || [];
-      state.notifications = state.notifications || { unreadMessages: 0, total: 0, items: [] };
+      state.notifications = state.notifications || { unread_count: 0, items: [], next_cursor: null };
       let notifPollTimer = null;
 
       function paymentStatusBadge(status) {
@@ -4678,84 +4822,165 @@
         setInvoiceButtonState();
       }
 
-      /* ---------- NOTIFICATION BELL ---------- */
+      /* ---------- PERSISTENT NOTIFICATION CENTRE ---------- */
+      const NOTIFICATION_SECTIONS = new Set([
+        'profile-overview', 'meal-plans', 'workout-plans', 'progress-tracking',
+        'payments', 'bookings', 'messages', 'achievements', 'settings'
+      ]);
+
       function setNotifDot(total) {
         const dot = $('notifDot');
         const count = Math.max(0, Number(total) || 0);
         if (!dot) return;
-        if (count > 0) {
-          dot.textContent = count > 99 ? '99+' : String(count);
-          dot.classList.remove('hidden');
-          dot.setAttribute('aria-label', count + ' unread notifications');
-        } else {
-          dot.classList.add('hidden');
-          dot.setAttribute('aria-label', 'no unread notifications');
-        }
+        dot.textContent = count > 99 ? '99+' : String(count);
+        dot.classList.toggle('hidden', count === 0);
+        dot.setAttribute('aria-label', count ? `${count} unread notifications` : 'No unread notifications');
+        $('notifBell')?.classList.toggle('has-unread', count > 0);
+        $('notifBell')?.setAttribute('aria-label', count ? `Notifications, ${count} unread` : 'Notifications');
       }
 
-      function notifItemIcon(type) {
-        if (type === 'booking') return 'calendar-check';
-        if (type === 'message') return 'message-square';
-        return 'bell';
+      function formatNotificationDate(value) {
+        const date = value ? new Date(value) : null;
+        if (!date || Number.isNaN(date.getTime())) return 'Date unavailable';
+        return esc(date.toLocaleString('en-ZM', {
+          dateStyle: 'medium',
+          timeStyle: 'short'
+        }));
       }
 
-      function renderNotifPanel(items, unreadMessages) {
+      function renderNotifPanel() {
         const body = $('notifPanelBody');
         const countEl = $('notifPanelCount');
-        const list = Array.isArray(items) ? items : [];
-        state.notifications = { unreadMessages: Number(unreadMessages) || 0, total: list.length, items: list };
-        if (countEl) {
-          const total = Math.max(list.length, Number(unreadMessages) || 0);
-          countEl.textContent = total > 0 ? (total + ' item' + (total === 1 ? '' : 's')) : 'Inbox zero';
-        }
+        const markAll = $('notifMarkAll');
         if (!body) return;
-        if (!list.length) {
+        const current = state.notifications || {};
+        const items = Array.isArray(current.items) ? current.items : [];
+        const unread = Math.max(0, Number(current.unread_count) || 0);
+        if (countEl) countEl.textContent = unread ? `${unread} unread` : 'All caught up';
+        if (markAll) markAll.disabled = unread === 0;
+        if (!items.length) {
           body.innerHTML = `<div class="empty-state"><i data-lucide="bell-off"></i><span>You're all caught up — no notifications.</span></div>`;
+          body.setAttribute('aria-busy', 'false');
           if (window.lucide) lucide.createIcons();
           return;
         }
-        body.innerHTML = list.map(it => {
-          const isBooking = it.type === 'booking';
-          const ico = notifItemIcon(it.type);
-          return `
-            <div class="notif-item" data-notif-id="${esc(it.id)}" data-notif-type="${esc(it.type)}" role="menuitem" tabindex="0">
-              <div class="notif-item-ico ${isBooking ? 'booking' : ''}"><i data-lucide="${ico}" class="w-4 h-4"></i></div>
-              <div class="min-w-0">
-                <p class="text-sm font-semibold truncate">${esc(it.title || (isBooking ? 'Booking update' : 'New message'))}</p>
-                <p class="text-xs" style="color:var(--text-muted)">${esc(it.body || '')}</p>
-                <p class="notif-item-meta">${formatPaymentDate(it.created_at)}</p>
-              </div>
-            </div>`;
-        }).join('');
+        body.innerHTML = items.map((item) => `
+          <div class="notif-item ${item.is_read ? 'read' : 'unread'}" role="listitem">
+            <button type="button" class="notif-open" data-open-notif="${esc(item.id)}"
+              aria-label="Open ${esc(item.title)}">
+              <span class="block text-sm font-semibold">${esc(item.title)}</span>
+              <span class="notif-message block text-xs mt-1" style="color:var(--text-muted)">${esc(item.message)}</span>
+              <time class="notif-item-meta block" datetime="${esc(item.created_at || '')}">${formatNotificationDate(item.created_at)}</time>
+              ${item.is_read ? '' : '<span class="sr-only">Unread</span>'}
+            </button>
+            ${item.is_read ? '' : `<button type="button" class="notif-action" data-read-notif="${esc(item.id)}" aria-label="Mark ${esc(item.title)} as read"><i data-lucide="check" class="w-4 h-4"></i></button>`}
+            <button type="button" class="notif-action" data-delete-notif="${esc(item.id)}" aria-label="Delete ${esc(item.title)}"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>`).join('') +
+          (current.next_cursor
+            ? `<button type="button" class="btn-neutral w-full py-2 rounded-lg text-xs" id="loadMoreNotifications">Load more</button>`
+            : '');
+        body.setAttribute('aria-busy', 'false');
         if (window.lucide) lucide.createIcons();
-        body.querySelectorAll('.notif-item').forEach(el => {
-          const open = () => {
-            const type = el.dataset.notifType;
-            closeNotifPanel();
-            switchSection(type === 'booking' ? 'bookings' : 'messages');
-          };
-          el.addEventListener('click', open);
-          el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+        body.querySelectorAll('[data-open-notif]').forEach((button) => {
+          button.addEventListener('click', () => openNotification(button.dataset.openNotif));
         });
+        body.querySelectorAll('[data-read-notif]').forEach((button) => {
+          button.addEventListener('click', () => markNotificationRead(button.dataset.readNotif));
+        });
+        body.querySelectorAll('[data-delete-notif]').forEach((button) => {
+          button.addEventListener('click', () => deleteNotification(button.dataset.deleteNotif));
+        });
+        $('loadMoreNotifications')?.addEventListener('click', loadMoreNotifications);
       }
 
-      async function loadNotifications() {
+      async function loadNotifications({ append = false, silent = false } = {}) {
+        const body = $('notifPanelBody');
+        if (!silent && !append && body && $('notifPanel')?.classList.contains('open')) {
+          body.setAttribute('aria-busy', 'true');
+          body.innerHTML = `<div class="empty-state" role="status"><span>Loading notifications…</span></div>`;
+        }
+        const cursor = append ? state.notifications?.next_cursor : null;
+        const query = new URLSearchParams({ limit: '20' });
+        if (cursor) query.set('cursor', cursor);
         try {
-          const data = await apiCall('/client/notifications');
-          const items = (data && data.items) || [];
-          const unread = Number(data && data.unreadMessages) || 0;
-          // total badge = unread messages + all booking/message items surfaced
-          const total = Math.max(unread, items.length);
-          setNotifDot(total);
-          renderNotifPanel(items, unread);
+          const data = await apiCall(`/client/notifications?${query.toString()}`);
+          const page = Array.isArray(data.items) ? data.items : [];
+          const previous = append ? (state.notifications?.items || []) : [];
+          const byId = new Map(previous.map((item) => [item.id, item]));
+          page.forEach((item) => byId.set(item.id, item));
+          state.notifications = {
+            items: [...byId.values()],
+            unread_count: Number(data.unread_count) || 0,
+            next_cursor: data.next_cursor || null
+          };
+          setNotifDot(state.notifications.unread_count);
+          if ($('notifPanel')?.classList.contains('open')) renderNotifPanel();
         } catch (err) {
           if (err && err.status === 401) return;
-          // notifications are non-critical — never spam the user on failure
-          setNotifDot(0);
-          const body = $('notifPanelBody');
-          if (body) body.innerHTML = `<div class="empty-state"><i data-lucide="bell-off"></i><span>Could not load notifications.</span></div>`;
-          if (window.lucide) lucide.createIcons();
+          if (!silent && body && $('notifPanel')?.classList.contains('open')) {
+            body.setAttribute('aria-busy', 'false');
+            body.innerHTML = `<div class="empty-state" role="alert"><span>Could not load notifications: ${esc(err.message || 'Please try again.')}</span><button type="button" class="btn-neutral px-3 py-1 rounded-lg text-xs" id="retryNotifications">Retry</button></div>`;
+            $('retryNotifications')?.addEventListener('click', () => loadNotifications());
+          }
         }
+      }
+
+      async function markNotificationRead(id) {
+        try {
+          const result = await apiCall(`/client/notifications/${encodeURIComponent(id)}/read`, {
+            method: 'PATCH',
+            body: {}
+          });
+          const item = state.notifications.items.find((row) => row.id === id);
+          if (item) item.is_read = true;
+          state.notifications.unread_count = Number(result.unread_count) || 0;
+          setNotifDot(state.notifications.unread_count);
+          renderNotifPanel();
+        } catch (err) {
+          toast(err.message || 'Could not mark notification as read', 'error');
+        }
+      }
+
+      window.markAllNotificationsRead = async function () {
+        const button = $('notifMarkAll');
+        Loader.button(button, true, 'Marking…');
+        try {
+          await apiCall('/client/notifications/read-all', { method: 'POST', body: {} });
+          state.notifications.items.forEach((item) => { item.is_read = true; });
+          state.notifications.unread_count = 0;
+          setNotifDot(0);
+          renderNotifPanel();
+          toast('Notifications marked as read', 'success');
+        } catch (err) {
+          toast(err.message || 'Could not mark notifications as read', 'error');
+        } finally {
+          Loader.button(button, false);
+          if (button) button.disabled = Number(state.notifications.unread_count) === 0;
+        }
+      };
+
+      async function deleteNotification(id) {
+        try {
+          const result = await apiCall(`/client/notifications/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          state.notifications.items = state.notifications.items.filter((item) => item.id !== id);
+          state.notifications.unread_count = Number(result.unread_count) || 0;
+          setNotifDot(state.notifications.unread_count);
+          renderNotifPanel();
+        } catch (err) {
+          toast(err.message || 'Could not delete notification', 'error');
+        }
+      }
+
+      async function openNotification(id) {
+        const item = state.notifications.items.find((row) => row.id === id);
+        if (!item) return;
+        if (!item.is_read) await markNotificationRead(id);
+        closeNotifPanel();
+        switchSection(NOTIFICATION_SECTIONS.has(item.navigate_to) ? item.navigate_to : 'profile-overview');
+      }
+
+      async function loadMoreNotifications() {
+        if (state.notifications?.next_cursor) await loadNotifications({ append: true, silent: true });
       }
 
       function openNotifPanel() {
@@ -4764,7 +4989,6 @@
         if (!panel || !bell) return;
         panel.classList.add('open');
         bell.setAttribute('aria-expanded', 'true');
-        // refresh the moment the panel opens so the user sees fresh items
         loadNotifications();
       }
 
@@ -4808,9 +5032,7 @@
       function startNotifPoll() {
         if (notifPollTimer) clearInterval(notifPollTimer);
         notifPollTimer = setInterval(() => {
-          // skip while a modal is open to avoid stealing focus / duplicate prompts
-          if ($('globalModal')?.classList.contains('active')) return;
-          loadNotifications();
+          if (!document.hidden) loadNotifications({ silent: true });
         }, 30000);
       }
 

@@ -9,6 +9,11 @@ const config = require('../config');
 const { attachUpload, cleanupUpload, privateDownloadUrl, publicUploadFields, trackUpload } = require('../services/cloudinary-uploads');
 const { createUploadMiddleware } = require('../services/upload-policy');
 const { clearChatForUser } = require('../services/chat-cleanup');
+const {
+  notifyAdminsSafely,
+  notifyUserSafely,
+  registerNotificationRoutes
+} = require('../services/notifications');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('client'));
@@ -240,31 +245,7 @@ router.get('/payments', async (request, response) => {
   response.json({ payments: normalizeArray(history) });
 });
 
-router.get('/notifications', async (request, response) => {
-  const userId = Number(request.auth.sub);
-  const messages = await listDocuments('messages', {
-    filters: [['user_id', '==', userId]],
-    orderBy: [['created_at', 'desc']],
-    limit: 100
-  });
-  const unreadMessages = messages
-    .filter((message) => Number(message.sender_id) !== userId && !message.read_at)
-    .slice(0, 20)
-    .map((message) => ({
-      id: `msg-${message.id}`,
-      type: 'message',
-      title: 'New message',
-      body: String(message.body || '').slice(0, 120) || 'Sent an attachment',
-      created_at: normalizeTimestamps(message).created_at
-    }));
-
-  response.setHeader('Cache-Control', 'no-store');
-  response.json({
-    total: unreadMessages.length,
-    unreadMessages: unreadMessages.length,
-    items: unreadMessages
-  });
-});
+registerNotificationRoutes(router, 'client');
 
 router.get('/consent', async (request, response) => {
   const userId = Number(request.auth.sub);
@@ -722,6 +703,14 @@ router.post('/progress', progressPhotoUpload, async (request, response) => {
     ownerUserId: Number(request.auth.sub), uploadedBy: Number(request.auth.sub),
     scope: 'progress-photo', collection: 'progress_entries', recordId: progress.id
   }).catch((error) => console.error('[uploads] Progress photo link tracking pending:', error.code));
+  await notifyAdminsSafely({
+    eventKey: `progress:${progress.id}:created`,
+    type: 'progress',
+    category: 'operations',
+    title: 'Member progress updated',
+    message: 'A member recorded a new progress entry.',
+    navigateTo: 'clients'
+  });
   return response.status(201).json(safeProgressEntry(normalizeTimestamps(progress)));
 });
 
@@ -766,6 +755,14 @@ router.post('/bookings', async (request, response) => {
     notes: notes || null, created_at: new Date()
   };
   await getCollection('bookings').doc(String(booking.id)).create(booking);
+  await notifyAdminsSafely({
+    eventKey: `booking:${booking.id}:created`,
+    type: 'booking',
+    category: 'bookings',
+    title: 'New booking request',
+    message: 'A member submitted a booking request.',
+    navigateTo: 'bookings'
+  });
   return response.status(201).json(normalizeTimestamps(booking));
 });
 
@@ -810,6 +807,20 @@ router.patch('/bookings/:id', async (request, response) => {
   updates.updated_at = new Date();
   await ref.set(updates, { merge: true });
   const fresh = await ref.get();
+  const updatedBooking = fresh.data();
+  const changed = Object.keys(updates).some((key) =>
+    key !== 'updated_at' && String(updates[key]) !== String(current[key])
+  );
+  if (changed) {
+    await notifyAdminsSafely({
+      eventKey: `booking:${request.params.id}:member-change:${updatedBooking.service || ''}:${parseTimestamp(updatedBooking.requested_at)?.toISOString() || ''}`,
+      type: 'booking',
+      category: 'bookings',
+      title: 'Booking request updated',
+      message: 'A member changed a pending booking request.',
+      navigateTo: 'bookings'
+    });
+  }
   return response.json({ booking: normalizeTimestamps({ id: ref.id, ...fresh.data() }) });
 });
 
@@ -823,10 +834,26 @@ router.delete('/bookings/:id', async (request, response) => {
   const status = snap.get('status');
   if (status === 'pending') {
     await ref.delete();
+    await notifyAdminsSafely({
+      eventKey: `booking:${request.params.id}:cancelled`,
+      type: 'booking',
+      category: 'bookings',
+      title: 'Booking cancelled',
+      message: 'A member cancelled a pending booking request.',
+      navigateTo: 'bookings'
+    });
     return response.status(204).end();
   }
   if (status === 'approved') {
     await ref.set({ status: 'cancelled', cancelled_at: new Date(), updated_at: new Date() }, { merge: true });
+    await notifyAdminsSafely({
+      eventKey: `booking:${request.params.id}:cancelled`,
+      type: 'booking',
+      category: 'bookings',
+      title: 'Booking cancelled',
+      message: 'A member cancelled an approved booking.',
+      navigateTo: 'bookings'
+    });
     return response.status(204).end();
   }
   await ref.delete();
@@ -1052,6 +1079,14 @@ router.post('/messages', async (request, response) => {
   };
   await getCollection('messages').doc(String(messageId)).create(message);
   if (attachmentRef) await attachmentRef.set({ message_id: messageId, updated_at: new Date() }, { merge: true });
+  await notifyAdminsSafely({
+    eventKey: `message:${messageId}:created`,
+    type: 'message',
+    category: 'messages',
+    title: 'New member message',
+    message: 'A member sent a message to the coaching team.',
+    navigateTo: 'messages'
+  });
   response.status(201).json({ message: normalizeTimestamps(message) });
 });
 

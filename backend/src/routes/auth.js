@@ -8,6 +8,7 @@ const config = require('../config');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { runAccountDeletion } = require('../services/account-deletion');
 const { verifyAccountDeletionIdentity } = require('../services/account-deletion-auth');
+const { notifyAdminsSafely, notifyUserSafely } = require('../services/notifications');
 
 const router = express.Router();
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -258,6 +259,21 @@ router.post('/reset-password', async (request, response, next) => {
     // Consume the reset token so it can't be reused.
     await resetRef.delete().catch(() => {});
 
+    const resetCreatedAt = resetData.created_at?.toDate
+      ? resetData.created_at.toDate()
+      : new Date(resetData.created_at || Date.now());
+    await notifyUserSafely({
+      role: userSnapshot.get('role'),
+      userId: Number(userId),
+      eventKey: `account:${userId}:password-reset:${resetCreatedAt.getTime()}`,
+      type: 'security',
+      category: 'security',
+      title: 'Password reset complete',
+      message: 'Your password was changed. If you did not make this change, contact support.',
+      navigateTo: 'settings',
+      essential: true
+    });
+
     // Invalidate any active session for this user.
     // (Full invalidation of already-issued JWTs would require a tokenVersion
     // check in requireAuth — out of scope here, but recommended.)
@@ -386,6 +402,14 @@ router.post('/register', async (request, response) => {
     });
   }
 
+  await notifyAdminsSafely({
+    eventKey: `member:${user.id}:registered`,
+    type: 'member',
+    category: 'members',
+    title: 'New member registration',
+    message: 'A new member has created an account.',
+    navigateTo: 'clients'
+  });
   setSession(response, user);
 
   return response.status(201).json({

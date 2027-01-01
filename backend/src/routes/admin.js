@@ -14,6 +14,10 @@ const { attachUpload, cleanupUpload, privateDownloadUrl, publicUploadFields, tra
 const { createUploadMiddleware } = require('../services/upload-policy');
 const { clearChatForUser } = require('../services/chat-cleanup');
 const {
+  notifyUserSafely,
+  registerNotificationRoutes
+} = require('../services/notifications');
+const {
   BILLING_PERIODS,
   addBillingPeriod,
   ensureDefaultPlans,
@@ -764,6 +768,28 @@ router.patch('/bookings/:id', async (request, response) => {
   updates.updated_at = new Date();
   await ref.set(updates, { merge: true });
   const fresh = await ref.get();
+  const updatedBooking = fresh.data();
+  const changed = Object.keys(updates).some((key) =>
+    key !== 'updated_at' && String(updates[key]) !== String(snap.get(key))
+  );
+  if (changed) {
+    const changedStatus = Object.hasOwn(updates, 'status');
+    const changedTime = Object.hasOwn(updates, 'requested_at');
+    await notifyUserSafely({
+      role: 'client',
+      userId: Number(snap.get('user_id')),
+      eventKey: `booking:${request.params.id}:admin-change:${updatedBooking.status || ''}:${parseTimestamp(updatedBooking.requested_at)?.toISOString() || ''}`,
+      type: 'booking',
+      category: 'bookings',
+      title: changedStatus ? 'Booking status updated' : 'Booking details updated',
+      message: changedStatus
+        ? `Your booking request is now ${updatedBooking.status}.`
+        : changedTime
+          ? 'Your booking time has been changed.'
+          : 'Your booking details have been updated.',
+      navigateTo: 'bookings'
+    });
+  }
   return response.json({ booking: normalizeTimestamps({ id: ref.id, ...fresh.data() }) });
 });
 
@@ -771,7 +797,18 @@ router.delete('/bookings/:id', async (request, response) => {
   const ref = getDocument('bookings', request.params.id);
   const snap = await ref.get();
   if (!snap.exists) return response.status(404).json({ error: 'Booking not found' });
+  const booking = snap.data();
   await ref.delete();
+  await notifyUserSafely({
+    role: 'client',
+    userId: Number(booking.user_id),
+    eventKey: `booking:${request.params.id}:removed-by-admin`,
+    type: 'booking',
+    category: 'bookings',
+    title: 'Booking removed',
+    message: 'A booking record was removed by the coaching team. Contact the team if you have questions.',
+    navigateTo: 'bookings'
+  });
   response.json({ deleted: true, id: request.params.id });
 });
 
@@ -1401,6 +1438,17 @@ router.post('/subscriptions/:id/cancel', async (request, response) => {
     return { subscription: { id: ref.id, ...current, ...updates } };
   });
   if (result.error) return response.status(result.status).json({ error: result.error });
+  await notifyUserSafely({
+    role: 'client',
+    userId: Number(result.subscription.user_id),
+    eventKey: `subscription:${result.subscription.id}:cancelled`,
+    type: 'subscription',
+    category: 'payments',
+    title: 'Membership cancellation scheduled',
+    message: 'Your access remains available until the current trial or paid period ends.',
+    navigateTo: 'payments',
+    essential: true
+  });
   response.json({ subscription: normalizeTimestamps(result.subscription) });
 });
 
@@ -1546,6 +1594,17 @@ router.post('/subscriptions/manual', async (request, response) => {
   });
   if (!userData) return response.status(404).json({ error: 'Client not found' });
 
+  await notifyUserSafely({
+    role: 'client',
+    userId,
+    eventKey: `subscription:${subId}:activated`,
+    type: 'subscription',
+    category: 'payments',
+    title: 'Membership activated',
+    message: `Your ${plan.name} membership payment was recorded and your membership is active.`,
+    navigateTo: 'payments',
+    essential: true
+  });
   response.status(201).json({
     subscription: normalizeTimestamps(userData),
     message: 'Payment recorded and membership activated.'
@@ -1580,72 +1639,7 @@ router.get('/sales', async (_request, response) => {
   });
 });
 
-/* ═══════════════════════════════════════════════════════
-   NOTIFICATIONS — bell badge + panel
-   ═══════════════════════════════════════════════════════ */
-router.get('/notifications', async (_request, response) => {
-  const now = Date.now();
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-
-  const [messages, pendingBookings, recentUsers] = await Promise.all([
-    listDocuments('messages', { orderBy: [['created_at', 'desc']], limit: 100 }),
-    listDocuments('bookings', { filters: [['status', '==', 'pending']], orderBy: [['requested_at', 'desc']], limit: 50 }),
-    listDocuments('users', { filters: [['role', '==', 'client']], orderBy: [['created_at', 'desc']], limit: 50 })
-  ]);
-
-  const coachId = Number(_request.auth.sub);
-  const unreadMessages = messages.filter(m =>
-    Number(m.sender_id) !== coachId && !m.read_at
-  );
-
-  const items = [];
-
-  unreadMessages.slice(0, 20).forEach(m => {
-    items.push({
-      id: `msg-${m.id}`,
-      type: 'message',
-      title: 'New message',
-      body: (m.body || '').slice(0, 120) || 'Sent an attachment',
-      user_id: Number(m.user_id),
-      created_at: normalizeTimestamps(m).created_at
-    });
-  });
-
-  pendingBookings.slice(0, 10).forEach(b => {
-    items.push({
-      id: `bk-${b.id}`,
-      type: 'booking',
-      title: 'Pending booking',
-      body: `${b.service || 'Session'} awaiting approval`,
-      created_at: normalizeTimestamps(b).requested_at
-    });
-  });
-
-  const newClients = recentUsers.filter(u => {
-    const t = parseTimestamp(u.created_at);
-    return t && t.getTime() >= startOfDay.getTime();
-  });
-  newClients.slice(0, 10).forEach(u => {
-    items.push({
-      id: `user-${u.id}`,
-      type: 'client',
-      title: 'New client signup',
-      body: getPersonFullName(u),
-      created_at: normalizeTimestamps(u).created_at
-    });
-  });
-
-  items.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-
-  response.json({
-    total: items.length,
-    unreadMessages: unreadMessages.length,
-    pendingBookings: pendingBookings.length,
-    newClientsToday: newClients.length,
-    items: items.slice(0, 50)
-  });
-});
+registerNotificationRoutes(router, 'admin');
 
 /* ═══════════════════════════════════════════════════════
    CONTENT / CMS
@@ -1908,6 +1902,16 @@ router.post('/messages/:userId', async (request, response) => {
     created_at: new Date()
   };
   await getCollection('messages').doc(String(messageId)).create(message);
+  await notifyUserSafely({
+    role: 'client',
+    userId,
+    eventKey: `message:${messageId}:created`,
+    type: 'message',
+    category: 'coaching',
+    title: 'New message from your coach',
+    message: 'Your coach sent you a message.',
+    navigateTo: 'messages'
+  });
 
   if (attachmentRef) await attachmentRef.set({ message_id: messageId, updated_at: new Date() }, { merge: true });
 

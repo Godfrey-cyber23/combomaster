@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const { getCollection, getDocument, getFirestore, listDocuments } = require('../firestore');
+const { notifyAdminsSafely, notifyUserSafely } = require('./notifications');
 
 const BILLING_PERIODS = Object.freeze({
   monthly: 1,
@@ -147,8 +148,49 @@ async function getCurrentSubscription(userId) {
       }
       return true;
     });
-    if (markedExpired) row.status = 'expired';
+    if (markedExpired) {
+      row.status = 'expired';
+      await Promise.all([
+        notifyUserSafely({
+          role: 'client',
+          userId: Number(userId),
+          eventKey: `subscription:${row.id}:expired`,
+          type: 'subscription',
+          category: 'payments',
+          title: 'Membership period ended',
+          message: 'Your membership period has ended. Member-only features may be unavailable until you renew.',
+          navigateTo: 'payments',
+          essential: true
+        }),
+        notifyAdminsSafely({
+          eventKey: `subscription:${row.id}:expired`,
+          type: 'subscription',
+          category: 'payments',
+          title: 'Membership expired',
+          message: 'A member subscription period ended.',
+          navigateTo: 'subscriptions',
+          essential: true
+        })
+      ]);
+    }
   }));
+  const expiringSoon = rows.filter((row) => {
+    if (!['active', 'trialing', 'past_due', 'cancelled'].includes(row.status)) return false;
+    if (row.status === 'cancelled' && row.cancel_at_period_end !== true) return false;
+    const expiry = asDate(row.trial_ends_at || row.current_period_end || row.ends_at);
+    return expiry && expiry.getTime() > now && expiry.getTime() <= now + 3 * 86_400_000;
+  });
+  await Promise.all(expiringSoon.map((row) => notifyUserSafely({
+    role: 'client',
+    userId: Number(userId),
+    eventKey: `subscription:${row.id}:expiring-soon`,
+    type: 'subscription',
+    category: 'payments',
+    title: 'Membership ending soon',
+    message: 'Your membership period ends within three days. Check Payments to review your options.',
+    navigateTo: 'payments',
+    essential: true
+  })));
   return rows.find((row) => {
     if (!['active', 'trialing', 'past_due', 'cancelled'].includes(row.status)) return false;
     const expiry = asDate(row.trial_ends_at || row.current_period_end || row.ends_at);

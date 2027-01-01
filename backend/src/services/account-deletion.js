@@ -15,6 +15,7 @@ const PERSONAL_COLLECTIONS = [
   'client_notes',
   'plan_assignments',
   'comms_recipients',
+  'notifications',
   'user_notifications',
   'client_notifications',
   'notification_preferences',

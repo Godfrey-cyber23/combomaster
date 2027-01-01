@@ -297,7 +297,6 @@ router.get('/dashboard', async (request, response) => {
   bookings.slice(0, 8).forEach((b) => {
     const t = parseTimestamp(b.requested_at);
     feed.push({
-      id: `bk-${b.id}`,
       type: 'booking',
       icon: 'calendar',
       title: `Booking ${b.status || 'pending'}: ${getPersonFullName(
@@ -314,7 +313,6 @@ router.get('/dashboard', async (request, response) => {
     const t = parseTimestamp(u.updated_at || u.created_at);
     if (!t) return;
     feed.push({
-      id: `user-${u.id}`,
       type: 'client',
       icon: 'user-check',
       title: `${getPersonFullName(u)} joined`,

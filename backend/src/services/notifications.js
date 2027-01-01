@@ -12,6 +12,10 @@ const NOTIFICATION_CATEGORIES = Object.freeze([
 const MAX_PAGE_SIZE = 50;
 const MAX_MARK_BATCH = 450;
 
+function isValidNotificationId(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+}
+
 function notificationDocumentId(role, userId, eventKey) {
   if (!['client', 'admin'].includes(role) || !Number.isSafeInteger(Number(userId)) ||
       Number(userId) <= 0 || typeof eventKey !== 'string' ||
@@ -64,7 +68,7 @@ function decodeCursor(value) {
   try {
     const parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
     const date = new Date(parsed.created_at);
-    if (!Number.isFinite(date.getTime()) || !/^[a-f0-9]{64}$/.test(parsed.id || '')) return null;
+    if (!Number.isFinite(date.getTime()) || !isValidNotificationId(parsed.id)) return null;
     return { date, id: parsed.id };
   } catch (_error) {
     return null;
@@ -180,7 +184,12 @@ function serializeNotification(snapshot) {
   };
 }
 
-function registerNotificationRoutes(router, role) {
+function registerNotificationRoutes(router, role, dependencies = {}) {
+  const storage = {
+    getCollection: dependencies.getCollection || getCollection,
+    getDocument: dependencies.getDocument || getDocument,
+    getFirestore: dependencies.getFirestore || getFirestore
+  };
   const ensureRole = (request, response) => {
     if (request.auth?.role !== role) {
       response.status(403).json({ error: 'Access denied.' });
@@ -194,7 +203,7 @@ function registerNotificationRoutes(router, role) {
     return userId;
   };
 
-  const unreadQuery = (userId) => getCollection('notifications')
+  const unreadQuery = (userId) => storage.getCollection('notifications')
     .where('user_id', '==', userId)
     .where('recipient_role', '==', role)
     .where('is_read', '==', false);
@@ -220,7 +229,7 @@ function registerNotificationRoutes(router, role) {
       return response.status(400).json({ error: 'Notification cursor is invalid.' });
     }
 
-    let query = getCollection('notifications')
+    let query = storage.getCollection('notifications')
       .where('user_id', '==', userId)
       .where('recipient_role', '==', role)
       .orderBy('created_at', 'desc')
@@ -267,8 +276,8 @@ function registerNotificationRoutes(router, role) {
     const userId = ensureRole(request, response);
     if (!userId) return;
     const id = request.params.notificationId;
-    if (!/^[a-f0-9]{64}$/.test(id)) return response.status(404).json({ error: 'Notification not found.' });
-    const ref = getDocument('notifications', id);
+    if (!isValidNotificationId(id)) return response.status(404).json({ error: 'Notification not found.' });
+    const ref = storage.getDocument('notifications', id);
     const snapshot = await ref.get();
     if (!snapshot.exists || Number(snapshot.get('user_id')) !== userId ||
         snapshot.get('recipient_role') !== role) {
@@ -288,7 +297,7 @@ function registerNotificationRoutes(router, role) {
     while (true) {
       const snapshot = await unreadQuery(userId).limit(MAX_MARK_BATCH).get();
       if (snapshot.empty) break;
-      const batch = getFirestore().batch();
+      const batch = storage.getFirestore().batch();
       snapshot.docs.forEach((document) => {
         batch.update(document.ref, { is_read: true, read_at: new Date() });
       });
@@ -303,8 +312,8 @@ function registerNotificationRoutes(router, role) {
     const userId = ensureRole(request, response);
     if (!userId) return;
     const id = request.params.notificationId;
-    if (!/^[a-f0-9]{64}$/.test(id)) return response.status(404).json({ error: 'Notification not found.' });
-    const ref = getDocument('notifications', id);
+    if (!isValidNotificationId(id)) return response.status(404).json({ error: 'Notification not found.' });
+    const ref = storage.getDocument('notifications', id);
     const snapshot = await ref.get();
     if (!snapshot.exists || Number(snapshot.get('user_id')) !== userId ||
         snapshot.get('recipient_role') !== role) {
@@ -321,6 +330,7 @@ module.exports = {
   NOTIFICATION_CATEGORIES,
   createNotification,
   defaultPreferences,
+  isValidNotificationId,
   notificationDocumentId,
   notifyAdminsSafely,
   notifyUserSafely,

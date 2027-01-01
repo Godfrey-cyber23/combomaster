@@ -5139,6 +5139,7 @@
                PERSISTENT NOTIFICATION CENTRE
                ═══════════════════════════════════════ */
             let notifPollTimer = null;
+            const adminNotificationMutations = new Set();
             const ADMIN_NOTIFICATION_SECTIONS = new Set([
                 'dashboard', 'clients', 'bookings', 'messages', 'meal-plans',
                 'workout-plans', 'services', 'programs', 'payments',
@@ -5250,7 +5251,7 @@
                     button.addEventListener('click', () => openAdminNotification(button.dataset.adminOpenNotif));
                 });
                 panel.querySelectorAll('[data-admin-read-notif]').forEach((button) => {
-                    button.addEventListener('click', () => markAdminNotificationRead(button.dataset.adminReadNotif));
+                    button.addEventListener('click', () => markAdminNotificationRead(button.dataset.adminReadNotif, button));
                 });
                 panel.querySelectorAll('[data-admin-delete-notif]').forEach((button) => {
                     button.addEventListener('click', () => deleteAdminNotification(button.dataset.adminDeleteNotif));
@@ -5267,18 +5268,37 @@
                 if (willOpen) pollNotifs({ showErrors: true });
             };
 
-            async function markAdminNotificationRead(id) {
+            async function markAdminNotificationRead(id, button) {
+                const item = state.notifications?.items?.find((row) => row.id === id);
+                if (!item || item.is_read || adminNotificationMutations.has(id)) return false;
+                adminNotificationMutations.add(id);
+                if (button) {
+                    button.disabled = true;
+                    button.setAttribute('aria-busy', 'true');
+                }
                 try {
                     const result = await apiCall(`/admin/notifications/${encodeURIComponent(id)}/read`, {
                         method: 'PATCH',
                         body: {}
                     });
-                    const item = state.notifications.items.find((row) => row.id === id);
-                    if (item) item.is_read = true;
+                    item.is_read = true;
                     state.notifications.unread_count = Number(result.unread_count) || 0;
                     updateNotifDot(state.notifications);
+                    return true;
                 } catch (error) {
+                    if (error.status === 404) {
+                        state.notifications.items = state.notifications.items.filter((row) => row.id !== id);
+                        updateNotifDot(state.notifications);
+                        pollNotifs();
+                    }
                     toast(error.message || 'Could not mark notification as read', 'error');
+                    return false;
+                } finally {
+                    adminNotificationMutations.delete(id);
+                    if (button?.isConnected) {
+                        button.disabled = false;
+                        button.removeAttribute('aria-busy');
+                    }
                 }
             }
 
@@ -5314,7 +5334,7 @@
             async function openAdminNotification(id) {
                 const item = state.notifications.items.find((row) => row.id === id);
                 if (!item) return;
-                if (!item.is_read) await markAdminNotificationRead(id);
+                if (!item.is_read && !await markAdminNotificationRead(id)) return;
                 $('notifPanel')?.classList.remove('open');
                 $('notifBell')?.setAttribute('aria-expanded', 'false');
                 switchSection(ADMIN_NOTIFICATION_SECTIONS.has(item.navigate_to) ? item.navigate_to : 'dashboard');

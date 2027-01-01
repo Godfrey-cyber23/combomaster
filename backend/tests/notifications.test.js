@@ -4,6 +4,7 @@ const config = require('../src/config');
 const { app } = require('../server');
 const {
   defaultPreferences,
+  isValidNotificationId,
   notificationDocumentId,
   validatePreferenceChanges
 } = require('../src/services/notifications');
@@ -27,6 +28,14 @@ test('notification document IDs are deterministic and scoped to recipient and ro
   assert.notEqual(id, notificationDocumentId('client', 18, 'payment:ref-1:successful'));
   assert.notEqual(id, notificationDocumentId('admin', 17, 'payment:ref-1:successful'));
   assert.throws(() => notificationDocumentId('client', 17, 'private email@example.com'));
+});
+
+test('notification ID validation accepts safe document IDs and rejects path-like IDs', () => {
+  assert.equal(isValidNotificationId('bk-5'), true);
+  assert.equal(isValidNotificationId('a'.repeat(64)), true);
+  assert.equal(isValidNotificationId('../other-user'), false);
+  assert.equal(isValidNotificationId(''), false);
+  assert.equal(isValidNotificationId('x'.repeat(129)), false);
 });
 
 test('notification preference changes accept only supported boolean categories', () => {
@@ -58,6 +67,9 @@ test('notification reads and preference changes require the matching authenticat
       ['POST', '/api/client/notifications/read-all'],
       ['DELETE', '/api/client/notifications/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'],
       ['GET', '/api/admin/notifications'],
+      ['GET', '/api/admin/notifications/unread-count'],
+      ['PATCH', '/api/admin/notifications/bk-5/read'],
+      ['DELETE', '/api/admin/notifications/bk-5'],
       ['GET', '/api/admin/notification-preferences'],
       ['PUT', '/api/admin/notification-preferences'],
       ['POST', '/api/admin/notifications/read-all']

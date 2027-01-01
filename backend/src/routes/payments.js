@@ -165,7 +165,7 @@ async function updateSubscriptionFromTransaction(transactionId, reference) {
   const paidCents = Math.round(Number(transaction.amount) * 100);
   if (String(transaction.currency).toUpperCase() !== String(payment.currency).toUpperCase() ||
       paidCents !== expectedCents || payment.currency !== currency ||
-      !payment.user_id || !payment.plan_id || !payment.billing_period) {
+      (!payment.user_id && !payment.account_deleted) || !payment.plan_id || !payment.billing_period) {
     await setSubscriptionPaymentStatus(reference, 'failed', {
       flutterwave_transaction_id: String(transaction.id),
       failure_reason: 'payment_details_mismatch'

@@ -796,6 +796,8 @@
                     class="w-5 h-5"></i><span>Payments</span></a>
             <a href="#" class="sidebar-link" data-section="subscriptions"><i data-lucide="badge-check"
                     class="w-5 h-5"></i><span>Subscriptions</span></a>
+            <a href="#" class="sidebar-link" data-section="account-deletions"><i data-lucide="user-round-x"
+                    class="w-5 h-5"></i><span>Account Deletions</span></a>
             <a href="#" class="sidebar-link" data-section="content"><i data-lucide="file-text"
                     class="w-5 h-5"></i><span>Content / CMS</span></a>
             <div class="border-t border-[var(--border-color)] my-4 mx-4"></div>
@@ -1721,6 +1723,27 @@
                 <div id="planCatalogList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
             </div>
 
+            <div id="accountDeletionsView" class="view-pane space-y-5">
+                <div class="flex flex-wrap justify-between items-center gap-3">
+                    <div>
+                        <h1 class="font-display text-2xl font-semibold">Account Deletions</h1>
+                        <p class="text-sm mt-1" style="color:var(--text-muted)">Operational status only; personal profile details are not shown.</p>
+                    </div>
+                    <button class="btn-outline px-4 py-2 rounded-xl text-sm" onclick="loadAccountDeletions()">Refresh</button>
+                </div>
+                <div class="glass-card overflow-hidden rounded-2xl">
+                    <div class="overflow-x-auto">
+                        <table class="w-full dash-table">
+                            <thead><tr>
+                                <th>Request</th><th>Status / stage</th><th>Outcome</th>
+                                <th>Attempts</th><th>Requested</th><th>Updated</th><th>Completed</th><th></th>
+                            </tr></thead>
+                            <tbody id="accountDeletionListTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
             <!-- ═════ CONTENT / CMS ═════ -->
             <div id="contentView" class="view-pane space-y-5">
                 <div class="flex flex-wrap justify-between items-center gap-3">
@@ -2280,7 +2303,7 @@
                 content: [],
                 notifications: null,
                 lastClientDetail: null,
-                loaded: { dashboard: false, clients: false, bookings: false, messages: false, 'meal-plans': false, 'workout-plans': false, services: false, programs: false, payments: false, subscriptions: false, content: false, settings: false },
+                loaded: { dashboard: false, clients: false, bookings: false, messages: false, 'meal-plans': false, 'workout-plans': false, services: false, programs: false, payments: false, subscriptions: false, 'account-deletions': false, content: false, settings: false },
                 booted: false
             };
 
@@ -2443,8 +2466,8 @@
             }
 
             /* ── nav ────────────────────────────────── */
-            const SECTION_TITLES = { dashboard: 'Dashboard', clients: 'Clients', bookings: 'Bookings', messages: 'Messages', 'meal-plans': 'Meal Plans', 'workout-plans': 'Workout Plans', services: 'Services', programs: 'Programs', payments: 'Payments', subscriptions: 'Subscriptions', content: 'Content / CMS', settings: 'Settings' };
-            const SECTION_VIEWS = { dashboard: 'dashboardView', clients: 'clientsView', bookings: 'bookingsView', messages: 'messagesView', 'meal-plans': 'mealPlansView', 'workout-plans': 'workoutPlansView', services: 'servicesView', programs: 'programsView', payments: 'paymentsView', subscriptions: 'subscriptionsView', content: 'contentView', settings: 'settingsView' };
+            const SECTION_TITLES = { dashboard: 'Dashboard', clients: 'Clients', bookings: 'Bookings', messages: 'Messages', 'meal-plans': 'Meal Plans', 'workout-plans': 'Workout Plans', services: 'Services', programs: 'Programs', payments: 'Payments', subscriptions: 'Subscriptions', 'account-deletions': 'Account Deletions', content: 'Content / CMS', settings: 'Settings' };
+            const SECTION_VIEWS = { dashboard: 'dashboardView', clients: 'clientsView', bookings: 'bookingsView', messages: 'messagesView', 'meal-plans': 'mealPlansView', 'workout-plans': 'workoutPlansView', services: 'servicesView', programs: 'programsView', payments: 'paymentsView', subscriptions: 'subscriptionsView', 'account-deletions': 'accountDeletionsView', content: 'contentView', settings: 'settingsView' };
 
             function switchSection(section) {
                 document.querySelectorAll('.view-pane').forEach(p => p.classList.remove('active-view'));
@@ -2478,6 +2501,7 @@
                     if (section === 'programs') loadPrograms();
                     if (section === 'payments') loadPayments();
                     if (section === 'subscriptions') loadSubscriptions();
+                    if (section === 'account-deletions') loadAccountDeletions();
                     if (section === 'content') loadContent();
                     if (section === 'settings') loadSettings();
                 }
@@ -5846,6 +5870,66 @@
                 } catch (err) { toast(err.message || 'Could not delete', 'error'); }
             };
 
+            async function loadAccountDeletions() {
+                Loader.showTop();
+                try {
+                    const data = await apiCall('/admin/account-deletions');
+                    renderAccountDeletions(data.deletions || []);
+                    state.loaded['account-deletions'] = true;
+                } catch (err) {
+                    toast(err.message || 'Could not load account deletion requests', 'error');
+                } finally {
+                    Loader.hideTop();
+                }
+            }
+
+            function renderAccountDeletions(deletions) {
+                const tbody = $('accountDeletionListTbody');
+                if (!tbody) return;
+                if (!deletions.length) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8" style="color:var(--text-muted)">No account deletion requests.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = deletions.map((deletion) => {
+                    const leaseExpired = !deletion.lease_expires_at || new Date(deletion.lease_expires_at).getTime() <= Date.now();
+                    const canRetry = deletion.status === 'failed' || (deletion.status === 'processing' && leaseExpired);
+                    return `<tr>
+                        <td>#${esc(deletion.id)}</td>
+                        <td><span class="badge ${deletion.status === 'completed' ? 'badge-green' : deletion.status === 'failed' ? 'badge-red' : 'badge-yellow'}">${esc(deletion.status)}</span><div class="text-xs mt-1" style="color:var(--text-muted)">${esc(deletion.current_stage || deletion.failed_stage || '—')}</div></td>
+                        <td class="text-xs">${esc(deletion.failure_code || (deletion.status === 'completed' ? 'Completed' : '—'))}</td>
+                        <td>${esc(deletion.attempts)}</td>
+                        <td>${esc(deletion.requested_at ? fmtDate(deletion.requested_at) : '—')}</td>
+                        <td>${esc(deletion.updated_at ? fmtDate(deletion.updated_at) : '—')}</td>
+                        <td>${esc(deletion.completed_at ? fmtDate(deletion.completed_at) : '—')}</td>
+                        <td>${canRetry ? `<button class="btn-outline px-3 py-1 rounded-lg text-xs" onclick="retryAccountDeletion('${esc(deletion.id)}')">Retry</button>` : ''}</td>
+                    </tr>`;
+                }).join('');
+                labelTableCells('#accountDeletionListTbody');
+                if (window.lucide) lucide.createIcons();
+            }
+
+            async function retryAccountDeletion(id) {
+                const confirmed = await showConfirm({
+                    title: 'Retry account deletion?',
+                    message: 'This safely resumes staged cleanup. Already completed steps can be repeated without restoring account access.',
+                    confirmText: 'Retry deletion',
+                    cancelText: 'Cancel',
+                    variant: 'warning'
+                });
+                if (!confirmed) return;
+                try {
+                    const result = await apiCall('/admin/account-deletions/' + encodeURIComponent(id) + '/retry', { method: 'POST', body: {} });
+                    toast(
+                        result.status === 'failed' ? `Deletion still needs attention (${result.failure_code || 'operation_failed'}).` :
+                            result.status === 'completed' ? 'Account deletion completed.' : `Deletion status: ${result.status}`,
+                        result.status === 'failed' ? 'error' : 'success'
+                    );
+                    await loadAccountDeletions();
+                } catch (err) {
+                    toast(err.message || 'Could not retry account deletion', 'error');
+                }
+            }
+
             /* ═══════════════════════════════════════
                CONTENT / CMS
                ═══════════════════════════════════════ */
@@ -6804,6 +6888,7 @@
                     'loadPrograms', 'renderPrograms', 'openProgramModal',
                     'loadPayments', 'renderPayments',
                     'loadSubscriptions', 'renderSubscriptions', 'openPlanModal',
+                    'loadAccountDeletions', 'retryAccountDeletion',
                     'loadContent', 'renderContent', 'openContentModal',
 
                     // Settings / theme / auth

@@ -1994,12 +1994,12 @@
             <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl"
               style="background:rgba(248,113,113,.06);border:1px solid rgba(248,113,113,.2)">
               <div>
-                <p class="font-medium text-sm">Delete account</p>
-                <p class="text-xs" style="color:var(--text-muted)">Permanently delete your profile and all data.</p>
+                <p class="font-medium text-sm">Delete My Account</p>
+                <p class="text-xs" style="color:var(--text-muted)">Permanently close your account after identity verification.</p>
               </div>
               <button class="btn-danger px-4 py-2 rounded-xl text-sm flex items-center gap-2" id="deleteAccountBtn"
                 onclick="openDeleteAccountModal()">
-                <i data-lucide="trash-2" class="w-4 h-4"></i> Delete Account
+                <i data-lucide="trash-2" class="w-4 h-4"></i> Delete My Account
               </button>
             </div>
           </div>
@@ -2011,6 +2011,8 @@
 
   <script src="assets/js/loader.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="assets/js/session.js" defer></script>
   <script src="assets/js/api.js" defer></script>
 
@@ -3855,55 +3857,123 @@
       };
 
       /* ---------- DELETE ACCOUNT ---------- */
-      window.openDeleteAccountModal = async function () {
-        const email = state.profile.email || state.user?.email || '';
-        if (!email) {
-          toast('Cannot verify account — please reload and try again', 'error');
-          return;
+      const deletionFirebaseConfig = {
+        apiKey: 'AIzaSyDMpS29DXKbXMg9ELTYAJq4b65tCGjkoKo',
+        authDomain: 'combomaster-fitness.firebaseapp.com',
+        projectId: 'combomaster-fitness',
+        storageBucket: 'combomaster-fitness.firebasestorage.app',
+        messagingSenderId: '575264235598',
+        appId: '1:575264235598:web:ebe3aeabdde91b2698231f',
+        measurementId: 'G-NPKK313FD1'
+      };
+
+      function requestDeletionPassword() {
+        return new Promise((resolve) => {
+          openModal('Verify your identity', `
+            <div class="space-y-4">
+              <p class="text-sm" style="color:var(--text-muted)">Enter your current password to continue. This verifies it is really you.</p>
+              <label class="block text-sm" for="deletionPassword">Current password</label>
+              <input id="deletionPassword" class="form-input" type="password" autocomplete="current-password" required>
+              <div class="flex justify-end gap-2">
+                <button class="btn-neutral px-4 py-2 rounded-xl text-sm" type="button" id="cancelDeletionAuth">Cancel</button>
+                <button class="btn-gold px-4 py-2 rounded-xl text-sm" type="button" id="confirmDeletionAuth">Continue</button>
+              </div>
+            </div>
+          `);
+          const finish = (value) => { closeModal(); resolve(value); };
+          $('cancelDeletionAuth').addEventListener('click', () => finish(null));
+          $('confirmDeletionAuth').addEventListener('click', () => {
+            const password = $('deletionPassword').value;
+            if (password) finish({ password });
+            else $('deletionPassword').focus();
+          });
+        });
+      }
+
+      async function reauthenticateForDeletion(method) {
+        if (method === 'password') return requestDeletionPassword();
+        if (!window.firebase) throw new Error('Secure sign-in is unavailable. Please try again later.');
+        if (!firebase.apps.length) firebase.initializeApp(deletionFirebaseConfig);
+        const auth = firebase.auth();
+        const currentUser = auth.currentUser;
+        if (!currentUser) throw new Error('Your Google sign-in session has expired. Sign in again before deleting your account.');
+        const provider = currentUser.providerData.find(item => item.providerId === 'google.com');
+        if (provider) {
+          await currentUser.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
+        } else if (currentUser.providerData.some(item => item.providerId === 'password')) {
+          const credentials = await requestDeletionPassword();
+          if (!credentials) return null;
+          const credential = firebase.auth.EmailAuthProvider.credential(currentUser.email, credentials.password);
+          await currentUser.reauthenticateWithCredential(credential);
+        } else {
+          throw new Error('This sign-in method cannot be re-verified here. Contact support for help deleting your account.');
         }
+        return { firebase_id_token: await auth.currentUser.getIdToken(true) };
+      }
 
-        const first = await showConfirm({
-          title: 'Delete your account?',
-          message: `
-            <p style="margin-bottom:.5rem">This will <b style="color:var(--c-red)">permanently delete</b> your profile, meal logs, workouts, progress, messages, bookings and achievements.</p>
-            <p>There is no undo. Type your email to confirm:</p>
-          `,
-          confirmText: 'Delete account',
-          cancelText: 'Keep my account',
-          variant: 'danger',
-          icon: 'trash-2',
-          requireText: email,
-          inputPlaceholder: email
-        });
-        if (!first) return;
-
-        // second confirmation — extra safety
-        const second = await showConfirm({
-          title: 'Final confirmation',
-          message: 'This is your last chance to cancel. All data will be erased immediately.',
-          confirmText: 'Yes, delete everything',
-          cancelText: 'No, cancel',
-          variant: 'danger',
-          icon: 'alert-octagon'
-        });
-        if (!second) return;
-
-        // DELETE /auth/account exists on the backend (self-delete w/ cascade).
-        // After both confirms: call it, then clear any session cache and
-        // bounce to the login page.
+      window.openDeleteAccountModal = async function () {
+        const button = $('deleteAccountBtn');
+        if (button.disabled) return;
+        button.disabled = true;
         try {
-          await apiCall('/auth/account', { method: 'DELETE' });
-          toast('Account deleted', 'success');
+          const { method } = await apiCall('/auth/account/deletion-requirements');
+          const email = state.profile.email || state.user?.email || '';
+          if (!email) throw new Error('Could not verify the email on your account. Reload and try again.');
+
+          const confirmed = await showConfirm({
+            title: 'Delete My Account?',
+            message: `
+              <p style="margin-bottom:.5rem">This permanently closes your ComboMaster account and removes your profile, fitness records, messages, notification preferences, and uploaded personal files.</p>
+              <p style="margin-bottom:.5rem">Payment, invoice, and order records may be retained when required for accounting, legal, or dispute purposes; identifying details will be removed where appropriate. Your local membership will be cancelled. Deleting your account does not cancel any separate payment arrangement with a provider.</p>
+              <p>Deletion cannot be undone. Type your account email to continue:</p>
+            `,
+            confirmText: 'Continue to verification',
+            cancelText: 'Keep my account',
+            variant: 'danger',
+            icon: 'trash-2',
+            requireText: email,
+            inputPlaceholder: email
+          });
+          if (!confirmed) return;
+
+          const credentials = await reauthenticateForDeletion(method);
+          if (!credentials) return;
+          const finalConfirmation = await showConfirm({
+            title: 'Final confirmation',
+            message: 'Your account access will be disabled immediately. Deletion work may continue securely in the background. This action cannot be reversed.',
+            confirmText: 'Permanently delete my account',
+            cancelText: 'Cancel',
+            variant: 'danger',
+            icon: 'alert-octagon'
+          });
+          if (!finalConfirmation) return;
+
+          Loader.button(button, true, 'Deleting…');
+          const result = await apiCall('/auth/account', {
+            method: 'DELETE',
+            body: { ...credentials, confirm_email: email }
+          });
+          const deletionMessage = result.status === 'completed'
+            ? 'Your account has been deleted.'
+            : result.status === 'failed'
+              ? `${result.message || 'A deletion step needs attention.'} Reference: ${result.deletion_id || 'unavailable'}. Contact coach@combomaster.fit for help.`
+              : result.message || 'Your account access is disabled and deletion is processing.';
+          toast(deletionMessage, result.status === 'failed' ? 'error' : 'success', { duration: 6000 });
           Loader.page('Closing your account…');
           try {
-            if (window.ComboSession) window.ComboSession.clear();
-            try { localStorage.removeItem('combo_recent_emojis'); } catch (_) { }
-            try { sessionStorage.clear(); } catch (_) { }
-          } catch (_) { /* session cleanup is best-effort */ }
+            if (window.firebase?.apps?.length) await firebase.auth().signOut();
+          } catch (error) {
+            console.warn('Firebase local sign-out failed after account deletion', error);
+          }
+          if (window.ComboSession) window.ComboSession.clear();
+          try { localStorage.removeItem('combo_recent_emojis'); } catch (_) { }
+          try { sessionStorage.clear(); } catch (_) { }
           setTimeout(() => location.replace('login.html'), 800);
         } catch (err) {
           Loader.hidePage();
-          if (!err.handled) toast(err.message || 'Could not delete account', 'error');
+          toast(err.message || 'Could not delete account. Contact support if this continues.', 'error');
+        } finally {
+          if ($('deleteAccountBtn')) Loader.button($('deleteAccountBtn'), false);
         }
       };
 

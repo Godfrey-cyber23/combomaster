@@ -3,7 +3,7 @@
  * ---------------------------------------------------------------------------
  * Drop-in router that extends the existing admin API with:
  *
- *   • Client lifecycle   — soft-delete, restore, hard-purge, bulk delete
+ *   • Client lifecycle   — soft-delete, restore, staged account deletion, bulk delete
  *   • Audit log           — every destructive / sensitive action is recorded
  *   • Consent tracking    — per-channel (sms/email) opt-in records, legally
  *                           required before any bulk send
@@ -37,6 +37,7 @@ const {
   listDocuments
 } = require('../firestore');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { runAccountDeletion } = require('../services/account-deletion');
 const smsProvider = require('../providers/sms');
 const emailProvider = require('../providers/email');
 
@@ -170,9 +171,8 @@ const SOFT_DELETE_RETENTION_DAYS = 30;
  * `deleted_at == null`). Restorable within the retention
  * window.
  *
- * If `purge` is true, performs a HARD delete of the user and
- * all related collections. Requires `reason`. Blocked if the
- * client has an active paid subscription.
+ * If `purge` is true, uses the staged account-deletion workflow,
+ * preserving or anonymising financial records as appropriate.
  */
 router.delete('/clients/:id', async (request, response) => {
   if (!isNumericId(request.params.id)) {
@@ -198,50 +198,22 @@ router.delete('/clients/:id', async (request, response) => {
     if (!reason) {
       return response.status(400).json({ error: 'A reason is required to permanently purge a client' });
     }
-
-    // Guard: block purge of an active paid subscription.
-    const subs = await listDocuments('subscriptions', {
-      filters: [['user_id', '==', userId], ['status', 'in', ['active', 'trialing']]],
-      limit: 50
-    });
-    if (subs.some(s => s.status === 'active' || s.status === 'trialing')) {
-      return response.status(409).json({
-        error: 'Cannot purge a client with an active subscription. Cancel and refund first.'
-      });
-    }
-
-    // Hard delete: remove from every related collection.
-    const relatedCollections = [
-      'client_profiles', 'bookings', 'meal_logs', 'workout_logs',
-      'progress_entries', 'messages', 'message_attachments',
-      'message_reactions', 'consent_records'
-    ];
-    const db = getFirestore();
-    const batchGroups = []; // chunked batches (Firestore max 500 writes/batch)
-    let batch = db.batch();
-    let writes = 0;
-
-    batch.delete(userRef); writes++;
-
-    for (const coll of relatedCollections) {
-      const snap = await getCollection(coll).where('user_id', '==', userId).limit(500).get();
-      snap.forEach((doc) => {
-        batch.delete(doc.ref); writes++;
-        if (writes >= 450) { batchGroups.push(batch); batch = db.batch(); writes = 0; }
-      });
-    }
-    batchGroups.push(batch);
-    await Promise.all(batchGroups.map((b) => b.commit()));
-
+    const deletion = await runAccountDeletion(userId);
+    if (deletion.status === 'not_found') return response.status(404).json({ error: 'Client not found' });
     await writeAuditLog(request, {
-      action: 'client.purge',
-      target_type: 'client',
-      target_ids: userId,
-      reason,
-      metadata: { related_collections: relatedCollections }
+      action: 'client.account_deletion.requested',
+      target_type: 'account_deletion',
+      target_ids: deletion.operation_id || userId,
+      metadata: { status: deletion.status }
     });
-
-    return response.json({ deleted: true, soft: false, purged: true, user_id: userId });
+    return response.status(deletion.status === 'completed' ? 200 : 202).json({
+      deleted: true,
+      soft: false,
+      deletion_id: deletion.operation_id || null,
+      status: deletion.status,
+      failed_stage: deletion.failed_stage || null,
+      failure_code: deletion.failure_code || null
+    });
   }
 
   // Soft delete — flag and keep everything.
@@ -274,8 +246,8 @@ router.delete('/clients/:id', async (request, response) => {
 /**
  * DELETE /admin/clients/bulk
  *   body: { ids: number[], reason?: string, purge?: boolean }
- * Soft-deletes (or purges) many clients at once. Returns a
- * per-id result array so the UI can show partial successes.
+ * Soft-deletes many clients at once. Permanent deletion is
+ * deliberately limited to one account at a time.
  */
 router.delete('/clients/bulk', async (request, response) => {
   const rawIds = Array.isArray(request.body.ids) ? request.body.ids : [];
@@ -288,6 +260,11 @@ router.delete('/clients/bulk', async (request, response) => {
   }
   const reason = typeof request.body.reason === 'string' ? request.body.reason.trim() : '';
   const purge = request.body.purge === true || request.body.purge === 'true';
+  if (purge) {
+    return response.status(409).json({
+      error: 'Permanent deletion must be processed one account at a time so financial records can be preserved safely.'
+    });
+  }
 
   const results = [];
   const adminId = actorId(request);
@@ -300,35 +277,13 @@ router.delete('/clients/bulk', async (request, response) => {
         results.push({ id: userId, ok: false, error: 'not found' });
         continue;
       }
-      if (purge) {
-        if (!reason) { results.push({ id: userId, ok: false, error: 'reason required for purge' }); continue; }
-        const subs = await listDocuments('subscriptions', {
-          filters: [['user_id', '==', userId], ['status', 'in', ['active', 'trialing']]],
-          limit: 10
-        });
-        if (subs.length) { results.push({ id: userId, ok: false, error: 'active subscription' }); continue; }
-        const db = getFirestore();
-        let batch = db.batch();
-        let writes = 0;
-        batch.delete(userRef); writes++;
-        for (const coll of ['client_profiles','bookings','meal_logs','workout_logs','progress_entries','messages','message_attachments','message_reactions','consent_records']) {
-          const snap = await getCollection(coll).where('user_id', '==', userId).limit(500).get();
-          snap.forEach((doc) => {
-            batch.delete(doc.ref); writes++;
-            if (writes >= 450) { batch.commit(); batch = db.batch(); writes = 0; }
-          });
-        }
-        await batch.commit();
-        results.push({ id: userId, ok: true, purged: true });
-      } else {
-        const stamp = new Date();
-        const expiresAt = new Date(stamp.getTime() + SOFT_DELETE_RETENTION_DAYS * 24 * 60 * 60 * 1000);
-        await userRef.set({
-          deleted_at: stamp, deleted_by: adminId, deletion_reason: reason || null,
-          deletion_expires_at: expiresAt, updated_at: stamp
-        }, { merge: true });
-        results.push({ id: userId, ok: true, soft: true, restorable_until: expiresAt.toISOString() });
-      }
+      const stamp = new Date();
+      const expiresAt = new Date(stamp.getTime() + SOFT_DELETE_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+      await userRef.set({
+        deleted_at: stamp, deleted_by: adminId, deletion_reason: reason || null,
+        deletion_expires_at: expiresAt, updated_at: stamp
+      }, { merge: true });
+      results.push({ id: userId, ok: true, soft: true, restorable_until: expiresAt.toISOString() });
     } catch (err) {
       results.push({ id: userId, ok: false, error: err.message || 'failed' });
     }

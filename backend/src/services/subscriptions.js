@@ -207,12 +207,40 @@ async function createSubscriptionFromPayment(reference, flutterwaveTransaction) 
     if (!['pending', 'abandoned'].includes(paymentData.status)) return paymentData.status || 'pending';
     if (paymentData.status === 'failed') return 'failed';
 
+    if (paymentData.account_deleted || paymentData.user_id == null) {
+      transaction.update(paymentRef, {
+        status: 'successful',
+        account_deleted: true,
+        flutterwave_transaction_id: String(flutterwaveTransaction.id),
+        verified_at: now,
+        updated_at: now
+      });
+      return 'account_deleted';
+    }
+
     const userRef = getDocument('users', paymentData.user_id);
     const subscriptionRef = getDocument('subscriptions', crypto.randomUUID());
     const userSnapshot = await transaction.get(userRef);
+    if (userSnapshot.exists && userSnapshot.get('role') === 'client' &&
+        userSnapshot.get('deletion_status') === 'pending') {
+      transaction.update(paymentRef, {
+        status: 'successful',
+        account_deleted: true,
+        flutterwave_transaction_id: String(flutterwaveTransaction.id),
+        verified_at: now,
+        updated_at: now
+      });
+      return 'account_deleted';
+    }
     if (!userSnapshot.exists || userSnapshot.get('role') !== 'client') {
-      transaction.update(paymentRef, { status: 'failed', updated_at: now, failure_reason: 'account_unavailable' });
-      return 'failed';
+      transaction.update(paymentRef, {
+        status: 'review',
+        updated_at: now,
+        failure_reason: 'account_unavailable',
+        flutterwave_transaction_id: String(flutterwaveTransaction.id),
+        verified_at: now
+      });
+      return 'review';
     }
 
     const user = userSnapshot.data();

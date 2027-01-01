@@ -9,6 +9,9 @@
   let staff = false;
   let items = [];
   let editingId = null;
+  let currentImageAssetId = null;
+  let pendingImage = null;
+  let imageCleared = false;
 
   async function request(path, options = {}) {
     const headers = new Headers(options.headers || {});
@@ -153,7 +156,7 @@
     const pageOptions = pages.map(([value, label]) =>
       `<option value="${value}" ${value === currentPage ? 'selected' : ''}>${label}</option>`
     ).join('');
-    return `<div id="cms-manager" style="position:fixed;inset:0;z-index:10000;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;font:14px Inter,Arial,sans-serif;color:#f8fafc"><section style="width:min(1050px,100%);max-height:92vh;overflow:auto;background:#111827;border:1px solid #475569;border-radius:18px;padding:20px;box-shadow:0 20px 80px #000b"><header style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px"><div><h2 style="font-size:22px;margin:0">Site content manager</h2><p style="color:#cbd5e1;margin:6px 0 0">Edit page copy, images, meal plans, products, and reusable content blocks.</p></div><button type="button" data-cms-close style="background:#334155;color:white;border:0;border-radius:8px;padding:9px 13px">Close</button></header><div style="display:grid;grid-template-columns:minmax(220px,1fr) minmax(320px,1.4fr);gap:20px"><section><label for="cms-page">Page</label><select id="cms-page" style="width:100%;padding:10px;margin:6px 0 14px">${pageOptions}</select><div id="cms-item-list" style="display:grid;gap:8px"></div></section><form id="cms-form" style="display:grid;gap:9px;align-content:start"><input id="cms-id" type="hidden"><label>Content type<select id="cms-kind" style="width:100%;padding:9px;margin-top:4px"><option value="block">New content block</option><option value="override">Edit existing page text/image</option><option value="product">Shop product</option><option value="meal_plan">Meal plan</option></select></label><label id="cms-target-wrap">Existing page element<select id="cms-target" style="width:100%;padding:9px;margin-top:4px"></select></label><label>Title / image alt<input id="cms-title" maxlength="160" style="width:100%;padding:9px;margin-top:4px"></label><label id="cms-description-wrap">Text / description<textarea id="cms-description" rows="4" maxlength="5000" style="width:100%;padding:9px;margin-top:4px"></textarea></label><label id="cms-image-wrap">Image URL<input id="cms-image" maxlength="2048" placeholder="Paste an HTTPS image URL or upload below" style="width:100%;padding:9px;margin-top:4px"></label><label>Upload image<input id="cms-upload" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="display:block;width:100%;padding:8px;margin-top:4px"></label><div id="cms-catalog-fields" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Category<select id="cms-category" style="width:100%;padding:9px;margin-top:4px"><option value="">Choose</option><option value="supplements">Supplements</option><option value="attire">Gym attire</option><option value="equipment">Equipment</option></select></label><label>Unit / size<input id="cms-unit" maxlength="120" style="width:100%;padding:9px;margin-top:4px"></label><label>Price<input id="cms-price" maxlength="40" style="width:100%;padding:9px;margin-top:4px"></label><label>Sort order<input id="cms-sort" type="number" value="0" style="width:100%;padding:9px;margin-top:4px"></label></div><label id="cms-published-wrap"><input id="cms-published" type="checkbox" checked> Published on the website</label><div style="display:flex;gap:8px"><button id="cms-save" type="submit" style="background:#d4a853;color:#111827;border:0;border-radius:8px;padding:10px 16px;font-weight:700">Save content</button><button id="cms-new" type="button" style="background:#334155;color:white;border:0;border-radius:8px;padding:10px 16px">New item</button></div><p id="cms-error" role="status" style="color:#fca5a5;margin:0"></p></form></div></section></div>`;
+    return `<div id="cms-manager" style="position:fixed;inset:0;z-index:10000;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;font:14px Inter,Arial,sans-serif;color:#f8fafc"><section style="width:min(1050px,100%);max-height:92vh;overflow:auto;background:#111827;border:1px solid #475569;border-radius:18px;padding:20px;box-shadow:0 20px 80px #000b"><header style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px"><div><h2 style="font-size:22px;margin:0">Site content manager</h2><p style="color:#cbd5e1;margin:6px 0 0">Edit page copy, images, meal plans, products, and reusable content blocks.</p></div><button type="button" data-cms-close style="background:#334155;color:white;border:0;border-radius:8px;padding:9px 13px">Close</button></header><div style="display:grid;grid-template-columns:minmax(220px,1fr) minmax(320px,1.4fr);gap:20px"><section><label for="cms-page">Page</label><select id="cms-page" style="width:100%;padding:10px;margin:6px 0 14px">${pageOptions}</select><div id="cms-item-list" style="display:grid;gap:8px"></div></section><form id="cms-form" style="display:grid;gap:9px;align-content:start"><input id="cms-id" type="hidden"><label>Content type<select id="cms-kind" style="width:100%;padding:9px;margin-top:4px"><option value="block">New content block</option><option value="override">Edit existing page text/image</option><option value="product">Shop product</option><option value="meal_plan">Meal plan</option></select></label><label id="cms-target-wrap">Existing page element<select id="cms-target" style="width:100%;padding:9px;margin-top:4px"></select></label><label>Title / image alt<input id="cms-title" maxlength="160" style="width:100%;padding:9px;margin-top:4px"></label><label id="cms-description-wrap">Text / description<textarea id="cms-description" rows="4" maxlength="5000" style="width:100%;padding:9px;margin-top:4px"></textarea></label><label id="cms-image-wrap">Current image URL<input id="cms-image" maxlength="2048" readonly placeholder="Upload an image below" style="width:100%;padding:9px;margin-top:4px"></label><label>Upload image<input id="cms-upload" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="display:block;width:100%;padding:8px;margin-top:4px"></label><img id="cms-image-preview" alt="Image preview" style="display:none;max-height:180px;max-width:100%;object-fit:contain;border-radius:8px"><progress id="cms-image-progress" max="100" value="0" style="display:none;width:100%"></progress><p id="cms-image-status" role="status" style="color:#cbd5e1;margin:0"></p><button id="cms-remove-image" type="button" style="justify-self:start;background:#334155;color:white;border:0;border-radius:8px;padding:8px 12px">Remove image</button><div id="cms-catalog-fields" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Category<select id="cms-category" style="width:100%;padding:9px;margin-top:4px"><option value="">Choose</option><option value="supplements">Supplements</option><option value="attire">Gym attire</option><option value="equipment">Equipment</option></select></label><label>Unit / size<input id="cms-unit" maxlength="120" style="width:100%;padding:9px;margin-top:4px"></label><label>Price<input id="cms-price" maxlength="40" style="width:100%;padding:9px;margin-top:4px"></label><label>Sort order<input id="cms-sort" type="number" value="0" style="width:100%;padding:9px;margin-top:4px"></label></div><label id="cms-published-wrap"><input id="cms-published" type="checkbox" checked> Published on the website</label><div style="display:flex;gap:8px"><button id="cms-save" type="submit" style="background:#d4a853;color:#111827;border:0;border-radius:8px;padding:10px 16px;font-weight:700">Save content</button><button id="cms-new" type="button" style="background:#334155;color:white;border:0;border-radius:8px;padding:10px 16px">New item</button></div><p id="cms-error" role="status" style="color:#fca5a5;margin:0"></p></form></div></section></div>`;
   }
 
   function eligibleTargets(pageKey) {
@@ -182,12 +185,22 @@
   }
 
   function resetForm() {
+    if (pendingImage?.id) {
+      request(`/admin/uploads/${encodeURIComponent(pendingImage.id)}`, { method: 'DELETE' })
+        .catch((error) => showNotice(error.message || 'Could not discard staged image', true));
+    }
+    pendingImage = null;
+    currentImageAssetId = null;
+    imageCleared = false;
     const form = document.getElementById('cms-form');
     form.reset();
     document.getElementById('cms-id').value = '';
     document.getElementById('cms-published').checked = true;
     document.getElementById('cms-sort').value = '0';
     document.getElementById('cms-error').textContent = '';
+    document.getElementById('cms-image-preview').style.display = 'none';
+    document.getElementById('cms-image-progress').style.display = 'none';
+    document.getElementById('cms-image-status').textContent = '';
     editingId = null;
     updateFieldVisibility();
   }
@@ -237,13 +250,66 @@
     document.getElementById('cms-kind').querySelector('[value="override"]').disabled = selectedPage !== currentPage;
   }
 
+  function validateImageFile(file) {
+    const extensions = {
+      'image/jpeg': ['.jpg', '.jpeg'],
+      'image/png': ['.png'],
+      'image/webp': ['.webp'],
+      'image/gif': ['.gif']
+    };
+    const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+    if (!extensions[file.type]?.includes(extension)) {
+      throw new Error('Choose a JPEG, PNG, WebP or GIF image with a matching extension.');
+    }
+    if (file.size > 5 * 1024 * 1024) throw new Error('Image uploads are limited to 5 MB.');
+  }
+
+  function uploadStagedImage(file) {
+    const progress = document.getElementById('cms-image-progress');
+    const status = document.getElementById('cms-image-status');
+    progress.value = 0;
+    progress.style.display = 'block';
+    return new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      const formData = new FormData();
+      formData.append('file', file);
+      request.open('POST', '/api/admin/uploads');
+      request.withCredentials = true;
+      request.upload.addEventListener('progress', (event) => {
+        if (!event.lengthComputable) return;
+        progress.value = Math.round((event.loaded / event.total) * 100);
+        status.textContent = `Uploading to Cloudinary… ${progress.value}%`;
+      });
+      request.addEventListener('load', () => {
+        let data;
+        try { data = JSON.parse(request.responseText); } catch { data = {}; }
+        if (request.status < 200 || request.status >= 300) {
+          reject(new Error(data.error || `Upload failed (${request.status})`));
+          return;
+        }
+        resolve(data);
+      });
+      request.addEventListener('error', () => reject(new Error('Network error while uploading. Retry the save when your connection is available.')));
+      request.send(formData);
+    }).finally(() => { progress.style.display = 'none'; });
+  }
+
   async function uploadSelectedImage() {
+    if (pendingImage) return pendingImage;
     const file = document.getElementById('cms-upload').files[0];
-    if (!file) return document.getElementById('cms-image').value.trim();
-    const formData = new FormData();
-    formData.set('image', file);
-    const { image_url: imageUrl } = await request('/admin/uploads', { method: 'POST', body: formData });
-    return imageUrl;
+    if (!file || imageCleared) return null;
+    validateImageFile(file);
+    const data = await uploadStagedImage(file);
+    pendingImage = {
+      id: data.id,
+      image_url: data.secure_url,
+      image_asset_id: data.id
+    };
+    document.getElementById('cms-image').value = data.secure_url;
+    document.getElementById('cms-image-preview').src = data.secure_url;
+    document.getElementById('cms-image-preview').style.display = 'block';
+    document.getElementById('cms-image-status').textContent = 'Uploaded to Cloudinary. Save content to publish the image.';
+    return pendingImage;
   }
 
   async function saveContent(event) {
@@ -254,7 +320,14 @@
       const kind = document.getElementById('cms-kind').value;
       const selectedPage = document.getElementById('cms-page').value;
       const target = document.getElementById('cms-target').value;
-      const imageUrl = await uploadSelectedImage();
+      const noImageTarget = kind === 'override' && target.startsWith('text-');
+      if (noImageTarget && pendingImage?.id) {
+        await request(`/admin/uploads/${encodeURIComponent(pendingImage.id)}`, { method: 'DELETE' });
+        pendingImage = null;
+      }
+      const uploadedImage = noImageTarget ? null : await uploadSelectedImage();
+      const imageUrl = imageCleared ? null : uploadedImage?.image_url ||
+        document.getElementById('cms-image').value.trim() || null;
       const payload = {
         page: selectedPage,
         kind,
@@ -262,6 +335,7 @@
         title: document.getElementById('cms-title').value,
         description: document.getElementById('cms-description').value,
         image_url: imageUrl || null,
+        image_asset_id: imageCleared ? null : uploadedImage?.image_asset_id || currentImageAssetId,
         category: kind === 'product' ? document.getElementById('cms-category').value : null,
         unit: kind === 'product' ? document.getElementById('cms-unit').value : null,
         price: kind === 'product' || kind === 'meal_plan' ? document.getElementById('cms-price').value : null,
@@ -277,12 +351,16 @@
       if (kind === 'meal_plan' && selectedPage !== 'mealplans') throw new Error('Meal plans can only be managed on the meal plans page');
       if (kind === 'override' && !target) throw new Error('Choose an existing page element to edit');
       if (kind === 'override' && target.startsWith('image-')) payload.description = '';
-      if (kind === 'override' && target.startsWith('text-')) payload.image_url = null;
+      if (kind === 'override' && target.startsWith('text-')) {
+        payload.image_url = null;
+        payload.image_asset_id = null;
+      }
       const id = document.getElementById('cms-id').value;
       await request(id ? `/admin/content/${id}` : '/admin/content', {
         method: id ? 'PUT' : 'POST',
         body: payload
       });
+      pendingImage = null;
       await loadPageContent();
       await refreshEditor();
       resetForm();
@@ -294,6 +372,43 @@
 
   function bindEditor() {
     const manager = document.getElementById('cms-manager');
+    const imageInput = document.getElementById('cms-upload');
+    imageInput.addEventListener('change', async () => {
+      const file = imageInput.files[0];
+      if (!file) return;
+      try {
+        validateImageFile(file);
+        if (pendingImage?.id) {
+          await request(`/admin/uploads/${encodeURIComponent(pendingImage.id)}`, { method: 'DELETE' });
+          pendingImage = null;
+        }
+        imageCleared = false;
+        const preview = document.getElementById('cms-image-preview');
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = 'block';
+        document.getElementById('cms-image-status').textContent = 'Preview ready. Save content to upload and publish this image.';
+      } catch (error) {
+        document.getElementById('cms-error').textContent = error.message;
+        imageInput.value = '';
+      }
+    });
+    document.getElementById('cms-remove-image').addEventListener('click', async () => {
+      if (pendingImage?.id) {
+        try {
+          await request(`/admin/uploads/${encodeURIComponent(pendingImage.id)}`, { method: 'DELETE' });
+        } catch (error) {
+          document.getElementById('cms-error').textContent = error.message;
+          return;
+        }
+      }
+      pendingImage = null;
+      currentImageAssetId = null;
+      imageCleared = true;
+      imageInput.value = '';
+      document.getElementById('cms-image').value = '';
+      document.getElementById('cms-image-preview').style.display = 'none';
+      document.getElementById('cms-image-status').textContent = 'Image removed. Save content to apply this change.';
+    });
     document.getElementById('cms-page').addEventListener('change', async () => {
       resetForm();
       await refreshEditor();
@@ -305,6 +420,7 @@
     manager.addEventListener('click', async (event) => {
       if (event.target === manager || event.target.closest('[data-cms-close]')) {
         manager.style.display = 'none';
+        resetForm();
         return;
       }
       const edit = event.target.closest('[data-edit-id]');
@@ -317,6 +433,12 @@
         document.getElementById('cms-title').value = item.title || '';
         document.getElementById('cms-description').value = item.description || '';
         document.getElementById('cms-image').value = item.image_url || '';
+        currentImageAssetId = item.image_asset_id || null;
+        imageCleared = false;
+        pendingImage = null;
+        const imagePreview = document.getElementById('cms-image-preview');
+        imagePreview.src = item.image_url || '';
+        imagePreview.style.display = item.image_url ? 'block' : 'none';
         document.getElementById('cms-category').value = item.category || '';
         document.getElementById('cms-unit').value = item.unit || '';
         document.getElementById('cms-price').value = item.price || '';

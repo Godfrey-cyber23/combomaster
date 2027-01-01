@@ -3,14 +3,18 @@ const bcrypt = require('bcryptjs');
 const crypto = require('node:crypto');
 const jwt = require('jsonwebtoken');
 const { sendPasswordResetEmail } = require('../services/email');
-const { getAuth, getDocument, getFirestore,listDocuments } = require('../firestore');
+const { allocateId, getAuth, getDocument, getFirestore, listDocuments } = require('../firestore');
 const config = require('../config');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const { runAccountDeletion } = require('../services/account-deletion');
+const { verifyAccountDeletionIdentity } = require('../services/account-deletion-auth');
 
 const router = express.Router();
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX_BYTES = 72; // bcrypt limit
+const PRIVACY_POLICY_VERSION = '2027-01-01';
+const TERMS_VERSION = '2027-01-01';
 
 function normalizeName(value) {
   if (typeof value !== 'string') return '';
@@ -148,24 +152,60 @@ router.post('/forgot-password', async (request, response, next) => {
 });
          
 
-router.delete('/account', requireAuth, async (req, res) => {
-  const userId = Number(req.auth.sub);
-  const db = getFirestore();
-  const userSnap = await getDocument('users', userId).get();
-  const email = userSnap.exists ? userSnap.get('email') : null;
-  if (email) {
-    const emailHash = crypto.createHash('sha256').update(email.toLowerCase()).digest('hex');
-    await db.collection('_user_emails').doc(emailHash).delete().catch(() => {});
+router.get('/account/deletion-requirements', requireAuth, requireRole('client'), async (request, response) => {
+  const user = await getDocument('users', request.auth.sub).get();
+  if (!user.exists) return response.status(404).json({ error: 'Account not found' });
+  response.setHeader('Cache-Control', 'no-store');
+  response.json({ method: user.get('firebase_uid') ? 'firebase' : 'password' });
+});
+
+router.delete('/account', requireAuth, requireRole('client'), async (request, response, next) => {
+  const userId = Number(request.auth.sub);
+  const userRef = getDocument('users', userId);
+  const userSnapshot = await userRef.get();
+  if (!userSnapshot.exists) return response.status(404).json({ error: 'Account not found' });
+  const user = userSnapshot.data();
+  const confirmationEmail = typeof request.body?.confirm_email === 'string'
+    ? request.body.confirm_email.trim().toLowerCase()
+    : '';
+  if (!confirmationEmail || confirmationEmail !== String(user.email || '').toLowerCase()) {
+    return response.status(400).json({ error: 'Type your account email exactly to confirm deletion.' });
   }
-  // delete related docs
-  for (const coll of ['meal_logs', 'workout_logs', 'progress_entries', 'bookings', 'messages', 'checkins']) {
-    const rows = await listDocuments(coll, { filters: [['user_id', '==', userId]] });
-    await Promise.all(rows.map(r => db.collection(coll).doc(String(r.id)).delete().catch(() => {})));
+
+  if (!user.firebase_uid && !user.password_hash) {
+    return response.status(403).json({ error: 'This account cannot be re-authenticated. Contact support.' });
   }
-  await db.collection('users').doc(String(userId)).delete();
-  await db.collection('client_profiles').doc(String(userId)).delete().catch(() => {});
-  clearSession(res);
-  res.status(204).end();
+  if (!(await verifyAccountDeletionIdentity(user, request.body))) {
+    return response.status(401).json({ error: 'Re-authentication failed. Verify your current credential and retry.' });
+  }
+
+  try {
+    const result = await runAccountDeletion(userId);
+    if (result.status === 'not_found') return response.status(404).json({ error: 'Account not found' });
+    clearSession(response);
+    if (result.status === 'completed') {
+      return response.json({ status: 'completed', message: 'Your account has been deleted.' });
+    }
+    response.setHeader('Cache-Control', 'no-store');
+    return response.status(202).json({
+      status: result.status,
+      deletion_id: result.operation_id,
+      message: result.status === 'failed'
+        ? 'Account access is disabled. A deletion step needs attention; support can review and retry it.'
+        : 'Account access is disabled and deletion is processing.'
+    });
+  } catch (error) {
+    const currentUser = await userRef.get().catch(() => null);
+    if (currentUser?.exists && currentUser.get('deletion_status') === 'pending') {
+      clearSession(response);
+      return response.status(202).json({
+        status: 'pending',
+        deletion_id: String(currentUser.get('deletion_operation_id') || ''),
+        message: 'Account access is disabled and deletion is processing.'
+      });
+    }
+    return next(error);
+  }
 });
 
 // POST /api/auth/reset-password
@@ -247,16 +287,21 @@ router.post('/register', async (request, response) => {
   const password = typeof request.body.password === 'string'
     ? request.body.password
     : '';
+  const privacyConsent = request.body.privacy_consent === true;
+  const marketingEmailConsent = request.body.marketing_email_consent === true;
 
   if (
     name.length < 2 ||
     name.length > 100 ||
     !emailPattern.test(email) ||
     email.length > 254 ||
-    !isValidPassword(password)
+    !isValidPassword(password) ||
+    !privacyConsent
   ) {
     return response.status(400).json({
-      error: `Enter a valid name and email address, and a password between ${PASSWORD_MIN} and ${PASSWORD_MAX_BYTES} UTF-8 bytes`
+      error: !privacyConsent
+        ? 'Accept the Terms and Conditions and Privacy Policy to create an account.'
+        : `Enter a valid name and email address, and a password between ${PASSWORD_MIN} and ${PASSWORD_MAX_BYTES} UTF-8 bytes`
     });
   }
 
@@ -266,6 +311,7 @@ router.post('/register', async (request, response) => {
   const emailRef = db.collection('_user_emails').doc(
     crypto.createHash('sha256').update(email).digest('hex')
   );
+  const consentId = marketingEmailConsent ? await allocateId('consent_records') : null;
 
   const user = await db.runTransaction(async (transaction) => {
     const emailSnapshot = await transaction.get(emailRef);
@@ -288,6 +334,16 @@ router.post('/register', async (request, response) => {
       email,
       password_hash: passwordHash,
       role: 'client',
+      privacy_consent: {
+        accepted: true,
+        policy_version: PRIVACY_POLICY_VERSION,
+        accepted_at: now
+      },
+      terms_consent: {
+        accepted: true,
+        terms_version: TERMS_VERSION,
+        accepted_at: now
+      },
       created_at: now,
       updated_at: now
     };
@@ -306,6 +362,20 @@ router.post('/register', async (request, response) => {
     transaction.create(userRef, createdUser);
     transaction.create(emailRef, { user_id: id });
     transaction.create(profileRef, createdProfile);
+    if (consentId) {
+      transaction.create(db.collection('consent_records').doc(String(consentId)), {
+        id: consentId,
+        user_id: id,
+        channel: 'email',
+        status: 'opt_in',
+        source: 'registration',
+        note: 'Optional marketing email consent',
+        recorded_by: id,
+        created_at: now,
+        opted_in_at: now,
+        opted_out_at: null
+      });
+    }
 
     return publicUser(createdUser);
   });
@@ -340,6 +410,9 @@ router.post('/login', async (request, response) => {
     ? await getDocument('users', emailSnapshot.get('user_id')).get()
     : null;
   const userRecord = userSnapshot?.exists ? userSnapshot.data() : null;
+  if (userRecord?.deletion_status === 'pending') {
+    return response.status(410).json({ error: 'Account deletion is being processed' });
+  }
   if (!userRecord?.password_hash || !(await bcrypt.compare(password, userRecord.password_hash))) {
     return response.status(401).json({ error: 'Invalid email or password' });
   }
@@ -420,6 +493,7 @@ router.post('/firebase-login', async (request, response) => {
       if (!userSnapshot.exists) return null;
 
       const data = userSnapshot.data();
+      if (data.deletion_status === 'pending') return { deletionPending: true };
 
       const updates = {
         updated_at: new Date()
@@ -460,48 +534,15 @@ router.post('/firebase-login', async (request, response) => {
       });
     }
 
-    const counterRef = db.collection('_counters').doc('users');
-    const counter = await transaction.get(counterRef);
-
-    const id = (counter.exists ? Number(counter.get('value')) : 0) + 1;
-
-    const userRef = db.collection('users').doc(String(id));
-    const profileRef = db.collection('client_profiles').doc(String(id));
-
-    const name = firebaseName || 'Client';
-    const now = new Date();
-
-    const createdUser = {
-      id,
-      name,
-      email,
-      role: 'client',
-      firebase_uid: decoded.uid,
-      created_at: now,
-      updated_at: now
-    };
-
-    const createdProfile = {
-      user_id: id,
-      name,
-      phone: null,
-      goal: null,
-      height_cm: null,
-      created_at: now,
-      updated_at: now
-    };
-
-    transaction.set(counterRef, { value: id });
-    transaction.create(userRef, createdUser);
-    transaction.create(emailRef, { user_id: id });
-    transaction.create(profileRef, createdProfile);
-
-    return publicUser(createdUser);
+    return null;
   });
 
+  if (user?.deletionPending) {
+    return response.status(410).json({ error: 'Account deletion is being processed' });
+  }
   if (!user) {
     return response.status(401).json({
-      error: 'Account not found'
+      error: 'No ComboMaster account is linked to this Google sign-in. Create an account with email first.'
     });
   }
 

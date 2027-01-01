@@ -1,0 +1,82 @@
+# ComboMaster Fitness Quick Start
+
+This short guide covers common member actions and the first technical setup.
+For full instructions and known limitations, see the User Manual and Project
+Handover in this folder.
+
+## Members
+
+### Sign in
+
+1. Open **Login** and enter the registered email and password.
+2. Use **Forgot Password** if needed; follow the email link.
+3. If dashboard access is restricted, open **Payments** and check membership
+   status.
+
+### Log your progress
+
+- **Meal Plans:** choose **Log Custom Meal**, enter the meal name and optional
+  calories, and save.
+- **Workout Plans:** log a workout or mark an assigned workout complete.
+- **Progress Tracking:** record weight and optionally upload a photo. Supported
+  image formats are JPEG, PNG, WebP, and GIF; photo size limit is 5 MB.
+- **Messages:** select your coach conversation. Chat attachments are limited
+  to 10 MB and supported formats; do not send passwords or payment details.
+
+### Pay or cancel membership
+
+Open **Payments**, review the selected plan, term, ZMW amount, and status
+before paying through Flutterwave. Renewals are member-initiated; automatic
+recurring billing is not implemented. Cancellation preserves access until the
+current paid/trial end date.
+
+### Delete your account
+
+Open **Settings → Delete My Account**. Read the explanation, confirm the
+account email, complete password/Firebase re-authentication, and pass the final
+confirmation. Success signs you out. Financial/order records may be retained
+or anonymized where required; separate payment-provider authorizations may
+need separate cancellation. If deletion fails, contact
+[coach@combomaster.fit](mailto:coach@combomaster.fit).
+
+## Administrators
+
+- Use the Admin Dashboard sections for Clients, Bookings, Messages, plans,
+  Payments, Subscriptions, Account Deletions, Website Content & Images, and
+  Settings.
+- The Clients **Delete** action is a soft-delete. It is not proof of permanent
+  Firebase/Firestore/Cloudinary removal.
+- Retry failed deletion or Cloudinary cleanup from the corresponding status
+  panels; verify completion before closing a case.
+- Verify plan changes in a member account. The admin plan editor and member
+  assignment/display currently use inconsistent data shapes.
+- Campaign endpoints exist, but no admin campaign tab or scheduled dispatch
+  worker is present. `stub` email/SMS providers do not deliver.
+
+## Developers: local setup
+
+Requirements: Node.js (CI uses Node 24), npm, and access to a development
+Firestore project for backend flows.
+
+```bash
+npm install
+cp .env.example .env
+# Set required credentials in the ignored local .env; never commit secrets.
+npm start
+```
+
+The backend listens on port `3000` unless `PORT` is set. Use `npm run dev` for
+watch mode and `npm test` to run the backend test suite. Set Cloudinary and
+Flutterwave credentials only in a private local/staging environment when
+testing those integrations.
+
+## Critical handover notes
+
+- The Vercel rewrite points `/api/*` to a Render hostname, but production
+  hosting ownership/configuration was not verified.
+- No production credentials, live provider tests, backup schedule, restore
+  test, or authentic UI screenshots were available for this guide.
+- The current CI performs syntax checks and does not run `npm test`.
+- See [Project Handover](./PROJECT_HANDOVER.md) and
+  [Cloudinary setup](../CLOUDINARY_UPLOADS.md) before deployment or
+  destructive operations.

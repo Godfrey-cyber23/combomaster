@@ -29,8 +29,8 @@
  *                            in-app message).
  *   • GDPR / data          — GET /admin/clients/:id/export (full data
  *                            bundle, JSON), POST /admin/clients/:id/forget
- *                            (hard purge + consent + message wipe, with
- *                            reason required and audit trail).
+ *                            (staged account deletion with financial
+ *                            anonymisation and an operational audit trail).
  *
  * Style: matches routes/admin.js exactly — same firestore helpers, same
  * error shape `response.status(N).json({ error })`, IDs from `allocateId`,
@@ -53,6 +53,7 @@ const {
   listDocuments
 } = require('../firestore');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { runAccountDeletion } = require('../services/account-deletion');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('admin'));
@@ -66,7 +67,7 @@ const TIMESTAMP_FIELDS = [
   'cancelled_at', 'approved_at', 'declined_at',
   'deleted_at', 'restored_at', 'sent_at',
   'rescheduled_at', 'assigned_at', 'expires_at',
-  'opted_in_at', 'opted_out_at'
+  'opted_in_at', 'opted_out_at', 'lease_expires_at'
 ];
 
 function normalizeTimestamps(row) {
@@ -650,9 +651,8 @@ router.get('/clients/:id/assignments', async (request, response) => {
    GET  /admin/clients/:id/export  → JSON bundle of everything
    POST /admin/clients/:id/forget
      body: { reason: string (required) }
-     Hard-purge the client + all related collections + consent
-     + notes + assignments + campaigns involving them. Audit
-     log is RETAINED (it's a legal record of the action itself).
+     Start the staged account-deletion workflow and retain only
+     the minimal operational deletion record.
    ═══════════════════════════════════════════════════════ */
 router.get('/clients/:id/export', async (request, response) => {
   if (!isNumericId(request.params.id)) return response.status(400).json({ error: 'Client id is invalid' });
@@ -706,57 +706,84 @@ router.post('/clients/:id/forget', async (request, response) => {
 
   const userSnap = await getDocument('users', userId).get();
   if (!userSnap.exists || userSnap.get('role') !== 'client') return response.status(404).json({ error: 'Client not found' });
-
-  // Block if active subscription (must cancel/refund first)
-  const subs = await listDocuments('subscriptions', {
-    filters: [['user_id', '==', userId], ['status', 'in', ['active', 'trialing']]],
-    limit: 10
-  });
-  if (subs.length) return response.status(409).json({ error: 'Cancel and refund any active subscription before erasure' });
-
-  // Snapshot for audit BEFORE deletion
-  const snapshot = {
-    email: userSnap.get('email') || null,
-    name: [userSnap.get('first_name'), userSnap.get('last_name')].filter(Boolean).join(' ') || null,
-    had_bookings: 0, had_messages: 0, had_orders: 0
-  };
-
-  const related = [
-    'client_profiles', 'bookings', 'meal_logs', 'workout_logs',
-    'progress_entries', 'messages', 'message_attachments', 'message_reactions',
-    'consent_records', 'client_notes', 'plan_assignments', 'comms_recipients'
-  ];
-  const db = getFirestore();
-  const batchGroups = [];
-  let batch = db.batch();
-  let writes = 0;
-  batch.delete(getDocument('users', userId)); writes++;
-  for (const coll of related) {
-    const snap = await getCollection(coll).where('user_id', '==', userId).limit(500).get();
-    snap.forEach((doc) => {
-      batch.delete(doc.ref); writes++;
-      if (coll === 'bookings') snapshot.had_bookings++;
-      if (coll === 'messages') snapshot.had_messages++;
-      if (coll === 'shop_orders') snapshot.had_orders++;
-      if (writes >= 450) { batchGroups.push(batch); batch = db.batch(); writes = 0; }
-    });
-  }
-  // shop_orders uses user_id too
-  const ordersSnap = await getCollection('shop_orders').where('user_id', '==', userId).limit(500).get();
-  snapshot.had_orders = ordersSnap.size;
-  ordersSnap.forEach((doc) => { batch.delete(doc.ref); writes++; if (writes >= 450) { batchGroups.push(batch); batch = db.batch(); writes = 0; } });
-  batchGroups.push(batch);
-  await Promise.all(batchGroups.map((b) => b.commit()));
-
+  const result = await runAccountDeletion(userId);
+  if (result.status === 'not_found') return response.status(404).json({ error: 'Client not found' });
   await writeAuditLog(request, {
-    action: 'client.forget',
-    target_type: 'client',
-    target_ids: userId,
-    reason,
-    metadata: snapshot
+    action: 'client.account_deletion.requested',
+    target_type: 'account_deletion',
+    target_ids: result.operation_id || userId,
+    metadata: { status: result.status }
   });
+  response.status(result.status === 'completed' ? 200 : 202).json({
+    deletion_id: result.operation_id || null,
+    status: result.status,
+    failed_stage: result.failed_stage || null,
+    failure_code: result.failure_code || null
+  });
+});
 
-  response.json({ forgotten: true, user_id: userId, audit_retained: true });
+router.get('/account-deletions', async (_request, response) => {
+  const rows = await listDocuments('account_deletions', {
+    orderBy: [['requested_at', 'desc']],
+    limit: 500
+  });
+  response.setHeader('Cache-Control', 'no-store');
+  response.json({
+    deletions: rows.map((row) => ({
+      id: String(row.id),
+      status: row.status || 'pending',
+      current_stage: row.current_stage || null,
+      failed_stage: row.failed_stage || null,
+      failure_code: row.failure_code || null,
+      attempts: Number(row.attempts) || 0,
+      requested_at: normalizeTimestamps(row).requested_at || null,
+      updated_at: normalizeTimestamps(row).updated_at || null,
+      completed_at: normalizeTimestamps(row).completed_at || null,
+      lease_expires_at: normalizeTimestamps(row).lease_expires_at || null
+    }))
+  });
+});
+
+router.post('/account-deletions/:id/retry', async (request, response) => {
+  const operationId = String(request.params.id);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId)) {
+    return response.status(400).json({ error: 'Deletion request id is invalid' });
+  }
+  const operation = await getDocument('account_deletions', operationId).get();
+  if (!operation.exists) return response.status(404).json({ error: 'Deletion request not found' });
+  if (operation.get('status') === 'completed') {
+    return response.json({ status: 'completed', message: 'Deletion is already complete.' });
+  }
+  const userId = Number(operation.get('user_id'));
+  if (!Number.isInteger(userId) || userId < 1) {
+    return response.status(409).json({ error: 'This deletion request cannot be retried automatically.' });
+  }
+
+  const result = await runAccountDeletion(userId, { retryOnly: true, operationId });
+  if (result.status === 'processing') {
+    return response.status(409).json({ error: 'This deletion is already being processed.' });
+  }
+  if (result.status === 'not_retryable') {
+    return response.status(409).json({ error: 'This deletion request cannot be retried.' });
+  }
+  if (result.status === 'not_found') {
+    return response.status(409).json({ error: 'The account is no longer available for automatic retry.' });
+  }
+  await writeAuditLog(request, {
+    action: 'client.account_deletion.retry',
+    target_type: 'account_deletion',
+    target_ids: operationId,
+    metadata: {
+      status: result.status,
+      failed_stage: result.failed_stage || null,
+      failure_code: result.failure_code || null
+    }
+  });
+  response.json({
+    status: result.status,
+    failed_stage: result.failed_stage || null,
+    failure_code: result.failure_code || null
+  });
 });
 
 module.exports = router;

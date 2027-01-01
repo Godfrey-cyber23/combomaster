@@ -167,7 +167,9 @@
           body: {
             name: document.getElementById('fullName').value.trim(),
             email: document.getElementById('email').value.trim(),
-            password
+            password,
+            privacy_consent: document.getElementById('terms').checked,
+            marketing_email_consent: document.getElementById('marketingEmailConsent')?.checked === true
           }
         });
 

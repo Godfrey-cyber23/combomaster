@@ -77,7 +77,14 @@ test('member subscription routes require an authenticated client session', async
       ['/api/subscriptions/me', 'GET'],
       ['/api/subscriptions/trial', 'POST'],
       ['/api/subscriptions/cancel', 'POST'],
-      ['/api/client/payments', 'GET']
+      ['/api/client/payments', 'GET'],
+      ['/api/client/notifications', 'GET'],
+      ['/api/client/consent', 'GET'],
+      ['/api/client/consent', 'POST'],
+      ['/api/client/messages/read', 'POST'],
+      ['/api/auth/account/deletion-requirements', 'GET'],
+      ['/api/auth/account', 'DELETE'],
+      ['/api/admin/account-deletions', 'GET']
     ]) {
       const response = await fetch(`${baseUrl}${path}`, {
         method,

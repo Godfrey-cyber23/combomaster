@@ -58,7 +58,8 @@ test('the Node server serves auth and dashboard pages with the shared API client
     for (const page of [
       'login.html', 'signup.html', 'client-dashboard.html', 'admin-dashboard.html',
       'index.html', 'about.html', 'services.html', 'membership.html',
-      'mealplans.html', 'shop.html', 'payment-result.html', 'transformations.html', 'contact.html'
+      'mealplans.html', 'shop.html', 'payment-result.html', 'transformations.html', 'contact.html',
+      'privacy.html', 'terms.html'
     ]) {
       const response = await fetch(`${baseUrl}/${page}`);
       assert.equal(response.status, 200, `${page} should be served`);
@@ -100,6 +101,19 @@ test('payment status rejects malformed order references without querying the dat
   });
 });
 
+test('privacy and terms pages are available', async () => {
+  await withServer(async (baseUrl) => {
+    for (const [page, heading] of [
+      ['privacy.html', 'Privacy Policy'],
+      ['terms.html', 'Terms and Conditions']
+    ]) {
+      const response = await fetch(`${baseUrl}/${page}`);
+      assert.equal(response.status, 200);
+      assert.match(await response.text(), new RegExp(heading));
+    }
+  });
+});
+
 test('content management requires an authenticated staff account', async () => {
   await withServer(async (baseUrl) => {
     const response = await fetch(`${baseUrl}/api/admin/content?page=shop`);
@@ -112,13 +126,31 @@ test('content management requires an authenticated staff account', async () => {
 
 test('admin business routes require an authenticated administrator', async () => {
   await withServer(async (baseUrl) => {
-    for (const route of ['/orders', '/sales', '/programs', '/settings']) {
+    for (const route of ['/orders', '/sales', '/programs', '/settings', '/campaigns', '/v2/clients']) {
       const response = await fetch(`${baseUrl}/api/admin${route}`);
       assert.equal(response.status, config.sessionConfigured ? 401 : 503, `${route} should be protected`);
       assert.deepEqual(await response.json(), {
         error: config.sessionConfigured ? 'Authentication required' : 'Authentication is not configured'
       });
     }
+  });
+});
+
+test('registration requires explicit privacy and terms consent', {
+  skip: !config.sessionConfigured
+}, async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Test Member',
+        email: 'member@example.com',
+        password: 'valid-password-123'
+      })
+    });
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /Terms and Conditions and Privacy Policy/);
   });
 });
 

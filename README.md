@@ -36,6 +36,9 @@ openssl rand -base64 48
 ```
 
 Put that command's output directly into `JWT_SECRET` in `.env`. Do not share it.
+Set the server-only `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
+`CLOUDINARY_API_SECRET` there as well to enable image and attachment uploads.
+Never add the API secret to frontend configuration or source control.
 Then deploy the Firestore indexes and verify the service-account connection:
 
 ```bash
@@ -62,7 +65,7 @@ the **Edit this page** button on the home, about, services, membership, meal
 plans, shop, transformations, and contact pages to edit existing headings,
 paragraphs, and images, add/remove content blocks, and manage the meal-plan and
 shop catalogs. Product and meal-plan records are initialized from the current
-site catalog the first time staff opens the corresponding page editor.
+site catalog on the first public content request or page-editor visit.
 
 Never expose an endpoint that lets a browser assign itself the `admin` role.
 The browser and API are served from the same origin at `http://localhost:3000`.
@@ -75,9 +78,9 @@ enable card and Zambia mobile money, turn off dashboard payment options if
 using per-checkout payment choices, and set the webhook URL to
 `https://your-domain.example/api/payments/webhook` with the same secret hash.
 Zambian mobile money requires a Zambian merchant account or Flutterwave approval.
-Open the shop content manager once to initialize its published product catalog
-before accepting orders; checkout prices are always read from that server-side
-catalog, never from browser-submitted prices.
+The published shop catalog initializes on its first public content request;
+checkout prices are always read from that server-side catalog, never from
+browser-submitted prices.
 Use Flutterwave test credentials and test the full callback/webhook flow before
 switching to live credentials. Paid orders are recorded only after the server
 verifies their transaction, amount, currency, and reference with Flutterwave.
@@ -99,10 +102,30 @@ webhooks with Flutterwave test credentials before going live. Subscription
 records are retained; plans with payment or subscription history must be
 deactivated rather than deleted.
 
-Uploaded images are stored under `storage/uploads` and served through the
-validated `/api/media/` endpoint. Keep that directory private from direct static
-serving and include it in your protected production backup/persistent storage
-configuration.
+Registration requires acceptance of the Terms and Conditions and Privacy
+Policy. Optional marketing email consent is separate and is recorded in the
+append-only `consent_records` collection used by administrator campaigns.
+Members can change that email preference in dashboard settings. Newly linking
+a social login requires an existing registered account; social sign-in does not
+bypass registration consent.
+
+The admin communications and operations APIs are mounted under `/api/admin`
+and remain administrator-protected. Immediate opted-in campaigns require the
+configured email/SMS provider. Scheduled campaigns remain queued until an
+external worker dispatches them; in-app notifications and member chat
+read/unread state are separate from email/SMS campaigns.
+
+The Privacy Policy and Terms and Conditions are available at `/privacy.html`
+and `/terms.html`. They identify the verified project contact email but are
+marked for qualified legal review before being treated as final legal advice.
+
+New content, service/meal plan, profile, progress-photo, and chat uploads are
+stored in Cloudinary and tracked in Firestore. Public website images use secure
+Cloudinary URLs; private member photos and chat files use authenticated
+delivery through owner-checked, short-lived downloads. Existing legacy files
+may still be served from private runtime storage while they are migrated.
+See [docs/CLOUDINARY_UPLOADS.md](docs/CLOUDINARY_UPLOADS.md) for setup,
+management, troubleshooting, and feature-specific limits.
 
 ## Commands
 
@@ -172,22 +195,11 @@ const filtered = state.meals.filter(m => {
 });
 Same for workouts, progress, bookings.
 
-4. Profile photo upload
-The header avatar is just an initial letter. Adding a real photo makes the app feel personal.
-
-Needs:
-
-multer on the backend (you already require it in app.js)
-
-POST /api/client/avatar accepting a 5MB max image
-
-Upload to your existing storage/uploads directory (you already configured config.uploadDirectory)
-
-Save avatar_url on the client profile
-
-Frontend: file input in settings + display in the header avatar
-
-~1 hour.
+4. Profile and progress photos
+Member profile photos and progress-entry photos are available from the Client
+Dashboard. They use authenticated Cloudinary delivery and can be replaced or
+removed by the owning member. See the Cloudinary handover guide for setup and
+recovery details.
 
 5. Password change in settings
 Users expect this. Add a section to settings:

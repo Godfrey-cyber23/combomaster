@@ -1,8 +1,6 @@
-const crypto = require('node:crypto');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const express = require('express');
-const multer = require('multer');
 const {
   allocateId,
   getCollection,
@@ -12,6 +10,9 @@ const {
 } = require('../firestore');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const config = require('../config');
+const { attachUpload, cleanupUpload, privateDownloadUrl, publicUploadFields, trackUpload } = require('../services/cloudinary-uploads');
+const { createUploadMiddleware } = require('../services/upload-policy');
+const { clearChatForUser } = require('../services/chat-cleanup');
 const {
   BILLING_PERIODS,
   addBillingPeriod,
@@ -104,26 +105,7 @@ const parseTimestamp = (value) => {
    FILE UPLOADS (attachments)
    ═══════════════════════════════════════════════════════ */
 const uploadsDir = path.resolve(config.uploadDirectory || path.join(__dirname, '../../../storage/uploads'), 'messages');
-fs.mkdir(uploadsDir, { recursive: true }).catch(() => { });
-
-const ALLOWED_MIME = new Set([
-  'image/jpeg', 'image/png', 'image/webp', 'image/gif',
-  'application/pdf', 'text/plain', 'application/zip',
-  'audio/mpeg', 'audio/webm', 'audio/ogg',
-  'video/mp4', 'video/webm'
-]);
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_FILE_SIZE, files: 1 },
-  fileFilter: (_req, file, cb) => {
-    if (!ALLOWED_MIME.has(file.mimetype)) {
-      return cb(new Error('Unsupported file type'));
-    }
-    cb(null, true);
-  }
-});
+const chatUpload = createUploadMiddleware('chat-attachment');
 
 /* ═══════════════════════════════════════════════════════
    IN-MEMORY TYPING STATE
@@ -387,17 +369,8 @@ router.get('/dashboard', async (request, response) => {
 router.delete('/messages/:userId', async (request, response) => {
   const userId = Number(request.params.userId);
   if (!userId) return response.status(400).json({ error: 'Invalid user' });
-
-  const messages = await listDocuments('messages', {
-    filters: [['user_id', '==', userId]],
-    limit: 5000
-  });
-
-  const batch = getCollection('messages').firestore.batch();
-  messages.forEach(m => batch.delete(getDocument('messages', m.id)));
-  await batch.commit();
-
-  response.json({ cleared: true, count: messages.length });
+  const result = await clearChatForUser(userId);
+  response.json({ cleared: true, count: result.messages, attachments: result.attachments });
 });
 
 /* ═══════════════════════════════════════════════════════
@@ -487,6 +460,35 @@ router.get('/clients', async (request, response) => {
   response.json({ clients, total: clients.length });
 });
 
+router.get('/clients/:id/avatar', async (request, response) => {
+  if (!/^\d+$/.test(request.params.id)) return response.status(404).end();
+  const [user, profile] = await Promise.all([
+    getDocument('users', request.params.id).get(),
+    getDocument('client_profiles', request.params.id).get()
+  ]);
+  if (!user.exists || user.get('role') !== 'client' || user.get('deleted_at') ||
+      !profile.exists || !profile.get('avatar_asset_id')) return response.status(404).end();
+  const asset = await getDocument('uploaded_assets', profile.get('avatar_asset_id')).get();
+  if (!asset.exists) return response.status(404).end();
+  response.setHeader('Cache-Control', 'private, no-store');
+  response.redirect(302, privateDownloadUrl(asset.data()));
+});
+
+router.get('/clients/:id/progress/:progressId/photo', async (request, response) => {
+  if (!/^\d+$/.test(request.params.id) || !/^\d+$/.test(request.params.progressId)) return response.status(404).end();
+  const [user, progress] = await Promise.all([
+    getDocument('users', request.params.id).get(),
+    getDocument('progress_entries', request.params.progressId).get()
+  ]);
+  if (!user.exists || user.get('role') !== 'client' || user.get('deleted_at') ||
+      !progress.exists || Number(progress.get('user_id')) !== Number(request.params.id) ||
+      !progress.get('photo_asset_id')) return response.status(404).end();
+  const asset = await getDocument('uploaded_assets', progress.get('photo_asset_id')).get();
+  if (!asset.exists) return response.status(404).end();
+  response.setHeader('Cache-Control', 'private, no-store');
+  response.redirect(302, privateDownloadUrl(asset.data()));
+});
+
 /* ═══════════════════════════════════════════════════════
    CLIENTS — full detail
    ═══════════════════════════════════════════════════════ */
@@ -541,7 +543,10 @@ router.get('/clients/:id', async (request, response) => {
     allAttachments.forEach((a) => {
       const mid = Number(a.message_id);
       if (!messageIds.has(mid)) return;
-      (attachmentsByMessage[mid] ||= []).push(normalizeTimestamps(a));
+      (attachmentsByMessage[mid] ||= []).push({
+        ...normalizeTimestamps(a),
+        url: `/api/admin/messages/attachments/${encodeURIComponent(a.id)}`
+      });
     });
     const reactionsByMessage = {};
     allReactions.forEach((r) => {
@@ -596,6 +601,16 @@ router.get('/clients/:id', async (request, response) => {
       (b) => b.status === 'pending'
     ).length;
 
+    const {
+      avatar_asset_id: _avatarAssetId,
+      avatar_public_id: _avatarPublicId,
+      avatar_secure_url: _avatarSecureUrl,
+      avatar_resource_type: _avatarResourceType,
+      avatar_delivery_type: _avatarDeliveryType,
+      avatar_format: _avatarFormat,
+      avatar_bytes: _avatarBytes,
+      ...safeProfile
+    } = profile;
     const client = {
       id: user.id,
       name: getPersonFullName(user, profile),
@@ -604,7 +619,8 @@ router.get('/clients/:id', async (request, response) => {
       created_at: normalizeTimestamps({ created_at: user.created_at }).created_at,
       lastActivity,
 
-      ...profile,
+      ...safeProfile,
+      avatar_url: profile.avatar_asset_id ? `/api/admin/clients/${userId}/avatar` : null,
 
       goal: profile.goal ?? null,
       height_cm: profile.height_cm ?? null,
@@ -627,7 +643,22 @@ router.get('/clients/:id', async (request, response) => {
       client,
       meals: normalizeArray(meals),
       workouts: normalizeArray(workouts),
-      progress: normalizeArray(progress),
+      progress: normalizeArray(progress).map((entry) => {
+        const {
+          photo_asset_id: _photoAssetId,
+          photo_public_id: _photoPublicId,
+          photo_secure_url: _photoSecureUrl,
+          photo_resource_type: _photoResourceType,
+          photo_delivery_type: _photoDeliveryType,
+          photo_format: _photoFormat,
+          photo_bytes: _photoBytes,
+          ...safeEntry
+        } = entry;
+        return {
+          ...safeEntry,
+          photo_url: entry.photo_asset_id ? `/api/admin/clients/${userId}/progress/${entry.id}/photo` : null
+        };
+      }),
       bookings: normalizeArray(bookings),
       messages: enrichedMessages,
       subscriptions: normSubs,
@@ -881,6 +912,74 @@ function sanitizePlanBody(body, { requireType = true } = {}) {
   return { out, errors };
 }
 
+async function resolvePlanImage(body, userId, existing = null, recordId = null) {
+  const assetId = Number(body.image_asset_id);
+  if (Number.isInteger(assetId) && assetId > 0) {
+    const snapshot = await getDocument('uploaded_assets', assetId).get();
+    if (!snapshot.exists) return { error: 'The uploaded image is no longer available. Upload it again.' };
+    const asset = snapshot.data();
+    const isCurrentAsset = existing && Number(existing.image_asset_id) === assetId;
+    if (asset.scope !== 'plan-image' ||
+        (Number(asset.owner_user_id) !== Number(userId) && !isCurrentAsset) ||
+        (asset.status !== 'staged' && !(isCurrentAsset && asset.status === 'attached' &&
+          asset.attached_collection === 'plans' &&
+          String(asset.attached_record_id) === String(recordId)))) {
+      return { error: 'This uploaded image is not available for this plan.' };
+    }
+    return {
+      fields: {
+        image_url: asset.secure_url,
+        image_asset_id: assetId,
+        image_public_id: asset.public_id,
+        image_resource_type: asset.resource_type,
+        image_format: asset.format,
+        image_bytes: asset.bytes
+      },
+      asset
+    };
+  }
+  if (existing && (!Object.hasOwn(body, 'image_url') || body.image_url === existing.image_url)) {
+    return {
+      fields: {
+        image_url: existing.image_url || '',
+        image_asset_id: existing.image_asset_id || null,
+        image_public_id: existing.image_public_id || null,
+        image_resource_type: existing.image_resource_type || null,
+        image_format: existing.image_format || null,
+        image_bytes: existing.image_bytes || null
+      },
+      asset: null
+    };
+  }
+  if (!body.image_url) {
+    return {
+      fields: {
+        image_url: '', image_asset_id: null, image_public_id: null,
+        image_resource_type: null, image_format: null, image_bytes: null
+      },
+      asset: null
+    };
+  }
+  return { error: 'Upload an image through the plan editor rather than entering an external URL.' };
+}
+
+async function attachPlanImage(asset, planId, userId) {
+  if (!asset) return;
+  const result = await attachUpload(asset.id, {
+    ownerUserId: asset.owner_user_id,
+    uploadedBy: userId,
+    scope: 'plan-image',
+    collection: 'plans',
+    recordId: planId,
+    allowExisting: true
+  });
+  if (result.error) {
+    const error = new Error(result.error);
+    error.status = 409;
+    throw error;
+  }
+}
+
 /* ── GET /admin/plans ─────────────────────────────────── */
 router.get('/plans', async (request, response) => {
   try {
@@ -921,7 +1020,10 @@ router.get('/plans', async (request, response) => {
 /* ── POST /admin/plans (transaction-safe, self-healing) ─ */
 router.post('/plans', async (request, response) => {
   try {
-    const { out, errors } = sanitizePlanBody(request.body || {}, { requireType: true });
+    const body = request.body || {};
+    const image = await resolvePlanImage(body, request.auth.sub);
+    if (image.error) return response.status(400).json({ error: image.error });
+    const { out, errors } = sanitizePlanBody({ ...body, ...image.fields }, { requireType: true });
     if (errors.length) return response.status(400).json({ error: errors.join('; ') });
 
     const db = getFirestore();
@@ -946,6 +1048,11 @@ router.post('/plans', async (request, response) => {
         name: out.name,
         description: out.description || '',
         image_url: out.image_url || '',
+        image_asset_id: image.fields.image_asset_id,
+        image_public_id: image.fields.image_public_id,
+        image_resource_type: image.fields.image_resource_type,
+        image_format: image.fields.image_format,
+        image_bytes: image.fields.image_bytes,
         price: out.price ?? 0,
         price_unit: out.price_unit || 'one-time',
         tag: out.tag || '',
@@ -975,6 +1082,15 @@ router.post('/plans', async (request, response) => {
       createdDoc = doc;
     });
 
+    try {
+      if (image.asset) await attachPlanImage(image.asset, createdDoc.id, request.auth.sub);
+    } catch (error) {
+      await getDocument('plans', createdDoc.id).delete();
+      if (image.asset) await cleanupUpload(image.asset.id).catch((cleanupError) => {
+        console.error('[uploads] Plan image rollback pending:', cleanupError.code);
+      });
+      return response.status(409).json({ error: 'The uploaded image could not be attached to this plan. Please retry.' });
+    }
     response.status(201).json({ plan: normalizeTimestamps(createdDoc) });
   } catch (err) {
     console.error('[POST /admin/plans]', err);
@@ -995,14 +1111,36 @@ router.put('/plans/:id', async (request, response) => {
     const snap = await ref.get();
     if (!snap.exists) return response.status(404).json({ error: 'plan not found' });
 
-    const { out, errors } = sanitizePlanBody(request.body || {}, { requireType: false });
+    const existing = snap.data();
+    const body = request.body || {};
+    const image = await resolvePlanImage(body, request.auth.sub, existing, id);
+    if (image.error) return response.status(400).json({ error: image.error });
+    const { out, errors } = sanitizePlanBody({ ...body, ...image.fields }, { requireType: false });
     if (errors.length) return response.status(400).json({ error: errors.join('; ') });
 
     // Type cannot be changed after creation
     delete out.type;
 
     out.updated_at = new Date();
-    await ref.set(out, { merge: true });
+    out.image_asset_id = image.fields.image_asset_id;
+    out.image_public_id = image.fields.image_public_id;
+    out.image_resource_type = image.fields.image_resource_type;
+    out.image_format = image.fields.image_format;
+    out.image_bytes = image.fields.image_bytes;
+    if (image.asset) await attachPlanImage(image.asset, id, request.auth.sub);
+    try {
+      await ref.set(out, { merge: true });
+    } catch (error) {
+      if (image.asset && Number(image.asset.id) !== Number(existing.image_asset_id)) {
+        await cleanupUpload(image.asset.id).catch((cleanupError) => {
+          console.error('[uploads] Plan image rollback pending:', cleanupError.code);
+        });
+      }
+      throw error;
+    }
+    if (existing.image_asset_id && Number(existing.image_asset_id) !== Number(out.image_asset_id)) {
+      await cleanupUpload(existing.image_asset_id).catch((error) => console.error('[uploads] Replaced plan image cleanup pending:', error.code));
+    }
     const fresh = await ref.get();
     response.json({ plan: normalizeTimestamps({ id, ...fresh.data() }) });
   } catch (err) {
@@ -1022,6 +1160,9 @@ router.delete('/plans/:id', async (request, response) => {
     if (!snap.exists) return response.status(404).json({ error: 'plan not found' });
 
     await ref.delete();
+    if (snap.get('image_asset_id')) {
+      await cleanupUpload(snap.get('image_asset_id')).catch((error) => console.error('[uploads] Deleted plan image cleanup pending:', error.code));
+    }
     response.json({ deleted: true, id });
   } catch (err) {
     console.error('[DELETE /admin/plans/:id]', err);
@@ -1033,38 +1174,16 @@ router.delete('/plans/:id', async (request, response) => {
    PLAN IMAGE UPLOAD
    ═══════════════════════════════════════════════════════ */
 const PLAN_UPLOAD_DIR = path.resolve(config.uploadDirectory || path.join(__dirname, '../../../storage/uploads'), 'plans');
-fs.mkdir(PLAN_UPLOAD_DIR, { recursive: true }).catch(() => { });
+const planUpload = createUploadMiddleware('plan-image');
 
-const planUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
-  fileFilter: (_req, file, cb) => {
-    if (!/^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)) {
-      return cb(new Error('Only JPEG, PNG, WebP or GIF images are allowed'));
-    }
-    cb(null, true);
-  }
-});
-
-router.post('/plans/upload', planUpload.single('file'), async (request, response) => {
-  try {
-    if (!request.file) return response.status(400).json({ error: 'No file uploaded' });
-
-    const ext = path.extname(request.file.originalname || '').toLowerCase().slice(0, 10)
-      || '.' + request.file.mimetype.split('/')[1];
-    const storedName = `plan-${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
-    const filePath = path.join(PLAN_UPLOAD_DIR, storedName);
-    await fs.writeFile(filePath, request.file.buffer);
-
-    response.status(201).json({
-      url: `/api/admin/plans/images/${storedName}`,
-      filename: storedName,
-      size: request.file.size
-    });
-  } catch (err) {
-    console.error('[POST /admin/plans/upload]', err);
-    response.status(500).json({ error: 'Upload failed' });
-  }
+router.post('/plans/upload', planUpload, async (request, response) => {
+  if (!request.file) return response.status(400).json({ error: 'No file uploaded' });
+  const asset = await trackUpload(request.file, {
+    scope: 'plan-image',
+    ownerUserId: request.auth.sub,
+    uploadedBy: request.auth.sub
+  });
+  response.status(201).json({ ...publicUploadFields(asset), url: asset.secure_url });
 });
 
 router.get('/plans/images/:storedName', async (request, response) => {
@@ -1720,7 +1839,10 @@ router.get('/messages', async (_request, response) => {
 
   const attachmentsByMessage = {};
   allAttachments.forEach(a => {
-    (attachmentsByMessage[a.message_id] ||= []).push(normalizeTimestamps(a));
+    (attachmentsByMessage[a.message_id] ||= []).push({
+      ...normalizeTimestamps(a),
+      url: `/api/admin/messages/attachments/${encodeURIComponent(a.id)}`
+    });
   });
   const reactionsByMessage = {};
   allReactions.forEach(r => {
@@ -1765,6 +1887,17 @@ router.post('/messages/:userId', async (request, response) => {
     return response.status(404).json({ error: 'Client not found' });
   }
 
+  let attachmentRef = null;
+  if (attachmentId) {
+    attachmentRef = getDocument('message_attachments', attachmentId);
+    const attachment = await attachmentRef.get();
+    if (!attachment.exists || Number(attachment.get('user_id')) !== userId ||
+        Number(attachment.get('sender_id')) !== Number(request.auth.sub) ||
+        attachment.get('message_id')) {
+      return response.status(404).json({ error: 'Attachment not found' });
+    }
+  }
+
   const messageId = await allocateId('messages');
   const message = {
     id: messageId,
@@ -1776,13 +1909,7 @@ router.post('/messages/:userId', async (request, response) => {
   };
   await getCollection('messages').doc(String(messageId)).create(message);
 
-  if (attachmentId) {
-    const attRef = getDocument('message_attachments', attachmentId);
-    const attSnap = await attRef.get();
-    if (attSnap.exists && Number(attSnap.get('user_id')) === userId) {
-      await attRef.set({ message_id: messageId, updated_at: new Date() }, { merge: true });
-    }
-  }
+  if (attachmentRef) await attachmentRef.set({ message_id: messageId, updated_at: new Date() }, { merge: true });
 
   response.status(201).json({ message: normalizeTimestamps(message) });
 });
@@ -1790,7 +1917,7 @@ router.post('/messages/:userId', async (request, response) => {
 /* ═══════════════════════════════════════════════════════
    MESSAGES — upload attachment
    ═══════════════════════════════════════════════════════ */
-router.post('/messages/:userId/attachments', upload.single('file'), async (request, response) => {
+router.post('/messages/:userId/attachments', chatUpload, async (request, response) => {
   if (!/^\d+$/.test(request.params.userId)) {
     return response.status(400).json({ error: 'Client id is invalid' });
   }
@@ -1804,30 +1931,67 @@ router.post('/messages/:userId/attachments', upload.single('file'), async (reque
   }
 
   const attachmentId = await allocateId('message_attachments');
-  const ext = path.extname(request.file.originalname || '').toLowerCase().slice(0, 10) || '';
-  const storedName = `${attachmentId}-${crypto.randomBytes(6).toString('hex')}${ext}`;
-  const filePath = path.join(uploadsDir, storedName);
-  await fs.writeFile(filePath, request.file.buffer);
-
+  const asset = await trackUpload(request.file, {
+    scope: 'chat-attachment',
+    ownerUserId: userId,
+    uploadedBy: request.auth.sub
+  });
   const attachment = {
     id: attachmentId,
     message_id: null,
     user_id: userId,
     sender_id: Number(request.auth.sub),
-    original_name: request.file.originalname,
-    stored_name: storedName,
-    mime_type: request.file.mimetype,
-    size_bytes: request.file.size,
-    url: `/api/admin/messages/attachments/${storedName}`,
+    original_name: asset.original_name,
+    stored_name: null,
+    mime_type: asset.mime_type,
+    size_bytes: asset.bytes,
+    upload_asset_id: asset.id,
+    public_id: asset.public_id,
+    cloudinary_asset_id: asset.cloudinary_asset_id,
+    secure_url: asset.secure_url,
+    resource_type: asset.resource_type,
+    delivery_type: asset.delivery_type,
+    format: asset.format,
+    width: asset.width,
+    height: asset.height,
+    duration: asset.duration,
+    url: `/api/admin/messages/attachments/${attachmentId}`,
     created_at: new Date()
   };
-  await getCollection('message_attachments').doc(String(attachmentId)).create(attachment);
+  try {
+    await getCollection('message_attachments').doc(String(attachmentId)).create(attachment);
+  } catch (error) {
+    await cleanupUpload(asset.id).catch((cleanupError) => console.error('[uploads] Admin chat rollback pending:', cleanupError.code));
+    throw error;
+  }
+  await attachUpload(asset.id, {
+    ownerUserId: userId, uploadedBy: request.auth.sub, scope: 'chat-attachment',
+    collection: 'message_attachments', recordId: attachmentId
+  }).catch((error) => console.error('[uploads] Admin chat link tracking pending:', error.code));
 
   response.status(201).json({ attachment: normalizeTimestamps(attachment) });
 });
 
-router.get('/messages/attachments/:storedName', async (request, response) => {
-  const storedName = path.basename(request.params.storedName);
+router.get('/messages/attachments/:attachmentId', async (request, response) => {
+  let attachment;
+  if (/^\d+$/.test(request.params.attachmentId)) {
+    const snapshot = await getDocument('message_attachments', request.params.attachmentId).get();
+    attachment = snapshot.exists ? snapshot.data() : null;
+  } else {
+    const storedName = path.basename(request.params.attachmentId);
+    const found = await listDocuments('message_attachments', {
+      filters: [['stored_name', '==', storedName]], limit: 1
+    });
+    attachment = found[0] || null;
+  }
+  if (!attachment) return response.status(404).json({ error: 'Attachment not found' });
+  if (attachment.upload_asset_id) {
+    const asset = await getDocument('uploaded_assets', attachment.upload_asset_id).get();
+    if (!asset.exists) return response.status(404).end();
+    response.setHeader('Cache-Control', 'private, no-store');
+    return response.redirect(302, privateDownloadUrl(asset.data()));
+  }
+  const storedName = path.basename(attachment.stored_name || '');
   const filePath = path.join(uploadsDir, storedName);
   try {
     await fs.access(filePath);
@@ -1835,6 +1999,30 @@ router.get('/messages/attachments/:storedName', async (request, response) => {
   } catch {
     response.status(404).json({ error: 'Attachment not found' });
   }
+});
+
+router.delete('/messages/:userId/attachments/:attachmentId', async (request, response) => {
+  if (!/^\d+$/.test(request.params.userId) || !/^\d+$/.test(request.params.attachmentId)) {
+    return response.status(400).json({ error: 'Attachment id is invalid' });
+  }
+  const ref = getDocument('message_attachments', request.params.attachmentId);
+  const snapshot = await ref.get();
+  if (!snapshot.exists || Number(snapshot.get('user_id')) !== Number(request.params.userId) ||
+      Number(snapshot.get('sender_id')) !== Number(request.auth.sub) || snapshot.get('message_id')) {
+    return response.status(404).json({ error: 'Attachment not found' });
+  }
+  const attachment = snapshot.data();
+  const assetId = attachment.cleanup_asset_id || attachment.upload_asset_id;
+  if (!assetId) {
+    const legacyPath = attachment.stored_name ? path.join(uploadsDir, path.basename(attachment.stored_name)) : null;
+    if (legacyPath) await fs.unlink(legacyPath).catch((error) => { if (error.code !== 'ENOENT') throw error; });
+    await ref.delete();
+    return response.status(204).end();
+  }
+  await ref.set({ upload_asset_id: null, cleanup_asset_id: assetId, deletion_requested: true }, { merge: true });
+  await cleanupUpload(assetId);
+  await ref.delete();
+  response.status(204).end();
 });
 
 /* ═══════════════════════════════════════════════════════

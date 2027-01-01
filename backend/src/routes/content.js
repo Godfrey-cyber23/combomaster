@@ -1,12 +1,10 @@
-const crypto = require('node:crypto');
-const fs = require('node:fs/promises');
-const path = require('node:path');
 const express = require('express');
-const multer = require('multer');
 const config = require('../config');
 const { allocateId, getDocument, getFirestore, listDocuments } = require('../firestore');
 const { requireAuth, requireStaff } = require('../middleware/auth');
 const { products, mealPlans } = require('../content-defaults');
+const { attachUpload, cleanupUpload, discardStagedUpload, publicUploadFields, trackUpload } = require('../services/cloudinary-uploads');
+const { createUploadMiddleware } = require('../services/upload-policy');
 
 const router = express.Router();
 const pages = new Set([
@@ -14,16 +12,7 @@ const pages = new Set([
   'transformations', 'contact'
 ]);
 const kinds = new Set(['block', 'override', 'product', 'meal_plan']);
-const fileTypes = {
-  'image/jpeg': { extension: 'jpg', signature: (buffer) => buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff },
-  'image/png': { extension: 'png', signature: (buffer) => buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) },
-  'image/webp': { extension: 'webp', signature: (buffer) => buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP' },
-  'image/gif': { extension: 'gif', signature: (buffer) => /^GIF8[79]a$/.test(buffer.toString('ascii', 0, 6)) }
-};
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1 }
-});
+const upload = createUploadMiddleware('content-image');
 
 function validatePage(value) {
   return typeof value === 'string' && pages.has(value);
@@ -37,6 +26,12 @@ function cleanItem(body) {
     title: typeof body.title === 'string' ? body.title.trim() : '',
     description: typeof body.description === 'string' ? body.description.trim() : '',
     image_url: typeof body.image_url === 'string' && body.image_url.trim() ? body.image_url.trim() : null,
+    image_asset_id: Number.isInteger(Number(body.image_asset_id)) && Number(body.image_asset_id) > 0
+      ? Number(body.image_asset_id) : null,
+    image_public_id: typeof body.image_public_id === 'string' ? body.image_public_id : null,
+    image_resource_type: typeof body.image_resource_type === 'string' ? body.image_resource_type : null,
+    image_format: typeof body.image_format === 'string' ? body.image_format : null,
+    image_bytes: Number.isFinite(Number(body.image_bytes)) ? Number(body.image_bytes) : null,
     category: typeof body.category === 'string' && body.category.trim() ? body.category.trim() : null,
     unit: typeof body.unit === 'string' && body.unit.trim() ? body.unit.trim() : null,
     price: typeof body.price === 'string' && body.price.trim() ? body.price.trim() : null,
@@ -47,7 +42,7 @@ function cleanItem(body) {
 
   if (!validatePage(item.page) || !kinds.has(item.kind) ||
       item.title.length > 160 || item.description.length > 5000 ||
-      (item.image_url && (!/^(?:\/images\/[a-zA-Z0-9_./-]+|\/api\/media\/[a-f0-9-]+\.(?:jpg|png|webp|gif)|https:\/\/[^\s]+)$/i.test(item.image_url) ||
+      (item.image_url && (!/^(?:\/images\/[a-zA-Z0-9_./-]+|\/api\/media\/[a-f0-9-]+\.(?:jpg|png|webp|gif)|https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/image\/upload\/[^\s]+)$/i.test(item.image_url) ||
         item.image_url.includes('..'))) ||
       (item.target_key && !/^(?:text|image)-[a-z0-9-]{1,100}$/.test(item.target_key)) ||
       (item.category && !['supplements', 'attire', 'equipment'].includes(item.category)) ||
@@ -65,6 +60,76 @@ function cleanItem(body) {
     return null;
   }
   return item;
+}
+
+async function resolveImageFields(body, userId, existing = null, recordId = null) {
+  const submittedAssetId = Number(body.image_asset_id);
+  if (Number.isInteger(submittedAssetId) && submittedAssetId > 0) {
+    const assetSnapshot = await getDocument('uploaded_assets', submittedAssetId).get();
+    if (!assetSnapshot.exists) return { error: 'The uploaded image is no longer available. Upload it again.' };
+    const asset = assetSnapshot.data();
+    const isCurrentAsset = existing && Number(existing.image_asset_id) === submittedAssetId;
+    if (asset.scope !== 'content-image' ||
+        (Number(asset.owner_user_id) !== Number(userId) && !isCurrentAsset) ||
+        (asset.status !== 'staged' && !(isCurrentAsset && asset.status === 'attached' &&
+          asset.attached_collection === 'site_content' &&
+          String(asset.attached_record_id) === String(recordId)))) {
+      return { error: 'This uploaded image is not available for this content item.' };
+    }
+    return {
+      fields: {
+        image_url: asset.secure_url,
+        image_asset_id: submittedAssetId,
+        image_public_id: asset.public_id,
+        image_resource_type: asset.resource_type,
+        image_format: asset.format,
+        image_bytes: asset.bytes
+      },
+      asset
+    };
+  }
+
+  if (existing && (!Object.hasOwn(body, 'image_url') || body.image_url === existing.image_url)) {
+    return {
+      fields: {
+        image_url: existing.image_url || null,
+        image_asset_id: existing.image_asset_id || null,
+        image_public_id: existing.image_public_id || null,
+        image_resource_type: existing.image_resource_type || null,
+        image_format: existing.image_format || null,
+        image_bytes: existing.image_bytes || null
+      },
+      asset: null
+    };
+  }
+
+  if (!body.image_url) {
+    return {
+      fields: {
+        image_url: null, image_asset_id: null, image_public_id: null,
+        image_resource_type: null, image_format: null, image_bytes: null
+      },
+      asset: null
+    };
+  }
+  return { error: 'Upload an image through the content editor rather than entering an external URL.' };
+}
+
+async function saveContentImageAsset(asset, id, userId) {
+  if (!asset) return;
+  const result = await attachUpload(asset.id, {
+    ownerUserId: asset.owner_user_id,
+    uploadedBy: userId,
+    scope: 'content-image',
+    collection: 'site_content',
+    recordId: id,
+    allowExisting: true
+  });
+  if (result.error) {
+    const error = new Error(result.error);
+    error.status = 409;
+    throw error;
+  }
 }
 
 async function seedCatalogs() {
@@ -101,6 +166,9 @@ router.get('/content/:page', async (request, response) => {
   if (!validatePage(request.params.page)) {
     return response.status(404).json({ error: 'Content page not found' });
   }
+  if (request.params.page === 'shop' || request.params.page === 'mealplans') {
+    await seedCatalogs();
+  }
   const [records, catalog] = await Promise.all([
     listDocuments('site_content', { filters: [['page_key', '==', request.params.page]], limit: 500 }),
     getDocument('site_content_catalogs', request.params.page).get()
@@ -124,14 +192,24 @@ router.get('/admin/content', async (request, response) => {
 });
 
 router.post('/admin/content', async (request, response) => {
-  const item = cleanItem(request.body);
+  const image = await resolveImageFields(request.body, request.auth.sub);
+  if (image.error) return response.status(400).json({ error: image.error });
+  const item = cleanItem({ ...request.body, ...image.fields });
   if (!item) return response.status(400).json({ error: 'Content fields are invalid' });
   const id = await allocateId('site_content');
   const record = {
     id, page_key: item.page, ...item, created_by: Number(request.auth.sub),
     updated_by: Number(request.auth.sub), created_at: new Date(), updated_at: new Date()
   };
-  await getDocument('site_content', id).create(record);
+  if (image.asset) await saveContentImageAsset(image.asset, id, request.auth.sub);
+  try {
+    await getDocument('site_content', id).create(record);
+  } catch (error) {
+    if (image.asset) await cleanupUpload(image.asset.id).catch((cleanupError) => {
+      console.error('[uploads] Content image rollback pending:', cleanupError.code);
+    });
+    throw error;
+  }
   response.status(201).json(record);
 });
 
@@ -139,13 +217,30 @@ router.put('/admin/content/:id', async (request, response) => {
   if (!/^\d+$/.test(request.params.id)) {
     return response.status(400).json({ error: 'Content id is invalid' });
   }
-  const item = cleanItem(request.body);
-  if (!item) return response.status(400).json({ error: 'Content fields are invalid' });
   const contentRef = getDocument('site_content', request.params.id);
   const existing = await contentRef.get();
   if (!existing.exists) return response.status(404).json({ error: 'Content item not found' });
+  const previous = existing.data();
+  const image = await resolveImageFields(request.body, request.auth.sub, previous, request.params.id);
+  if (image.error) return response.status(400).json({ error: image.error });
+  const item = cleanItem({ ...request.body, ...image.fields });
+  if (!item) return response.status(400).json({ error: 'Content fields are invalid' });
+  const previousAssetId = previous.image_asset_id;
+  if (image.asset) await saveContentImageAsset(image.asset, request.params.id, request.auth.sub);
   const record = { ...existing.data(), ...item, page_key: item.page, updated_by: Number(request.auth.sub), updated_at: new Date() };
-  await contentRef.set(record);
+  try {
+    await contentRef.set(record);
+  } catch (error) {
+    if (image.asset && Number(image.asset.id) !== Number(previousAssetId)) {
+      await cleanupUpload(image.asset.id).catch((cleanupError) => {
+        console.error('[uploads] Content image rollback pending:', cleanupError.code);
+      });
+    }
+    throw error;
+  }
+  if (previousAssetId && Number(previousAssetId) !== Number(item.image_asset_id)) {
+    await cleanupUpload(previousAssetId).catch((error) => console.error('[uploads] Replaced content image cleanup pending:', error.code));
+  }
   response.json(record);
 });
 
@@ -157,19 +252,20 @@ router.delete('/admin/content/:id', async (request, response) => {
   const existing = await contentRef.get();
   if (!existing.exists) return response.status(404).json({ error: 'Content item not found' });
   await contentRef.delete();
+  if (existing.get('image_asset_id')) {
+    await cleanupUpload(existing.get('image_asset_id')).catch((error) => console.error('[uploads] Deleted content image cleanup pending:', error.code));
+  }
   response.status(204).end();
 });
 
-router.post('/admin/uploads', requireAuth, requireStaff, upload.single('image'), async (request, response) => {
+router.post('/admin/uploads', requireAuth, requireStaff, upload, async (request, response) => {
   if (!request.file) return response.status(400).json({ error: 'Choose an image to upload' });
-  const type = fileTypes[request.file.mimetype];
-  if (!type || !type.signature(request.file.buffer)) {
-    return response.status(415).json({ error: 'Upload a valid JPEG, PNG, WebP, or GIF image' });
-  }
-  await fs.mkdir(config.uploadDirectory, { recursive: true });
-  const filename = `${crypto.randomUUID()}.${type.extension}`;
-  await fs.writeFile(path.join(config.uploadDirectory, filename), request.file.buffer, { flag: 'wx' });
-  response.status(201).json({ image_url: `/api/media/${filename}` });
+  const asset = await trackUpload(request.file, {
+    scope: 'content-image',
+    ownerUserId: request.auth.sub,
+    uploadedBy: request.auth.sub
+  });
+  response.status(201).json({ ...publicUploadFields(asset), image_url: asset.secure_url });
 });
 
 router.get('/media/:filename', async (request, response) => {
@@ -182,6 +278,38 @@ router.get('/media/:filename', async (request, response) => {
   response.sendFile(request.params.filename, { root: config.uploadDirectory }, (error) => {
     if (error && !response.headersSent) response.status(error.statusCode || 404).end();
   });
+});
+
+router.delete('/admin/uploads/:assetId', requireAuth, requireStaff, async (request, response) => {
+  if (!/^\d+$/.test(request.params.assetId)) return response.status(400).json({ error: 'Upload id is invalid' });
+  const result = await discardStagedUpload(request.params.assetId, request.auth.sub);
+  if (result.error) return response.status(404).json({ error: result.error });
+  response.json({ deleted: Boolean(result.deleted) });
+});
+
+router.get('/admin/uploads/cleanup-failures', requireAuth, requireStaff, async (_request, response) => {
+  const [pending, staged] = await Promise.all([
+    listDocuments('uploaded_assets', {
+      filters: [['status', '==', 'cleanup_pending']], orderBy: [['created_at', 'desc']], limit: 100
+    }),
+    listDocuments('uploaded_assets', { filters: [['status', '==', 'staged']], limit: 5000 })
+  ]);
+  const staleBefore = Date.now() - 24 * 60 * 60 * 1000;
+  const staleUploads = staged.filter((upload) => {
+    const createdAt = upload.created_at instanceof Date ? upload.created_at.getTime() : new Date(upload.created_at).getTime();
+    return Number.isFinite(createdAt) && createdAt < staleBefore;
+  }).map((upload) => ({ ...upload, status: 'staged (unused for 24+ hours)' }));
+  const uploads = [...pending, ...staleUploads]
+    .sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at))
+    .slice(0, 100);
+  response.json({ uploads: uploads.map(({ id, scope, status, created_at, updated_at }) => ({ id, scope, status, created_at, updated_at })) });
+});
+
+router.post('/admin/uploads/:assetId/retry-delete', requireAuth, requireStaff, async (request, response) => {
+  if (!/^\d+$/.test(request.params.assetId)) return response.status(400).json({ error: 'Upload id is invalid' });
+  const result = await cleanupUpload(request.params.assetId);
+  if (result.referenced) return response.status(409).json({ error: 'This file is still in use and was not deleted' });
+  response.json({ deleted: Boolean(result.deleted) });
 });
 
 module.exports = router;

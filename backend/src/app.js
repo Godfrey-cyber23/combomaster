@@ -12,6 +12,8 @@ const contentRoutes = require('./routes/content');
 const paymentRoutes = require('./routes/payments');
 const subscriptionRoutes = require('./routes/subscriptions');
 const publicRoutes = require('./routes/public');
+const adminCommsRoutes = require('./routes/admin-comms');
+const adminOpsRoutes = require('./routes/admin-ops');
 
 const app = express();
 const publicDirectory = path.resolve(__dirname, '../../frontend/public');
@@ -141,6 +143,8 @@ app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/public', publicRoutes);  
 app.use('/api', contentRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/admin', adminCommsRoutes);
+app.use('/api/admin', adminOpsRoutes);
 
 
 /* ═══════════════════════════════════════════════════════
@@ -189,7 +193,7 @@ app.use((error, request, response, _next) => {
   if (error instanceof multer.MulterError) {
     const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
     return response.status(status).json({
-      error: status === 413 ? 'File must be 10 MB or smaller' : 'File upload is invalid',
+      error: status === 413 ? 'The file exceeds the size limit for this upload.' : 'File upload is invalid',
     });
   }
 
@@ -207,8 +211,8 @@ app.use((error, request, response, _next) => {
   if (error.type === 'entity.parse.failed') {
     return response.status(400).json({ error: 'Request body must contain valid JSON' });
   }
-  if (error.status === 503) {
-    return response.status(503).json({ error: error.message });
+  if (['UPLOAD_VALIDATION_FAILED', 'CLOUDINARY_NOT_CONFIGURED', 'CLOUDINARY_UPLOAD_FAILED', 'CLOUDINARY_DELETE_FAILED'].includes(error.code)) {
+    return response.status(error.status || 500).json({ error: error.message });
   }
 
   return response.status(500).json({

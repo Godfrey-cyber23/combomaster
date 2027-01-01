@@ -116,9 +116,10 @@ dashboard's menu control to reveal the same sections.
 
 ### Profile & Overview
 
-Review the profile summary, recent activity, and notifications. Dashboard
-activity is a convenience view, not an accounting statement or complete
-lifetime record.
+Review your profile, membership, upcoming booking, recent activity, and
+weekday-specific plan information. Overview cards only show details that are
+present in your saved account records. If your assigned plan is not scheduled
+by weekday, the dashboard will not guess which session is today's workout.
 
 ### Notification centre
 
@@ -142,24 +143,39 @@ service.
 
 ### Meal Plans
 
-View a plan assigned by a coach when one is available. You can manually log a
-meal and calories and remove a meal log. Meal logs are records you enter; they
-are not clinical advice. If an assigned plan is missing or looks outdated,
-contact your coach rather than creating duplicate records.
+View a plan assigned by a coach when one is available. Use **Log** beside a
+planned meal to record that specific meal; known calories are included and
+unknown nutrition values are left blank. You can also log a custom meal and
+remove meal logs. Today's total uses only meal entries recorded today. Meal
+logs are records you enter; they are not clinical advice. If an assigned plan
+is missing or looks outdated, contact your coach rather than creating
+duplicate records.
 
 ### Workout Plans
 
-View assigned workouts when available, mark a workout complete, or add a
-workout entry. You can remove a workout log. The current assignment/catalog
-connection may be incomplete; if your coach says a plan was assigned but it
-does not appear, ask the coach/admin to verify it.
+View assigned workouts when available. Choose **Log this workout** to record
+the actual duration, exercise sets and repetitions, optional weights, and
+personal notes. The plan's targets are shown for reference; they are not
+pre-filled as completed results. You can also record a custom workout and
+remove a workout log. If your coach says a plan was assigned but it does not
+appear, ask the coach/admin to verify the assignment.
+
+### Goals & Weekly Report
+
+Add a measurable goal with a target, unit, optional due date, and starting
+progress. Use **Update progress** as you move toward it; reaching the target
+marks it complete. The last-seven-days report counts saved workouts, active
+training days, progress entries, completed goals, and coach messages. Missed
+workouts are not counted because workout plans do not currently contain
+dated schedules.
 
 ### Progress Tracking
 
-Record a weight entry and optionally upload a progress photo. The dashboard
-shows recent entries and a chart. Progress photos are private, authenticated
-uploads; sign in to view them. Use **Replace photo** or remove options where
-shown. Do not use the progress feature for urgent medical advice.
+Record weight, optional body-fat percentage, waist/chest/hip/arm/thigh
+measurements, and a note. You can also upload a progress photo. The dashboard
+shows recent entries and a weight chart. Progress photos are private,
+authenticated uploads; sign in to view them. Use **Replace photo** or remove
+options where shown. Do not use the progress feature for urgent medical advice.
 
 ### Payments
 
@@ -186,10 +202,9 @@ them and the channel is appropriate.
 
 ### Achievements
 
-Achievements summarize logged activity. Some displayed totals are calculated
-from a capped set of recent dashboard records (up to 20 workout/meal entries
-and 30 progress entries), so high lifetime milestones may not reflect all
-historical activity.
+The dashboard does not award badges yet because it has no coach-verification
+step for member-reported activity. This section says so rather than treating a
+self-entered workout or goal as a verified achievement.
 
 ### Settings
 

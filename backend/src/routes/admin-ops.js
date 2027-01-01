@@ -695,11 +695,12 @@ router.get('/clients/:id/export', async (request, response) => {
   const userSnap = await getDocument('users', userId).get();
   if (!userSnap.exists || userSnap.get('role') !== 'client') return response.status(404).json({ error: 'Client not found' });
 
-  const [profile, meals, workouts, progress, bookings, messages, attachments, notes, assignments, consent, orders, subs] = await Promise.all([
+  const [profile, meals, workouts, progress, goals, bookings, messages, attachments, notes, assignments, consent, orders, subs] = await Promise.all([
     getDocument('client_profiles', userId).get(),
     listDocuments('meal_logs', { filters: [['user_id', '==', userId]], limit: 1000 }),
     listDocuments('workout_logs', { filters: [['user_id', '==', userId]], limit: 1000 }),
     listDocuments('progress_entries', { filters: [['user_id', '==', userId]], limit: 1000 }),
+    listDocuments('fitness_goals', { filters: [['user_id', '==', userId]], limit: 500 }),
     listDocuments('bookings', { filters: [['user_id', '==', userId]], limit: 500 }),
     listDocuments('messages', { filters: [['user_id', '==', userId]], limit: 1000 }),
     listDocuments('message_attachments', { filters: [['user_id', '==', userId]], limit: 1000 }),
@@ -718,6 +719,7 @@ router.get('/clients/:id/export', async (request, response) => {
     meals: normalizeArray(meals),
     workouts: normalizeArray(workouts),
     progress: normalizeArray(progress),
+    goals: normalizeArray(goals),
     bookings: normalizeArray(bookings),
     messages: normalizeArray(messages),
     attachments: normalizeArray(attachments),

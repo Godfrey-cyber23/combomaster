@@ -10,6 +10,15 @@ const { attachUpload, cleanupUpload, privateDownloadUrl, publicUploadFields, tra
 const { createUploadMiddleware } = require('../services/upload-policy');
 const { clearChatForUser } = require('../services/chat-cleanup');
 const {
+  adaptPlanForMember,
+  createMemberRecordIdempotently,
+  isIdempotencyKey,
+  summarizeWeeklyActivity,
+  validateGoalInput,
+  validateProgressInput,
+  validateWorkoutInput
+} = require('../services/member-fitness');
+const {
   notifyAdminsSafely,
   notifyUserSafely,
   registerNotificationRoutes
@@ -17,7 +26,7 @@ const {
 
 const router = express.Router();
 router.use(requireAuth, requireRole('client'));
-router.use(['/meals', '/workouts', '/progress', '/bookings', '/plans', '/checkins', '/messages'], requireMembership);
+router.use(['/meals', '/workouts', '/progress', '/bookings', '/plans', '/checkins', '/messages', '/goals', '/weekly-summary'], requireMembership);
 
 /* ═══════════════════════════════════════════════════════
    FILE UPLOADS (attachments)
@@ -99,6 +108,7 @@ const parseTimestamp = (value) => {
    ============================================================ */
 router.get('/dashboard', async (request, response) => {
   const userId = Number(request.auth.sub);
+  const streakFrom = new Date(Date.now() - 366 * 24 * 60 * 60 * 1000);
   const [
   userSnapshot,
   profileSnapshot,
@@ -106,6 +116,7 @@ router.get('/dashboard', async (request, response) => {
   progress,
   meals,
   workouts,
+  streakWorkouts,
   bookings,
   messages
 ] = await Promise.all([
@@ -115,26 +126,37 @@ router.get('/dashboard', async (request, response) => {
   listDocuments('progress_entries', {
     filters: [['user_id', '==', userId]],
     orderBy: [['recorded_at', 'desc']],
+    serverOrderBy: true,
     limit: 30
   }),
   listDocuments('meal_logs', {
     filters: [['user_id', '==', userId]],
     orderBy: [['logged_at', 'desc']],
-    limit: 20
+    serverOrderBy: true,
+    limit: 100
   }),
   listDocuments('workout_logs', {
     filters: [['user_id', '==', userId]],
     orderBy: [['completed_at', 'desc']],
-    limit: 20
+    serverOrderBy: true,
+    limit: 100
+  }),
+  listDocuments('workout_logs', {
+    filters: [['user_id', '==', userId], ['completed_at', '>=', streakFrom]],
+    orderBy: [['completed_at', 'desc']],
+    serverOrderBy: true,
+    limit: 400
   }),
   listDocuments('bookings', {
     filters: [['user_id', '==', userId]],
     orderBy: [['requested_at', 'desc']],
+    serverOrderBy: true,
     limit: 20
   }),
   listDocuments('messages', {
     filters: [['user_id', '==', userId]],
     orderBy: [['created_at', 'desc']],
+    serverOrderBy: true,
     limit: 50
   })
 ]);
@@ -143,7 +165,7 @@ const user = userSnapshot.exists ? userSnapshot.data() : {};
 const profile = profileSnapshot.exists ? profileSnapshot.data() : {};
   // streak calculation — fixed to use parseTimestamp
   const workoutDays = new Set(
-    workouts
+    streakWorkouts
       .map(w => parseTimestamp(w.completed_at))
       .filter(d => d && !Number.isNaN(d.getTime()))
       .map(d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`)
@@ -163,14 +185,6 @@ const profile = profileSnapshot.exists ? profileSnapshot.data() : {};
     }
   }
 
-  const achievements = [
-    { icon: 'flame',  name: '7-Day Streak',       desc: 'Train 7 days in a row', progress: Math.min(streak, 7), target: 7 },
-    { icon: 'trophy', name: 'Iron Warrior',       desc: '50 workouts completed', progress: workouts.length,       target: 50 },
-    { icon: 'apple',  name: 'Nutrition Master',   desc: 'Log 30 meals',          progress: meals.length,          target: 30 },
-    { icon: 'scale',  name: 'Consistent Tracker', desc: 'Log 10 weigh-ins',      progress: progress.length,       target: 10 }
-  ];
-  const badges = achievements.filter(a => a.progress >= a.target).length;
-
   response.json({
     profile: {
       name: profile.name || user.name || null,
@@ -188,12 +202,10 @@ const profile = profileSnapshot.exists ? profileSnapshot.data() : {};
     stats: {
       latestWeightKg: progress[0]?.weight_kg ?? null,
       latestBodyFatPercent: progress[0]?.body_fat_percent ?? null,
-      workoutCount: workouts.length,
       mealCount: meals.length,
-      streak,
-      badges
+      streak
     },
-    achievements: { items: achievements }
+    achievements: { items: [] }
   });
 });
 
@@ -206,16 +218,19 @@ router.get('/payments', async (request, response) => {
     listDocuments('subscription_payments', {
       filters: [['user_id', '==', userId]],
       orderBy: [['created_at', 'desc']],
+      serverOrderBy: true,
       limit: 100
     }),
     listDocuments('subscriptions', {
       filters: [['user_id', '==', userId]],
       orderBy: [['created_at', 'desc']],
+      serverOrderBy: true,
       limit: 100
     }),
     email ? listDocuments('shop_orders', {
       filters: [['customer_email', '==', email]],
       orderBy: [['created_at', 'desc']],
+      serverOrderBy: true,
       limit: 100
     }) : Promise.resolve([])
   ]);
@@ -437,6 +452,7 @@ router.get('/meals', async (request, response) => {
   const meals = await listDocuments('meal_logs', {
     filters: [['user_id', '==', Number(request.auth.sub)]],
     orderBy: [['logged_at', 'desc']],
+    serverOrderBy: true,
     limit: 50
   });
   response.json({ meals: normalizeArray(meals) });
@@ -516,29 +532,30 @@ router.get('/workouts', async (request, response) => {
   const workouts = await listDocuments('workout_logs', {
     filters: [['user_id', '==', Number(request.auth.sub)]],
     orderBy: [['completed_at', 'desc']],
+    serverOrderBy: true,
     limit: 50
   });
   response.json({ workouts: normalizeArray(workouts) });
 });
 
 router.post('/workouts', async (request, response) => {
-  const body = request.body || {};
-  const name = typeof body.workout_name === 'string' ? body.workout_name.trim() : '';
-  if (typeof body.duration_minutes !== 'number' && typeof body.duration_minutes !== 'string') {
-    return response.status(400).json({ error: 'Workout name and duration are invalid' });
+  const parsed = validateWorkoutInput(request.body);
+  if (parsed.error) return response.status(400).json({ error: parsed.error });
+  const userId = Number(request.auth.sub);
+  const idempotencyKey = request.body?.idempotency_key;
+  if (!isIdempotencyKey(idempotencyKey)) {
+    return response.status(400).json({ error: 'A valid workout request key is required.' });
   }
-  const duration = Number(body.duration_minutes);
-  if (!name || name.length > 120 || !Number.isInteger(duration) || duration < 1 || duration > 1440) {
-    return response.status(400).json({ error: 'Workout name and duration are invalid' });
-  }
+  const ref = getDocument('workout_logs', `client-${userId}-${idempotencyKey}`);
   const workout = {
-    id: await allocateId('workout_logs'),
-    user_id: Number(request.auth.sub),
-    workout_name: name, duration_minutes: duration,
+    id: ref.id,
+    user_id: userId,
+    ...parsed.value,
     completed_at: new Date()
   };
-  await getCollection('workout_logs').doc(String(workout.id)).create(workout);
-  return response.status(201).json(normalizeTimestamps(workout));
+  const result = await createMemberRecordIdempotently(getFirestore(), ref, workout, userId);
+  if (result.error) return response.status(409).json({ error: result.error });
+  return response.status(result.created ? 201 : 200).json(normalizeTimestamps(result.record));
 });
 
 router.patch('/workouts/:id', async (request, response) => {
@@ -585,6 +602,7 @@ router.get('/progress', async (request, response) => {
   const progress = await listDocuments('progress_entries', {
     filters: [['user_id', '==', Number(request.auth.sub)]],
     orderBy: [['recorded_at', 'desc']],
+    serverOrderBy: true,
     limit: 60
   });
   response.json({ progress: normalizeArray(progress).map(safeProgressEntry) });
@@ -657,21 +675,8 @@ router.delete('/progress/:id/photo', async (request, response) => {
 });
 
 router.post('/progress', progressPhotoUpload, async (request, response) => {
-  const body = request.body || {};
-  if ((typeof body.weight_kg !== 'number' && typeof body.weight_kg !== 'string') ||
-      (body.body_fat_percent !== undefined && body.body_fat_percent !== null && body.body_fat_percent !== '' &&
-        typeof body.body_fat_percent !== 'number' && typeof body.body_fat_percent !== 'string')) {
-    return response.status(400).json({ error: 'Progress values are invalid' });
-  }
-  const weight = Number(body.weight_kg);
-  const bodyFat = body.body_fat_percent === undefined || body.body_fat_percent === null || body.body_fat_percent === ''
-    ? null : Number(body.body_fat_percent);
-  const note = typeof body.note === 'string' ? body.note.trim() : null;
-  if (!Number.isFinite(weight) || weight < 20 || weight > 500 ||
-      (bodyFat !== null && (!Number.isFinite(bodyFat) || bodyFat < 1 || bodyFat > 80)) ||
-      (note && note.length > 500)) {
-    return response.status(400).json({ error: 'Progress values are invalid' });
-  }
+  const parsed = validateProgressInput(request.body);
+  if (parsed.error) return response.status(400).json({ error: parsed.error });
   let photoAsset = null;
   if (request.file) {
     photoAsset = await trackUpload(request.file, {
@@ -683,7 +688,7 @@ router.post('/progress', progressPhotoUpload, async (request, response) => {
   const progress = {
     id: await allocateId('progress_entries'),
     user_id: Number(request.auth.sub),
-    weight_kg: weight, body_fat_percent: bodyFat, note: note || null,
+    ...parsed.value,
     photo_asset_id: photoAsset?.id || null,
     photo_public_id: photoAsset?.public_id || null,
     photo_secure_url: photoAsset?.secure_url || null,
@@ -721,6 +726,7 @@ router.get('/bookings', async (request, response) => {
   const bookings = await listDocuments('bookings', {
     filters: [['user_id', '==', Number(request.auth.sub)]],
     orderBy: [['requested_at', 'desc']],
+    serverOrderBy: true,
     limit: 50
   });
   response.json({ bookings: normalizeArray(bookings) });
@@ -872,6 +878,7 @@ router.get('/messages', async (request, response) => {
   const messages = await listDocuments('messages', {
     filters: [['user_id', '==', userId]],
     orderBy: [['created_at', 'asc']],
+    serverOrderBy: true,
     limit: 200
   });
 
@@ -1097,16 +1104,138 @@ router.get('/plans', async (request, response) => {
   const userId = Number(request.auth.sub);
   const userSnap = await getDocument('users', userId).get();
   if (!userSnap.exists) return response.status(401).json({ error: 'Account not found' });
-  const mealPlanId = userSnap.get('meal_plan_id') || null;
-  const workoutPlanId = userSnap.get('workout_plan_id') || null;
-  const [mealPlanSnap, workoutPlanSnap] = await Promise.all([
-    mealPlanId ? getDocument('meal_plans', mealPlanId).get() : null,
-    workoutPlanId ? getDocument('workout_plans', workoutPlanId).get() : null
+  const assignments = await listDocuments('plan_assignments', {
+    filters: [['user_id', '==', userId]],
+    limit: 100
+  });
+  const activeAssignment = (planType) => assignments
+    .filter((assignment) => assignment.is_active === true && assignment.plan_type === planType)
+    .sort((a, b) => (parseTimestamp(b.assigned_at)?.getTime() || 0) -
+      (parseTimestamp(a.assigned_at)?.getTime() || 0))[0];
+  const resolvePlan = async (planType, legacyCollection) => {
+    const assignment = activeAssignment(planType);
+    const planId = assignment?.plan_id ||
+      userSnap.get(planType === 'meal' ? 'meal_plan_id' : 'workout_plan_id');
+    if (!planId) return null;
+
+    const catalogPlan = await getDocument('plans', planId).get();
+    if (catalogPlan.exists && catalogPlan.get('type') === planType) {
+      return adaptPlanForMember(
+        normalizeTimestamps({ id: catalogPlan.id, ...catalogPlan.data() }),
+        planType
+      );
+    }
+
+    const legacyPlan = await getDocument(legacyCollection, planId).get();
+    return legacyPlan.exists
+      ? normalizeTimestamps({ id: legacyPlan.id, ...legacyPlan.data() })
+      : null;
+  };
+  const [mealPlan, workoutPlan] = await Promise.all([
+    resolvePlan('meal', 'meal_plans'),
+    resolvePlan('workout', 'workout_plans')
   ]);
   response.json({
-    mealPlan: mealPlanSnap && mealPlanSnap.exists ? normalizeTimestamps({ id: mealPlanSnap.id, ...mealPlanSnap.data() }) : null,
-    workoutPlan: workoutPlanSnap && workoutPlanSnap.exists ? normalizeTimestamps({ id: workoutPlanSnap.id, ...workoutPlanSnap.data() }) : null
+    mealPlan,
+    workoutPlan
   });
+});
+
+router.get('/goals', async (request, response) => {
+  const goals = await listDocuments('fitness_goals', {
+    filters: [['user_id', '==', Number(request.auth.sub)]],
+    orderBy: [['created_at', 'desc']],
+    serverOrderBy: true,
+    limit: 100
+  });
+  response.setHeader('Cache-Control', 'no-store');
+  response.json({ goals: normalizeArray(goals) });
+});
+
+router.post('/goals', async (request, response) => {
+  const parsed = validateGoalInput(request.body);
+  if (parsed.error) return response.status(400).json({ error: parsed.error });
+  const userId = Number(request.auth.sub);
+  const idempotencyKey = request.body?.idempotency_key;
+  if (!isIdempotencyKey(idempotencyKey)) {
+    return response.status(400).json({ error: 'A valid goal request key is required.' });
+  }
+  const ref = getDocument('fitness_goals', `client-${userId}-${idempotencyKey}`);
+  const now = new Date();
+  const goal = {
+    id: ref.id,
+    user_id: userId,
+    ...parsed.value,
+    created_at: now,
+    updated_at: now,
+    completed_at: parsed.value.status === 'completed' ? now : null
+  };
+  const result = await createMemberRecordIdempotently(getFirestore(), ref, goal, userId);
+  if (result.error) return response.status(409).json({ error: result.error });
+  response.status(result.created ? 201 : 200).json({ goal: normalizeTimestamps(result.record) });
+});
+
+router.patch('/goals/:id', async (request, response) => {
+  const ref = getDocument('fitness_goals', request.params.id);
+  const snapshot = await ref.get();
+  if (!snapshot.exists || Number(snapshot.get('user_id')) !== Number(request.auth.sub)) {
+    return response.status(404).json({ error: 'Goal not found.' });
+  }
+  if (!request.body || !Object.keys(request.body).length) {
+    return response.status(400).json({ error: 'Provide at least one goal value to update.' });
+  }
+  const parsed = validateGoalInput(request.body, snapshot.data());
+  if (parsed.error) return response.status(400).json({ error: parsed.error });
+  const current = snapshot.data();
+  const now = new Date();
+  const updates = {
+    ...parsed.value,
+    updated_at: now,
+    completed_at: parsed.value.status === 'completed'
+      ? current.completed_at || now
+      : null
+  };
+  await ref.set(updates, { merge: true });
+  response.json({ goal: normalizeTimestamps({ id: snapshot.id, ...current, ...updates }) });
+});
+
+router.delete('/goals/:id', async (request, response) => {
+  const ref = getDocument('fitness_goals', request.params.id);
+  const snapshot = await ref.get();
+  if (!snapshot.exists || Number(snapshot.get('user_id')) !== Number(request.auth.sub)) {
+    return response.status(404).json({ error: 'Goal not found.' });
+  }
+  await ref.delete();
+  response.status(204).end();
+});
+
+router.get('/weekly-summary', async (request, response) => {
+  const userId = Number(request.auth.sub);
+  const end = new Date();
+  const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const [workouts, progress, goals, messages] = await Promise.all([
+    listDocuments('workout_logs', {
+      filters: [['user_id', '==', userId], ['completed_at', '>=', start]],
+      orderBy: [['completed_at', 'desc']],
+      serverOrderBy: true,
+      limit: 500
+    }),
+    listDocuments('progress_entries', {
+      filters: [['user_id', '==', userId], ['recorded_at', '>=', start]],
+      orderBy: [['recorded_at', 'desc']],
+      serverOrderBy: true,
+      limit: 500
+    }),
+    listDocuments('fitness_goals', { filters: [['user_id', '==', userId]], limit: 500 }),
+    listDocuments('messages', {
+      filters: [['user_id', '==', userId], ['created_at', '>=', start]],
+      orderBy: [['created_at', 'desc']],
+      serverOrderBy: true,
+      limit: 500
+    })
+  ]);
+  response.setHeader('Cache-Control', 'no-store');
+  response.json(summarizeWeeklyActivity({ workouts, progress, goals, messages, userId, start, end }));
 });
 
 /* ============================================================

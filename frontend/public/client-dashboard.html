@@ -1722,6 +1722,8 @@
           class="w-5 h-5"></i><span>Workout Plans</span></a>
       <a href="#" class="sidebar-link" data-section="progress-tracking"><i data-lucide="trending-up"
           class="w-5 h-5"></i><span>Progress Tracking</span></a>
+      <a href="#" class="sidebar-link" data-section="goals"><i data-lucide="target"
+          class="w-5 h-5"></i><span>Goals &amp; Weekly Report</span></a>
       <a href="#" class="sidebar-link" data-section="payments"><i data-lucide="credit-card"
           class="w-5 h-5"></i><span>Payments</span></a>
       <a href="#" class="sidebar-link" data-section="bookings"><i data-lucide="calendar"
@@ -1811,17 +1813,36 @@
           <div class="stat-card stat-purple">
             <div class="flex items-center gap-3 mb-2">
               <div class="stat-ico"><i data-lucide="flame" class="w-5 h-5"></i></div>
-              <p class="stat-label">Workout Streak</p>
+              <p class="stat-label">Logged Workout Streak</p>
             </div>
             <p class="stat-val" id="statStreak">—</p>
           </div>
           <div class="stat-card stat-cyan">
             <div class="flex items-center gap-3 mb-2">
-              <div class="stat-ico"><i data-lucide="award" class="w-5 h-5"></i></div>
-              <p class="stat-label">Achievements</p>
+              <div class="stat-ico"><i data-lucide="activity" class="w-5 h-5"></i></div>
+              <p class="stat-label">Workouts This Week</p>
             </div>
-            <p class="stat-val" id="statBadges">—</p>
+            <p class="stat-val" id="statWeeklyWorkouts">—</p>
           </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <article class="glass-card p-4">
+            <p class="text-xs uppercase tracking-wide" style="color:var(--text-muted)">Membership</p>
+            <div id="overviewMembership" class="mt-2 text-sm" aria-live="polite"></div>
+          </article>
+          <article class="glass-card p-4">
+            <p class="text-xs uppercase tracking-wide" style="color:var(--text-muted)">Next booking</p>
+            <div id="overviewBooking" class="mt-2 text-sm" aria-live="polite"></div>
+          </article>
+          <article class="glass-card p-4">
+            <p class="text-xs uppercase tracking-wide" style="color:var(--text-muted)">Today's assigned plan</p>
+            <div id="overviewTodayPlan" class="mt-2 text-sm" aria-live="polite"></div>
+          </article>
+          <article class="glass-card p-4">
+            <p class="text-xs uppercase tracking-wide" style="color:var(--text-muted)">Fitness goal</p>
+            <div id="overviewGoal" class="mt-2 text-sm" aria-live="polite"></div>
+          </article>
         </div>
 
         <div class="glass-card p-5">
@@ -1860,7 +1881,7 @@
       <!-- ============ WORKOUT PLANS ============ -->
       <div id="workoutPlansView" class="view-pane space-y-5">
         <div class="flex flex-wrap justify-between items-center gap-3">
-          <h1 class="font-display text-2xl font-semibold">Weekly Workout Plan</h1>
+          <h1 class="font-display text-2xl font-semibold">Assigned Workout Plan</h1>
           <button class="btn-gold text-sm px-4 py-2 rounded-xl" onclick="openLogWorkoutModal()">+ Log Workout</button>
         </div>
 
@@ -2050,6 +2071,32 @@
         <div id="achievementsGrid" class="grid sm:grid-cols-2 gap-4"></div>
       </div>
 
+      <!-- ============ GOALS & WEEKLY REPORT ============ -->
+      <div id="goalsView" class="view-pane space-y-5">
+        <div>
+          <h1 class="font-display text-2xl font-semibold">Goals &amp; Weekly Report</h1>
+          <p class="text-sm mt-1" style="color:var(--text-muted)">Track measurable targets and review activity recorded in the last seven days.</p>
+        </div>
+        <section class="glass-card p-5" aria-labelledby="weeklyReportHeading">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+            <h2 id="weeklyReportHeading" class="font-semibold">Your last seven days</h2>
+            <span id="weeklyReportRange" class="text-xs" style="color:var(--text-muted)"></span>
+          </div>
+          <div id="weeklyReportPanel" class="grid sm:grid-cols-2 xl:grid-cols-5 gap-3" role="status" aria-live="polite"></div>
+          <p class="text-xs mt-4" style="color:var(--text-muted)">Missed sessions are not counted because assigned workout plans do not currently store dated schedules.</p>
+        </section>
+        <section class="space-y-3" aria-labelledby="fitnessGoalsHeading">
+          <div class="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h2 id="fitnessGoalsHeading" class="font-semibold">My fitness goals</h2>
+              <p class="text-xs mt-1" style="color:var(--text-muted)">Progress is saved to your member account.</p>
+            </div>
+            <button type="button" class="btn-gold px-4 py-2 rounded-xl text-sm" onclick="openCreateGoalModal()">Add a goal</button>
+          </div>
+          <div id="fitnessGoalsList" class="grid md:grid-cols-2 gap-4" aria-live="polite"></div>
+        </section>
+      </div>
+
       <!-- ============ SETTINGS ============ -->
       <div id="settingsView" class="view-pane space-y-5">
         <div>
@@ -2195,9 +2242,11 @@
         user: null,
         subscription: null,
         profile: { name: '', email: '', height_cm: null },
-        stats: { latestWeightKg: null, latestBodyFatPercent: null, streak: 0, badges: 0 },
+        stats: { latestWeightKg: null, latestBodyFatPercent: null, streak: 0 },
         meals: [], workouts: [], progress: [], messages: [], bookings: [], achievements: [],
+        goals: [], weeklyReport: null,
         mealPlan: null, workoutPlan: null,
+        planLoadError: null,
         charts: { activity: null, weight: null },
         refreshTimer: null,
         booted: false
@@ -2603,6 +2652,15 @@
       function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
       function fmtDate(d) { try { return new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); } catch (_) { return ''; } }
       function fmtTime(d) { try { return new Date(d).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } }
+      function createIdempotencyKey() {
+        if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('');
+        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+      }
 
       /* ═══════════════════════════════════════════════════════
          TOAST NOTIFICATION SYSTEM
@@ -2774,12 +2832,14 @@
       const SECTION_TITLES = {
         'profile-overview': 'Profile & Overview', 'meal-plans': 'Meal Plans',
         'workout-plans': 'Workout Plans', 'progress-tracking': 'Progress Tracking',
+        'goals': 'Goals & Weekly Report',
         'payments': 'Payments', 'bookings': 'Bookings', 'messages': 'Messages',
         'achievements': 'Achievements', 'settings': 'Account & Privacy'
       };
       const SECTION_VIEW_MAP = {
         'profile-overview': 'profileOverviewView', 'meal-plans': 'mealPlansView',
         'workout-plans': 'workoutPlansView', 'progress-tracking': 'progressTrackingView',
+        'goals': 'goalsView',
         'payments': 'paymentsView', 'bookings': 'bookingsView', 'messages': 'messagesView',
         'achievements': 'achievementsView', 'settings': 'settingsView'
       };
@@ -2802,6 +2862,7 @@
           });
         }
         if (section === 'payments') { loadInvoices(); }
+        if (section === 'goals') { loadGoalsAndWeeklyReport(); }
         if (section === 'settings') {
           loadNotificationPreferences();
           loadAccountDeletionRequirements();
@@ -2937,10 +2998,17 @@
       async function loadPlans() {
         try {
           const { mealPlan, workoutPlan } = await apiCall('/client/plans');
+          state.planLoadError = null;
           state.mealPlan = mealPlan || null;
           state.workoutPlan = workoutPlan || null;
           renderAssignedPlans();
-        } catch (_) { /* plans optional */ }
+          renderOverviewCards();
+        } catch (error) {
+          state.planLoadError = error.message || 'Assigned plans could not be loaded.';
+          renderAssignedPlans();
+          renderOverviewCards();
+          if (!error.handled) toast(state.planLoadError, 'error');
+        }
       }
 
       function applyDashboardData(data) {
@@ -2961,6 +3029,7 @@
         updateStatsCards();
         renderRecentFeed();
         renderActivityChart();
+        renderOverviewCards();
         renderMeals();
         renderWorkouts();
         renderWeightChart();
@@ -3056,13 +3125,82 @@
       }
 
       function updateStatsCards() {
-        const { latestWeightKg, latestBodyFatPercent, streak, badges } = state.stats;
+        const { latestWeightKg, latestBodyFatPercent, streak } = state.stats;
         $('statWeight').innerHTML = latestWeightKg != null
           ? `${latestWeightKg} <small>kg</small>` : '<span style="opacity:.4">—</span>';
         $('statBodyfat').innerHTML = latestBodyFatPercent != null
           ? `${latestBodyFatPercent}<small>%</small>` : '<span style="opacity:.4">—</span>';
         $('statStreak').innerHTML = `${streak ?? 0}<small>d</small>`;
-        $('statBadges').textContent = badges ?? state.achievements.length ?? 0;
+        $('statWeeklyWorkouts').textContent = state.weeklyReport?.completed_workouts ?? 0;
+      }
+
+      function renderOverviewCards() {
+        const membershipHost = $('overviewMembership');
+        const subscription = state.subscription;
+        const status = subscription?.status || state.user?.membership_status;
+        const planName = subscription?.plan_name || state.user?.membership_plan;
+        const expiry = subscription?.current_period_end || state.user?.membership_expires_at;
+        if (membershipHost) {
+          membershipHost.innerHTML = status
+            ? `<p class="font-semibold capitalize">${esc(String(status).replaceAll('_', ' '))}</p>
+               <p class="text-xs mt-1" style="color:var(--text-muted)">${esc(planName || 'Membership')}${expiry ? ` · Ends ${esc(fmtDate(expiry))}` : ''}</p>
+               <a href="#" class="text-xs text-gold underline mt-2 inline-block" data-section-link="payments">Manage membership</a>`
+            : `<p style="color:var(--text-muted)">No membership details are available.</p>
+               <a href="#" class="text-xs text-gold underline mt-2 inline-block" data-section-link="payments">View membership options</a>`;
+        }
+
+        const bookingHost = $('overviewBooking');
+        if (bookingHost) {
+          const nextBooking = state.bookings
+            .filter((booking) => ['approved', 'pending'].includes(String(booking.status).toLowerCase()) &&
+              new Date(booking.requested_at).getTime() >= Date.now())
+            .sort((a, b) => new Date(a.requested_at) - new Date(b.requested_at))[0];
+          bookingHost.innerHTML = nextBooking
+            ? `<p class="font-semibold truncate">${esc(nextBooking.service)}</p>
+               <p class="text-xs mt-1" style="color:var(--text-muted)">${esc(fmtDate(nextBooking.requested_at))} · ${esc(fmtTime(nextBooking.requested_at))} · ${esc(nextBooking.status)}</p>`
+            : `<p style="color:var(--text-muted)">No upcoming session is booked.</p>
+               <a href="#" class="text-xs text-gold underline mt-2 inline-block" data-section-link="bookings">View bookings</a>`;
+        }
+
+        const todayHost = $('overviewTodayPlan');
+        if (todayHost) {
+          const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(new Date()).toLowerCase();
+          const workout = state.workoutPlan?.days?.find((day) => String(day.name || '').trim().toLowerCase() === weekday);
+          const mealDay = state.mealPlan?.days?.find((day) => String(day.name || '').trim().toLowerCase() === weekday);
+          const details = [];
+          if (workout) details.push(`Workout: ${esc(workout.name)}${workout.exercises?.length ? ` · ${workout.exercises.length} exercises` : ''}`);
+          if (mealDay) details.push(`Meal plan: ${esc(mealDay.name)}${mealDay.meals?.length ? ` · ${mealDay.meals.length} meals` : ''}`);
+          todayHost.innerHTML = state.planLoadError
+            ? `<p style="color:var(--text-muted)">Could not load your assigned plans.</p>
+               <a href="#" class="text-xs text-gold underline mt-2 inline-block" data-section-link="workout-plans">Open plans</a>`
+            : details.length
+            ? `<p>${details.join('<br>')}</p>`
+            : `<p style="color:var(--text-muted)">No weekday-specific plan is assigned for today.</p>
+               <a href="#" class="text-xs text-gold underline mt-2 inline-block" data-section-link="workout-plans">View assigned plans</a>`;
+        }
+
+        const goalHost = $('overviewGoal');
+        if (goalHost) {
+          const goal = state.goals.find((item) => item.status === 'active') || state.goals.find((item) => item.status === 'completed');
+          if (!goal) {
+            goalHost.innerHTML = `<p style="color:var(--text-muted)">No measurable goal yet.</p>
+              <a href="#" class="text-xs text-gold underline mt-2 inline-block" data-section-link="goals">Set a fitness goal</a>`;
+          } else {
+            const progress = Number(goal.current_value) || 0;
+            const target = Number(goal.target_value) || 1;
+            const percent = Math.min(100, Math.round(progress / target * 100));
+            goalHost.innerHTML = `<p class="font-semibold truncate">${esc(goal.title)}</p>
+              <p class="text-xs mt-1" style="color:var(--text-muted)">${esc(progress)} / ${esc(target)} ${esc(goal.unit)}</p>
+              <div class="prog-track mt-2"><div class="prog-fill" style="width:${percent}%"></div></div>`;
+          }
+        }
+
+        document.querySelectorAll('[data-section-link]').forEach((link) => {
+          link.addEventListener('click', (event) => {
+            event.preventDefault();
+            switchSection(link.dataset.sectionLink);
+          });
+        });
       }
 
       function renderRecentFeed() {
@@ -3086,6 +3224,20 @@
           icon: 'calendar', accent: 'var(--c-pink)', accentSoft: 'rgba(244,114,182,.15)',
           text: `Booking <b>${esc(b.service)}</b> · ${esc(b.status)}`, when: b.requested_at
         }));
+        const latestCoachMessage = state.messages.find((message) =>
+          Number(message.sender_id) !== Number(state.user?.id) && message.body
+        );
+        if (latestCoachMessage) items.push({
+          icon: 'message-square', accent: 'var(--c-blue)', accentSoft: 'rgba(96,165,250,.15)',
+          text: `Coach message: <b>${esc(String(latestCoachMessage.body).slice(0, 90))}</b>`,
+          when: latestCoachMessage.created_at
+        });
+        const latestNotification = state.notifications?.items?.[0];
+        if (latestNotification) items.push({
+          icon: 'bell', accent: 'var(--c-amber)', accentSoft: 'rgba(250,204,21,.15)',
+          text: `<b>${esc(latestNotification.title)}</b> · ${esc(latestNotification.message)}`,
+          when: latestNotification.created_at
+        });
         items.sort((a, b) => new Date(b.when) - new Date(a.when));
         feed.innerHTML = items.length
           ? items.slice(0, 6).map(i => `
@@ -3142,17 +3294,28 @@
       function renderMeals() {
         const list = $('mealLogList');
         if (!list) return;
-        const total = state.meals.reduce((s, m) => s + (Number(m.calories) || 0), 0);
-        $('mealKcalTotal').textContent = `${total} kcal`;
-        list.innerHTML = state.meals.length
-          ? state.meals.slice(0, 20).map(m => `
+        const today = new Date();
+        const todaysMeals = state.meals.filter((meal) => {
+          const loggedAt = new Date(meal.logged_at || meal.created_at);
+          return !Number.isNaN(loggedAt.getTime()) &&
+            loggedAt.getFullYear() === today.getFullYear() &&
+            loggedAt.getMonth() === today.getMonth() &&
+            loggedAt.getDate() === today.getDate();
+        });
+        const total = todaysMeals.reduce((s, m) => s + (Number(m.calories) || 0), 0);
+        $('mealKcalTotal').textContent = todaysMeals.some((meal) => meal.calories != null)
+          ? `${total} kcal`
+          : 'Calories not recorded';
+        list.innerHTML = todaysMeals.length
+          ? todaysMeals.slice(0, 20).map(m => `
           <div class="list-row">
             <div class="min-w-0">
               <p class="text-sm font-medium truncate">${esc(m.meal_name)}</p>
               <p class="text-[0.7rem]" style="color:var(--text-muted)">${fmtDate(m.logged_at || m.created_at)}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              ${m.calories ? `<span class="badge" style="background:rgba(250,204,21,.16);color:var(--c-amber)">${m.calories} kcal</span>` : ''}
+              ${m.calories != null ? `<span class="badge" style="background:rgba(250,204,21,.16);color:var(--c-amber)">${esc(m.calories)} kcal</span>` : ''}
+              ${m.protein_g != null ? `<span class="badge badge-gray">${esc(m.protein_g)}g protein</span>` : ''}
               <button class="icon-btn" onclick="deleteMeal('${esc(m.id)}','${esc(m.meal_name)}')" aria-label="Delete meal">
                 <i data-lucide="trash-2" class="w-4 h-4"></i>
               </button>
@@ -3167,8 +3330,12 @@
         <form onsubmit="event.preventDefault();submitCustomMeal();" class="space-y-3">
           <div><label class="text-sm block mb-1">Meal Name</label>
             <input id="customMealName" class="form-input" required maxlength="120" placeholder="e.g. Chicken Bowl"></div>
-          <div><label class="text-sm block mb-1">Calories</label>
-            <input id="customMealCal" type="number" min="0" max="5000" class="form-input" required placeholder="e.g. 480"></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="text-sm block mb-1">Calories <span style="color:var(--text-muted)">(optional)</span></label>
+              <input id="customMealCal" type="number" min="0" max="10000" class="form-input" placeholder="Only if known"></div>
+            <div><label class="text-sm block mb-1">Protein (g) <span style="color:var(--text-muted)">(optional)</span></label>
+              <input id="customMealProtein" type="number" min="0" max="1000" step="0.1" class="form-input" placeholder="Only if known"></div>
+          </div>
           <div class="flex gap-2 pt-1">
             <button type="button" class="btn-neutral flex-1 py-2 rounded-xl text-sm" onclick="closeModal()">Cancel</button>
             <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="customMealSubmit">Log Meal</button>
@@ -3179,11 +3346,19 @@
       window.submitCustomMeal = async function () {
         const name = $('customMealName').value.trim();
         const cal = $('customMealCal').value;
+        const protein = $('customMealProtein').value;
         if (!name) { toast('Please enter a meal name', 'warning'); return; }
         const btn = $('customMealSubmit');
         Loader.button(btn, true, 'Logging…');
         try {
-          await apiCall('/client/meals', { method: 'POST', body: { meal_name: name, calories: Number(cal) } });
+          await apiCall('/client/meals', {
+            method: 'POST',
+            body: {
+              meal_name: name,
+              calories: cal === '' ? null : Number(cal),
+              protein_g: protein === '' ? null : Number(protein)
+            }
+          });
           closeModal();
           toast(`"${name}" logged successfully`, 'success');
           await loadDashboard();
@@ -3221,8 +3396,9 @@
             <div class="min-w-0">
               <p class="text-sm font-medium truncate">${esc(w.workout_name)}</p>
               <p class="text-[0.7rem]" style="color:var(--text-muted)">
-                ${fmtDate(w.completed_at)} · ${w.duration_minutes || 0} min
+                ${fmtDate(w.completed_at)} · ${w.duration_minutes || 0} min${w.exercises?.length ? ` · ${w.exercises.length} exercises` : ''}
               </p>
+              ${w.notes ? `<p class="text-xs mt-1" style="color:var(--text-muted)">${esc(w.notes)}</p>` : ''}
             </div>
             <button class="icon-btn" onclick="deleteWorkout('${esc(w.id)}','${esc(w.workout_name)}')" aria-label="Delete workout">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -3235,10 +3411,13 @@
       window.openLogWorkoutModal = function () {
         openModal('Log Workout', `
         <form onsubmit="event.preventDefault();submitCustomWorkout();" class="space-y-3">
+          <input id="customWorkoutRequestKey" type="hidden" value="${createIdempotencyKey()}">
           <div><label class="text-sm block mb-1">Workout Name</label>
             <input id="customWorkoutName" class="form-input" required maxlength="120" placeholder="e.g. Upper Body Push"></div>
           <div><label class="text-sm block mb-1">Duration (min)</label>
-            <input id="customWorkoutDur" type="number" min="1" max="600" class="form-input" required placeholder="60"></div>
+            <input id="customWorkoutDur" type="number" min="1" max="1440" class="form-input" required placeholder="Enter actual duration"></div>
+          <div><label class="text-sm block mb-1">Notes <span style="color:var(--text-muted)">(optional)</span></label>
+            <textarea id="customWorkoutNotes" class="form-input" rows="2" maxlength="1000" placeholder="How did the workout feel?"></textarea></div>
           <div class="flex gap-2 pt-1">
             <button type="button" class="btn-neutral flex-1 py-2 rounded-xl text-sm" onclick="closeModal()">Cancel</button>
             <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="customWorkoutSubmit">Log Workout</button>
@@ -3249,11 +3428,20 @@
       window.submitCustomWorkout = async function () {
         const name = $('customWorkoutName').value.trim();
         const dur = Number($('customWorkoutDur').value) || 0;
+        const notes = $('customWorkoutNotes').value.trim();
         if (!name || !dur) { toast('Please fill in name and duration', 'warning'); return; }
         const btn = $('customWorkoutSubmit');
         Loader.button(btn, true, 'Logging…');
         try {
-          await apiCall('/client/workouts', { method: 'POST', body: { workout_name: name, duration_minutes: dur } });
+          await apiCall('/client/workouts', {
+            method: 'POST',
+            body: {
+              workout_name: name,
+              duration_minutes: dur,
+              notes,
+              idempotency_key: $('customWorkoutRequestKey').value
+            }
+          });
           closeModal();
           toast(`"${name}" logged successfully`, 'success');
           await loadDashboard();
@@ -3281,27 +3469,101 @@
         } catch (err) { if (!err.handled) toast(err.message || 'Could not delete workout', 'error'); }
       };
 
-      window.completeWorkout = async function (name) {
-        const ok = await showConfirm({
-          title: 'Mark workout complete?',
-          message: `Log <b>${esc(name)}</b> as completed today (60 min)?`,
-          confirmText: 'Mark complete',
-          cancelText: 'Cancel',
-          variant: 'info',
-          icon: 'check-circle'
-        });
-        if (!ok) return;
-        try {
-          await apiCall('/client/workouts', { method: 'POST', body: { workout_name: name, duration_minutes: 60 } });
-          toast(`"${name}" completed!`, 'success');
-          await loadDashboard();
-        } catch (err) { if (!err.handled) toast(err.message || 'Could not log workout', 'error'); }
+      window.completeWorkout = function (dayIndex) {
+        const day = state.workoutPlan?.days?.[Number(dayIndex)];
+        if (!day) {
+          toast('This assigned workout is no longer available. Refresh your plan and try again.', 'error');
+          return;
+        }
+        const exercises = Array.isArray(day.exercises) ? day.exercises : [];
+        openModal(`Log ${esc(day.name || 'Workout')}`, `
+          <form onsubmit="event.preventDefault();submitPlanWorkout(${Number(dayIndex)});" class="space-y-4">
+            <input id="plannedWorkoutRequestKey" type="hidden" value="${createIdempotencyKey()}">
+            <div>
+              <label for="plannedWorkoutDuration" class="text-sm block mb-1">Actual duration (minutes)</label>
+              <input id="plannedWorkoutDuration" type="number" min="1" max="1440" class="form-input" required placeholder="Enter actual duration">
+            </div>
+            ${exercises.length ? `<div id="workoutExerciseList" class="space-y-3 max-h-64 overflow-y-auto">
+              ${exercises.map((exercise, index) => `
+                <fieldset class="rounded-xl p-3 space-y-2" style="border:1px solid var(--border-color)">
+                  <legend class="px-1 text-sm font-semibold">${esc(exercise.name || `Exercise ${index + 1}`)}</legend>
+                  <p class="text-xs" style="color:var(--text-muted)">
+                    Target: ${exercise.sets ? `${esc(exercise.sets)} sets` : 'Sets not specified'}${exercise.reps ? ` · ${esc(exercise.reps)} reps` : ''}
+                    ${exercise.instructions ? `<br>${esc(exercise.instructions)}` : ''}
+                  </p>
+                  <input type="hidden" data-exercise-name value="${esc(exercise.name || `Exercise ${index + 1}`)}">
+                  <input type="hidden" data-target-sets value="${Number(exercise.sets) || ''}">
+                  <input type="hidden" data-target-reps value="${esc(exercise.reps || '')}">
+                  <div class="grid grid-cols-3 gap-2">
+                    <label class="text-xs">Sets done
+                      <input data-sets-completed type="number" min="1" max="100" class="form-input mt-1" placeholder="Sets">
+                    </label>
+                    <label class="text-xs">Reps done
+                      <input data-reps-completed type="number" min="1" max="1000" class="form-input mt-1" placeholder="Reps">
+                    </label>
+                    <label class="text-xs">Weight (kg)
+                      <input data-weight-kg type="number" min="0" max="2000" step="0.1" class="form-input mt-1" placeholder="Optional">
+                    </label>
+                  </div>
+                </fieldset>`).join('')}
+            </div>` : '<p class="text-sm" style="color:var(--text-muted)">No exercises are listed in this plan. You can still record your actual duration and notes.</p>'}
+            <div><label for="plannedWorkoutNotes" class="text-sm block mb-1">Notes <span style="color:var(--text-muted)">(optional)</span></label>
+              <textarea id="plannedWorkoutNotes" class="form-input" rows="2" maxlength="1000" placeholder="How did the workout feel?"></textarea></div>
+            <div class="flex gap-2">
+              <button type="button" class="btn-neutral flex-1 py-2 rounded-xl text-sm" onclick="closeModal()">Cancel</button>
+              <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="plannedWorkoutSubmit">Save Workout</button>
+            </div>
+          </form>`);
       };
 
-      window.logQuickMeal = async function (mealName) {
+      window.submitPlanWorkout = async function (dayIndex) {
+        const day = state.workoutPlan?.days?.[Number(dayIndex)];
+        if (!day) return toast('This assigned workout is no longer available. Refresh and try again.', 'error');
+        const form = $('globalModal').querySelector('form');
+        if (!form?.reportValidity()) return;
+        const exercises = [...form.querySelectorAll('[data-exercise-name]')].map((nameInput) => {
+          const fieldset = nameInput.closest('fieldset');
+          const targetSets = fieldset.querySelector('[data-target-sets]').value;
+          const targetReps = fieldset.querySelector('[data-target-reps]').value;
+          const setsCompleted = fieldset.querySelector('[data-sets-completed]').value;
+          const repsCompleted = fieldset.querySelector('[data-reps-completed]').value;
+          const weightKg = fieldset.querySelector('[data-weight-kg]').value;
+          return {
+            name: nameInput.value,
+            target_sets: targetSets ? Number(targetSets) : null,
+            target_reps: targetReps || null,
+            sets_completed: setsCompleted ? Number(setsCompleted) : null,
+            reps_completed: repsCompleted ? Number(repsCompleted) : null,
+            weight_kg: weightKg ? Number(weightKg) : null
+          };
+        });
+        const button = $('plannedWorkoutSubmit');
+        Loader.button(button, true, 'Saving…');
+        try {
+          await apiCall('/client/workouts', {
+            method: 'POST',
+            body: {
+              workout_name: day.name || 'Assigned Workout',
+              duration_minutes: Number($('plannedWorkoutDuration').value),
+              notes: $('plannedWorkoutNotes').value.trim(),
+              idempotency_key: $('plannedWorkoutRequestKey').value,
+              exercises
+            }
+          });
+          closeModal();
+          toast(`"${day.name || 'Workout'}" logged`, 'success');
+          await loadDashboard();
+        } catch (err) {
+          if (!err.handled) toast(err.message || 'Could not log workout', 'error');
+        } finally {
+          Loader.button(button, false);
+        }
+      };
+
+      window.logQuickMeal = async function (mealName, calories = null) {
         const ok = await showConfirm({
-          title: 'Log this meal?',
-          message: `Add <b>${esc(mealName)}</b> to today's log?`,
+          title: 'Log this planned meal?',
+          message: `Add <b>${esc(mealName)}</b>${calories != null ? ` (${esc(calories)} kcal)` : ''} to today's meal log?`,
           confirmText: 'Log it',
           cancelText: 'Cancel',
           variant: 'info',
@@ -3309,7 +3571,10 @@
         });
         if (!ok) return;
         try {
-          await apiCall('/client/meals', { method: 'POST', body: { meal_name: mealName, calories: 0 } });
+          await apiCall('/client/meals', {
+            method: 'POST',
+            body: { meal_name: mealName, calories: calories == null ? null : Number(calories) }
+          });
           toast(`"${mealName}" logged`, 'success');
           await loadDashboard();
         } catch (err) { if (!err.handled) toast(err.message || 'Could not log meal', 'error'); }
@@ -3318,6 +3583,17 @@
       /* ---------- ASSIGNED PLANS ---------- */
       function renderAssignedPlans() {
         const mealHost = $('assignedMealPlan');
+        const workoutHost = $('assignedWorkoutPlan');
+        if (state.planLoadError) {
+          [mealHost, workoutHost].filter(Boolean).forEach((host) => {
+            host.innerHTML = `<div class="glass-card p-5 md:col-span-2" role="alert">
+              <p class="text-sm">${esc(state.planLoadError)}</p>
+              <button type="button" class="text-gold underline text-sm mt-2" data-retry-assigned-plans>Retry</button>
+            </div>`;
+            host.querySelector('[data-retry-assigned-plans]')?.addEventListener('click', () => loadPlans());
+          });
+          return;
+        }
         if (mealHost) {
           if (state.mealPlan && Array.isArray(state.mealPlan.days) && state.mealPlan.days.length) {
             mealHost.innerHTML = state.mealPlan.days.map(day => `
@@ -3326,10 +3602,21 @@
                 <i data-lucide="calendar" class="w-5 h-5 text-gold"></i>${esc(day.name || 'Day')}
               </h3>
               <ul class="text-sm space-y-1" style="color:var(--text-muted)">
-                ${(day.meals || []).map(m => `<li>• ${esc(m.name)}${m.calories ? ` <span style="opacity:.7">· ${m.calories} kcal</span>` : ''}</li>`).join('') || '<li>No meals listed.</li>'}
+                ${(day.meals || []).map(m => `<li class="flex items-center justify-between gap-2">
+                  <span class="min-w-0">• ${esc(m.name)}
+                    <small class="block" style="opacity:.7">${m.calories != null ? `${esc(m.calories)} kcal` : ''}${m.protein_g != null ? ` · ${esc(m.protein_g)}g protein` : ''}${m.carbs_g != null ? ` · ${esc(m.carbs_g)}g carbs` : ''}${m.fat_g != null ? ` · ${esc(m.fat_g)}g fat` : ''}</small>
+                    ${m.instructions ? `<span class="block text-xs mt-1">${esc(m.instructions)}</span>` : ''}
+                  </span>
+                  <button class="btn-outline text-xs px-2 py-1 rounded-full shrink-0" type="button" data-log-planned-meal data-meal-name="${esc(m.name)}" data-meal-calories="${m.calories == null ? '' : esc(m.calories)}">Log</button>
+                </li>`).join('') || '<li>No meals listed.</li>'}
               </ul>
-              <button class="btn-outline text-xs mt-3 px-3 py-1 rounded-full" onclick="logQuickMeal('${esc(day.name)}')">Log Day</button>
             </div>`).join('');
+              mealHost.querySelectorAll('[data-log-planned-meal]').forEach((button) => {
+                button.addEventListener('click', () => logQuickMeal(
+                  button.dataset.mealName,
+                  button.dataset.mealCalories === '' ? null : Number(button.dataset.mealCalories)
+                ));
+              });
           } else {
             mealHost.innerHTML = `<div class="glass-card p-5 md:col-span-2">
             <div class="flex items-center gap-2 text-sm" style="color:var(--text-muted)">
@@ -3339,19 +3626,18 @@
           </div>`;
           }
         }
-        const workoutHost = $('assignedWorkoutPlan');
         if (workoutHost) {
           if (state.workoutPlan && Array.isArray(state.workoutPlan.days) && state.workoutPlan.days.length) {
             workoutHost.innerHTML = state.workoutPlan.days.map((day, i) => `
             <div class="glass-card p-5">
               <div class="flex justify-between items-center">
                 <h3 class="font-bold">${esc(day.name || 'Day')}</h3>
-                <span class="badge ${i === 0 ? 'badge-gold' : 'badge-gray'}">${i === 0 ? 'Today' : 'Upcoming'}</span>
+                <span class="badge badge-gray">Plan ${i + 1}</span>
               </div>
               <ul class="text-sm mt-3 space-y-2" style="color:var(--text-muted)">
-                ${(day.exercises || []).map(ex => `<li>• ${esc(ex.name)} ${ex.sets ? `${ex.sets}x${ex.reps || ''}` : ''}</li>`).join('') || '<li>No exercises listed.</li>'}
+                ${(day.exercises || []).map(ex => `<li>• ${esc(ex.name)} ${ex.sets ? `${esc(ex.sets)} sets${ex.reps ? ` × ${esc(ex.reps)} reps` : ''}` : ''}${ex.instructions ? `<div class="ml-3 text-xs">${esc(ex.instructions)}</div>` : ''}</li>`).join('') || '<li>No exercises listed.</li>'}
               </ul>
-              <button class="btn-outline w-full mt-4 py-2 rounded-lg text-sm" onclick="completeWorkout('${esc(day.name)}')">Complete Workout</button>
+              <button class="btn-outline w-full mt-4 py-2 rounded-lg text-sm" onclick="completeWorkout(${i})">Log this workout</button>
             </div>`).join('');
           } else {
             workoutHost.innerHTML = `<div class="glass-card p-5 md:col-span-2">
@@ -3403,22 +3689,40 @@
         const rows = state.progress.slice(0, 6);
         host.innerHTML = rows.length
           ? rows.map(p => `
-          <div class="list-row">
-            <span class="font-semibold">${esc(p.weight_kg)} kg</span>
-            <span class="text-xs" style="color:var(--text-muted)">${fmtDate(p.recorded_at)}</span>
+          <article class="list-row flex-wrap">
+            <div class="min-w-0 flex-1">
+              <p class="font-semibold">${esc(p.weight_kg)} kg${p.body_fat_percent != null ? ` · ${esc(p.body_fat_percent)}% body fat` : ''}</p>
+              <p class="text-xs" style="color:var(--text-muted)">${fmtDate(p.recorded_at)}</p>
+              ${p.measurements_cm ? `<p class="text-xs mt-1" style="color:var(--text-muted)">${Object.entries(p.measurements_cm).map(([name, value]) => `${esc(name)}: ${esc(value)} cm`).join(' · ')}</p>` : ''}
+              ${p.note ? `<p class="text-xs mt-1">${esc(p.note)}</p>` : ''}
+            </div>
             ${p.photo_url ? `<a href="${esc(p.photo_url)}" target="_blank" rel="noopener" aria-label="View progress photo"><img src="${esc(p.photo_url)}" alt="Progress photo" class="w-10 h-10 rounded-lg object-cover"></a>` : ''}
             <button type="button" class="btn-outline px-2 py-1 rounded-lg text-xs" onclick="openProgressPhotoModal(${Number(p.id)})">${p.photo_url ? 'Replace' : 'Add photo'}</button>
             ${p.photo_url ? `<button type="button" class="btn-neutral px-2 py-1 rounded-lg text-xs" onclick="removeProgressPhoto(${Number(p.id)})">Remove</button>` : ''}
-          </div>`).join('')
+          </article>`).join('')
           : emptyState('activity', 'No measurements yet.');
         if (window.lucide) lucide.createIcons();
       }
 
       window.openLogWeightModal = function () {
-        openModal('Log Weight', `
+        openModal('Log Progress', `
         <form onsubmit="event.preventDefault();submitLogWeight();" class="space-y-3">
           <div><label class="text-sm block mb-1">Weight (kg)</label>
             <input id="newWeightValue" type="number" step="0.1" min="20" max="400" class="form-input" required placeholder="82.5"></div>
+          <div><label class="text-sm block mb-1">Body fat (%) <span style="color:var(--text-muted)">(optional)</span></label>
+            <input id="newBodyFatValue" type="number" step="0.1" min="1" max="80" class="form-input" placeholder="Only if measured"></div>
+          <fieldset class="rounded-xl p-3" style="border:1px solid var(--border-color)">
+            <legend class="px-1 text-sm">Body measurements (cm, optional)</legend>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="text-xs">Waist<input id="measureWaist" type="number" step="0.1" min="20" max="250" class="form-input mt-1"></label>
+              <label class="text-xs">Chest<input id="measureChest" type="number" step="0.1" min="20" max="250" class="form-input mt-1"></label>
+              <label class="text-xs">Hips<input id="measureHips" type="number" step="0.1" min="20" max="250" class="form-input mt-1"></label>
+              <label class="text-xs">Arm<input id="measureArm" type="number" step="0.1" min="5" max="100" class="form-input mt-1"></label>
+              <label class="text-xs">Thigh<input id="measureThigh" type="number" step="0.1" min="10" max="150" class="form-input mt-1"></label>
+            </div>
+          </fieldset>
+          <div><label for="progressNote" class="text-sm block mb-1">Progress note <span style="color:var(--text-muted)">(optional)</span></label>
+            <textarea id="progressNote" class="form-input" rows="2" maxlength="500"></textarea></div>
           <div><label class="text-sm block mb-1" for="newProgressPhoto">Progress photo (optional)</label>
             <input id="newProgressPhoto" type="file" class="form-input" accept="image/jpeg,image/png,image/webp,image/gif"
               onchange="previewNewProgressPhoto()">
@@ -3428,7 +3732,7 @@
           </div>
           <div class="flex gap-2 pt-1">
             <button type="button" class="btn-neutral flex-1 py-2 rounded-xl text-sm" onclick="closeModal()">Cancel</button>
-            <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="logWeightSubmit">Save Weight</button>
+            <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="logWeightSubmit">Save Progress</button>
           </div>
         </form>`);
       };
@@ -3454,6 +3758,19 @@
       window.submitLogWeight = async function () {
         const val = $('newWeightValue').value;
         if (!val) { toast('Please enter a weight', 'warning'); return; }
+        const measurements = Object.fromEntries([
+          ['waist', $('measureWaist').value],
+          ['chest', $('measureChest').value],
+          ['hips', $('measureHips').value],
+          ['arm', $('measureArm').value],
+          ['thigh', $('measureThigh').value]
+        ].filter(([, value]) => value !== '').map(([name, value]) => [name, Number(value)]));
+        const progressEntry = {
+          weight_kg: Number(val),
+          body_fat_percent: $('newBodyFatValue').value === '' ? null : Number($('newBodyFatValue').value),
+          measurements_cm: measurements,
+          note: $('progressNote').value.trim()
+        };
         const btn = $('logWeightSubmit');
         const file = $('newProgressPhoto')?.files?.[0];
         const progress = $('newProgressPhotoProgress');
@@ -3463,14 +3780,19 @@
         try {
           if (file) {
             await window.UploadClient.upload('/api/client/progress', file, {
-              fields: { weight_kg: Number(val) },
+              fields: {
+                weight_kg: progressEntry.weight_kg,
+                body_fat_percent: progressEntry.body_fat_percent ?? '',
+                measurements_cm: JSON.stringify(progressEntry.measurements_cm),
+                note: progressEntry.note
+              },
               onProgress: (percent) => {
                 if (progress) progress.value = percent;
                 if (status) status.textContent = `Uploading photo… ${percent}%`;
               }
             });
           } else {
-            await apiCall('/client/progress', { method: 'POST', body: { weight_kg: Number(val) } });
+            await apiCall('/client/progress', { method: 'POST', body: progressEntry });
           }
           closeModal();
           toast(`Logged ${val} kg`, 'success');
@@ -4116,7 +4438,7 @@
         const items = state.achievements || [];
         if (!items.length) {
           host.innerHTML = `<div class="glass-card p-5 sm:col-span-2">
-          ${emptyState('award', 'No achievements yet. Keep training — your coach will award badges as you hit milestones.')}
+          ${emptyState('award', 'Coach-verified badges are not available yet. Your workouts, progress entries, and goals are still tracked in their own sections.')}
         </div>`;
           if (window.lucide) lucide.createIcons();
           return;
@@ -4141,6 +4463,203 @@
           </div>`;
         }).join('');
         if (window.lucide) lucide.createIcons();
+      }
+
+      function renderGoals() {
+        const host = $('fitnessGoalsList');
+        if (!host) return;
+        if (!state.goals.length) {
+          host.innerHTML = `<div class="glass-card p-5 md:col-span-2">${emptyState('target', 'No goals yet. Add a measurable target to start tracking your progress.')}</div>`;
+          return;
+        }
+        host.innerHTML = state.goals.map((goal) => {
+          const current = Number(goal.current_value) || 0;
+          const target = Number(goal.target_value) || 1;
+          const percent = Math.min(100, Math.round(current / target * 100));
+          const complete = goal.status === 'completed';
+          return `<article class="glass-card p-5 space-y-3">
+            <div class="flex justify-between gap-3 items-start">
+              <div class="min-w-0">
+                <h3 class="font-semibold truncate">${esc(goal.title)}</h3>
+                <p class="text-xs mt-1" style="color:var(--text-muted)">${esc(current)} / ${esc(target)} ${esc(goal.unit)}${goal.target_date ? ` · Due ${esc(fmtDate(goal.target_date))}` : ''}</p>
+              </div>
+              <span class="badge ${complete ? 'badge-green' : 'badge-gold'}">${complete ? 'Complete' : 'In progress'}</span>
+            </div>
+            <div class="prog-track"><div class="prog-fill" style="width:${percent}%"></div></div>
+            ${goal.notes ? `<p class="text-xs" style="color:var(--text-muted)">${esc(goal.notes)}</p>` : ''}
+            <div class="flex gap-2">
+              ${!complete ? `<button type="button" class="btn-outline px-3 py-2 rounded-lg text-xs" data-update-goal="${esc(goal.id)}">Update progress</button>` : ''}
+              <button type="button" class="btn-neutral px-3 py-2 rounded-lg text-xs" data-delete-goal="${esc(goal.id)}">Delete goal</button>
+            </div>
+          </article>`;
+        }).join('');
+        host.querySelectorAll('[data-update-goal]').forEach((button) =>
+          button.addEventListener('click', () => openUpdateGoalModal(button.dataset.updateGoal)));
+        host.querySelectorAll('[data-delete-goal]').forEach((button) =>
+          button.addEventListener('click', () => deleteFitnessGoal(button.dataset.deleteGoal)));
+      }
+
+      function renderWeeklyReport() {
+        const host = $('weeklyReportPanel');
+        if (!host) return;
+        const report = state.weeklyReport;
+        if (!report) {
+          host.innerHTML = `<p class="text-sm sm:col-span-2 xl:col-span-5" style="color:var(--text-muted)">Weekly activity is not available yet.</p>`;
+          return;
+        }
+        $('weeklyReportRange').textContent = `${fmtDate(report.start_at)} – ${fmtDate(report.end_at)}`;
+        const metrics = [
+          ['Completed workouts', report.completed_workouts],
+          ['Training days', `${report.active_days} / 7`],
+          ['Progress entries', report.progress_entries],
+          ['Goals completed', report.completed_goals],
+          ['Coach messages', report.coach_feedback_count]
+        ];
+        host.innerHTML = metrics.map(([label, value]) => `<div class="rounded-xl p-3" style="background:var(--bg-secondary)">
+          <p class="text-xs" style="color:var(--text-muted)">${esc(label)}</p>
+          <p class="font-display text-xl font-semibold mt-1">${esc(value)}</p>
+        </div>`).join('');
+        if (report.latest_weight_kg != null) {
+          host.children[2].insertAdjacentHTML('beforeend', `<p class="text-xs mt-1" style="color:var(--text-muted)">Latest: ${esc(report.latest_weight_kg)} kg</p>`);
+        }
+        if (report.workout_minutes) {
+          host.children[0].insertAdjacentHTML('beforeend', `<p class="text-xs mt-1" style="color:var(--text-muted)">${esc(report.workout_minutes)} minutes recorded</p>`);
+        }
+      }
+
+      async function loadGoalsAndWeeklyReport({ silent = false } = {}) {
+        const goalsHost = $('fitnessGoalsList');
+        const reportHost = $('weeklyReportPanel');
+        if (!silent) {
+          if (goalsHost) goalsHost.innerHTML = '<div class="deletion-skeleton h-12 md:col-span-2"></div>';
+          if (reportHost) reportHost.innerHTML = '<div class="deletion-skeleton h-12 sm:col-span-2 xl:col-span-5"></div>';
+        }
+        try {
+          const [goalsData, report] = await Promise.all([
+            apiCall('/client/goals'),
+            apiCall('/client/weekly-summary')
+          ]);
+          state.goals = Array.isArray(goalsData.goals) ? goalsData.goals : [];
+          state.weeklyReport = report;
+          updateStatsCards();
+          renderGoals();
+          renderWeeklyReport();
+          renderOverviewCards();
+        } catch (error) {
+          const message = esc(error.message || 'Could not load your goals and weekly report.');
+          if (goalsHost) goalsHost.innerHTML = `<div class="glass-card p-4 text-sm md:col-span-2" role="alert">${message} <button type="button" class="text-gold underline" id="retryGoalsLoad">Retry</button></div>`;
+          if (reportHost) reportHost.innerHTML = `<p class="text-sm sm:col-span-2 xl:col-span-5" role="alert">${message} <button type="button" class="text-gold underline" id="retryWeeklyLoad">Retry</button></p>`;
+          $('retryGoalsLoad')?.addEventListener('click', () => loadGoalsAndWeeklyReport());
+          $('retryWeeklyLoad')?.addEventListener('click', () => loadGoalsAndWeeklyReport());
+          if (!error.handled) toast(error.message || 'Could not load goals and weekly report.', 'error');
+        }
+      }
+
+      window.openCreateGoalModal = function () {
+        openModal('Create a Fitness Goal', `
+          <form onsubmit="event.preventDefault();saveFitnessGoal();" class="space-y-3">
+            <input id="fitnessGoalRequestKey" type="hidden" value="${createIdempotencyKey()}">
+            <div><label for="fitnessGoalTitle" class="text-sm block mb-1">Goal</label>
+              <input id="fitnessGoalTitle" class="form-input" required maxlength="120" placeholder="e.g. Run 5 km"></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label for="fitnessGoalTarget" class="text-sm block mb-1">Target</label>
+                <input id="fitnessGoalTarget" type="number" min="0.1" max="1000000000" step="any" class="form-input" required></div>
+              <div><label for="fitnessGoalUnit" class="text-sm block mb-1">Unit</label>
+                <input id="fitnessGoalUnit" class="form-input" required maxlength="24" placeholder="km, kg, workouts"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label for="fitnessGoalCurrent" class="text-sm block mb-1">Current progress</label>
+                <input id="fitnessGoalCurrent" type="number" min="0" max="1000000000" step="any" class="form-input" value="0" required></div>
+              <div><label for="fitnessGoalDate" class="text-sm block mb-1">Target date <span style="color:var(--text-muted)">(optional)</span></label>
+                <input id="fitnessGoalDate" type="date" class="form-input"></div>
+            </div>
+            <div><label for="fitnessGoalNotes" class="text-sm block mb-1">Notes <span style="color:var(--text-muted)">(optional)</span></label>
+              <textarea id="fitnessGoalNotes" class="form-input" rows="2" maxlength="500"></textarea></div>
+            <div class="flex gap-2 pt-1">
+              <button type="button" class="btn-neutral flex-1 py-2 rounded-xl text-sm" onclick="closeModal()">Cancel</button>
+              <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="saveFitnessGoalBtn">Save goal</button>
+            </div>
+          </form>`);
+      };
+
+      window.saveFitnessGoal = async function () {
+        const button = $('saveFitnessGoalBtn');
+        Loader.button(button, true, 'Saving…');
+        try {
+          await apiCall('/client/goals', {
+            method: 'POST',
+            body: {
+              title: $('fitnessGoalTitle').value.trim(),
+              target_value: Number($('fitnessGoalTarget').value),
+              unit: $('fitnessGoalUnit').value.trim(),
+              current_value: Number($('fitnessGoalCurrent').value),
+              target_date: $('fitnessGoalDate').value || null,
+              notes: $('fitnessGoalNotes').value.trim(),
+              idempotency_key: $('fitnessGoalRequestKey').value
+            }
+          });
+          closeModal();
+          toast('Fitness goal saved.', 'success');
+          await loadGoalsAndWeeklyReport({ silent: true });
+        } catch (error) {
+          if (!error.handled) toast(error.message || 'Could not save this goal.', 'error');
+        } finally {
+          Loader.button(button, false);
+        }
+      };
+
+      function openUpdateGoalModal(id) {
+        const goal = state.goals.find((item) => String(item.id) === String(id));
+        if (!goal) return toast('Goal not found. Refresh and try again.', 'error');
+        openModal('Update Goal Progress', `
+          <form onsubmit="event.preventDefault();updateFitnessGoal('${esc(goal.id)}');" class="space-y-3">
+            <p class="text-sm">${esc(goal.title)} · Target ${esc(goal.target_value)} ${esc(goal.unit)}</p>
+            <div><label for="fitnessGoalProgress" class="text-sm block mb-1">Current progress (${esc(goal.unit)})</label>
+              <input id="fitnessGoalProgress" type="number" min="0" max="1000000000" step="any" class="form-input" required value="${esc(goal.current_value)}"></div>
+            <div class="flex gap-2">
+              <button type="button" class="btn-neutral flex-1 py-2 rounded-xl text-sm" onclick="closeModal()">Cancel</button>
+              <button type="submit" class="btn-gold flex-1 py-2 rounded-xl" id="updateFitnessGoalBtn">Save progress</button>
+            </div>
+          </form>`);
+      }
+
+      window.updateFitnessGoal = async function (id) {
+        const button = $('updateFitnessGoalBtn');
+        Loader.button(button, true, 'Saving…');
+        try {
+          await apiCall(`/client/goals/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            body: { current_value: Number($('fitnessGoalProgress').value) }
+          });
+          closeModal();
+          toast('Goal progress updated.', 'success');
+          await loadGoalsAndWeeklyReport({ silent: true });
+        } catch (error) {
+          if (!error.handled) toast(error.message || 'Could not update goal progress.', 'error');
+        } finally {
+          Loader.button(button, false);
+        }
+      };
+
+      async function deleteFitnessGoal(id) {
+        const goal = state.goals.find((item) => String(item.id) === String(id));
+        if (!goal) return toast('Goal not found. Refresh and try again.', 'error');
+        const confirmed = await showConfirm({
+          title: 'Delete this goal?',
+          message: `Delete <b>${esc(goal.title)}</b> and its progress record?`,
+          confirmText: 'Delete goal',
+          cancelText: 'Keep goal',
+          variant: 'danger',
+          icon: 'trash-2'
+        });
+        if (!confirmed) return;
+        try {
+          await apiCall(`/client/goals/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          toast('Goal deleted.', 'success');
+          await loadGoalsAndWeeklyReport({ silent: true });
+        } catch (error) {
+          if (!error.handled) toast(error.message || 'Could not delete goal.', 'error');
+        }
       }
 
       /* ---------- SETTINGS ---------- */
@@ -5161,6 +5680,7 @@
           if (item) item.is_read = true;
           state.notifications.unread_count = Number(result.unread_count) || 0;
           setNotifDot(state.notifications.unread_count);
+          renderRecentFeed();
           renderNotifPanel();
         } catch (err) {
           toast(err.message || 'Could not mark notification as read', 'error');
@@ -5284,13 +5804,15 @@
         }
 
         // ── Show skeletons immediately ─────────────────────────
-        Loader.statCards(['statWeight', 'statBodyfat', 'statStreak', 'statBadges']);
+        Loader.statCards(['statWeight', 'statBodyfat', 'statStreak', 'statWeeklyWorkouts']);
         Loader.skeleton('recentFeed', { rows: 3 });
         Loader.skeleton('mealLogList', { rows: 3 });
         Loader.skeleton('workoutHistoryList', { rows: 3 });
         Loader.skeleton('recentMeasurements', { rows: 2 });
         Loader.skeleton('bookingsList', { rows: 2 });
         Loader.skeleton('achievementsGrid', { rows: 4, height: 84 });
+        Loader.skeleton('fitnessGoalsList', { rows: 2, height: 84 });
+        Loader.skeleton('weeklyReportPanel', { rows: 1, height: 72 });
         Loader.skeleton('invoicesList', { rows: 3, height: 56 });
         Loader.skeletonChart('activityChart', true);
         Loader.skeletonChart('weightProgressChart', true);
@@ -5300,6 +5822,7 @@
           await Promise.all([
             loadDashboard({ silent: true }),
             loadPlans(),
+            loadGoalsAndWeeklyReport({ silent: true }),
             loadSubscriptionCatalog().catch(error => {
               toast(error.message || 'Could not load subscription plans.', 'error');
               PLANS = [];

@@ -28,6 +28,7 @@ function providerMandateNeedsCancellation(subscription) {
 const PERSONAL_COLLECTIONS = [
   'meal_logs',
   'workout_logs',
+  'fitness_goals',
   'progress_entries',
   'bookings',
   'checkins',

@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('node:crypto');
 const jwt = require('jsonwebtoken');
 const { sendPasswordResetEmail } = require('../services/email');
-const { getAuth, getDocument, getFirestore,listDocuments } = require('../firestore');
+const { allocateId, getAuth, getDocument, getFirestore, listDocuments } = require('../firestore');
 const config = require('../config');
 const { requireAuth } = require('../middleware/auth');
 
@@ -11,6 +11,8 @@ const router = express.Router();
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX_BYTES = 72; // bcrypt limit
+const PRIVACY_POLICY_VERSION = '2027-01-01';
+const TERMS_VERSION = '2027-01-01';
 
 function normalizeName(value) {
   if (typeof value !== 'string') return '';
@@ -247,16 +249,21 @@ router.post('/register', async (request, response) => {
   const password = typeof request.body.password === 'string'
     ? request.body.password
     : '';
+  const privacyConsent = request.body.privacy_consent === true;
+  const marketingEmailConsent = request.body.marketing_email_consent === true;
 
   if (
     name.length < 2 ||
     name.length > 100 ||
     !emailPattern.test(email) ||
     email.length > 254 ||
-    !isValidPassword(password)
+    !isValidPassword(password) ||
+    !privacyConsent
   ) {
     return response.status(400).json({
-      error: `Enter a valid name and email address, and a password between ${PASSWORD_MIN} and ${PASSWORD_MAX_BYTES} UTF-8 bytes`
+      error: !privacyConsent
+        ? 'Accept the Terms and Conditions and Privacy Policy to create an account.'
+        : `Enter a valid name and email address, and a password between ${PASSWORD_MIN} and ${PASSWORD_MAX_BYTES} UTF-8 bytes`
     });
   }
 
@@ -266,6 +273,7 @@ router.post('/register', async (request, response) => {
   const emailRef = db.collection('_user_emails').doc(
     crypto.createHash('sha256').update(email).digest('hex')
   );
+  const consentId = marketingEmailConsent ? await allocateId('consent_records') : null;
 
   const user = await db.runTransaction(async (transaction) => {
     const emailSnapshot = await transaction.get(emailRef);
@@ -288,6 +296,16 @@ router.post('/register', async (request, response) => {
       email,
       password_hash: passwordHash,
       role: 'client',
+      privacy_consent: {
+        accepted: true,
+        policy_version: PRIVACY_POLICY_VERSION,
+        accepted_at: now
+      },
+      terms_consent: {
+        accepted: true,
+        terms_version: TERMS_VERSION,
+        accepted_at: now
+      },
       created_at: now,
       updated_at: now
     };
@@ -306,6 +324,20 @@ router.post('/register', async (request, response) => {
     transaction.create(userRef, createdUser);
     transaction.create(emailRef, { user_id: id });
     transaction.create(profileRef, createdProfile);
+    if (consentId) {
+      transaction.create(db.collection('consent_records').doc(String(consentId)), {
+        id: consentId,
+        user_id: id,
+        channel: 'email',
+        status: 'opt_in',
+        source: 'registration',
+        note: 'Optional marketing email consent',
+        recorded_by: id,
+        created_at: now,
+        opted_in_at: now,
+        opted_out_at: null
+      });
+    }
 
     return publicUser(createdUser);
   });
@@ -460,48 +492,12 @@ router.post('/firebase-login', async (request, response) => {
       });
     }
 
-    const counterRef = db.collection('_counters').doc('users');
-    const counter = await transaction.get(counterRef);
-
-    const id = (counter.exists ? Number(counter.get('value')) : 0) + 1;
-
-    const userRef = db.collection('users').doc(String(id));
-    const profileRef = db.collection('client_profiles').doc(String(id));
-
-    const name = firebaseName || 'Client';
-    const now = new Date();
-
-    const createdUser = {
-      id,
-      name,
-      email,
-      role: 'client',
-      firebase_uid: decoded.uid,
-      created_at: now,
-      updated_at: now
-    };
-
-    const createdProfile = {
-      user_id: id,
-      name,
-      phone: null,
-      goal: null,
-      height_cm: null,
-      created_at: now,
-      updated_at: now
-    };
-
-    transaction.set(counterRef, { value: id });
-    transaction.create(userRef, createdUser);
-    transaction.create(emailRef, { user_id: id });
-    transaction.create(profileRef, createdProfile);
-
-    return publicUser(createdUser);
+    return null;
   });
 
   if (!user) {
     return response.status(401).json({
-      error: 'Account not found'
+      error: 'No ComboMaster account is linked to this Google sign-in. Create an account with email first.'
     });
   }
 

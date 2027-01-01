@@ -12,6 +12,8 @@ const contentRoutes = require('./routes/content');
 const paymentRoutes = require('./routes/payments');
 const subscriptionRoutes = require('./routes/subscriptions');
 const publicRoutes = require('./routes/public');
+const adminCommsRoutes = require('./routes/admin-comms');
+const adminOpsRoutes = require('./routes/admin-ops');
 
 const app = express();
 const publicDirectory = path.resolve(__dirname, '../../frontend/public');
@@ -141,6 +143,8 @@ app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/public', publicRoutes);  
 app.use('/api', contentRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/admin', adminCommsRoutes);
+app.use('/api/admin', adminOpsRoutes);
 
 
 /* ═══════════════════════════════════════════════════════

@@ -101,6 +101,9 @@ router.get('/content/:page', async (request, response) => {
   if (!validatePage(request.params.page)) {
     return response.status(404).json({ error: 'Content page not found' });
   }
+  if (request.params.page === 'shop' || request.params.page === 'mealplans') {
+    await seedCatalogs();
+  }
   const [records, catalog] = await Promise.all([
     listDocuments('site_content', { filters: [['page_key', '==', request.params.page]], limit: 500 }),
     getDocument('site_content_catalogs', request.params.page).get()

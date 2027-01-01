@@ -714,10 +714,16 @@
                     <div class="flex items-start gap-2 pt-1">
                         <input type="checkbox" id="terms" name="terms" required class="custom-checkbox mt-0.5">
                         <label for="terms" class="text-[0.7rem] text-muted-custom cursor-pointer select-none leading-relaxed">
-                            I agree to the <a href="#" class="text-gold hover:underline">Terms of Service</a> and <a href="#" class="text-gold hover:underline">Privacy Policy</a>
+                            I agree to the <a href="/terms.html" class="text-gold hover:underline" target="_blank" rel="noopener">Terms and Conditions</a> and have read the <a href="/privacy.html" class="text-gold hover:underline" target="_blank" rel="noopener">Privacy Policy</a>.
                         </label>
                     </div>
                     <div class="field-error" id="terms-error"></div>
+                    <div class="flex items-start gap-2 pt-1">
+                        <input type="checkbox" id="marketingEmailConsent" name="marketingEmailConsent" class="custom-checkbox mt-0.5">
+                        <label for="marketingEmailConsent" class="text-[0.7rem] text-muted-custom cursor-pointer select-none leading-relaxed">
+                            Email me optional fitness news, offers, and promotions. I can unsubscribe at any time.
+                        </label>
+                    </div>
 
                     <!-- Submit -->
                     <button type="submit"
@@ -1035,56 +1041,13 @@
             if (!form) return;
 
             form.addEventListener('submit', function (e) {
-                e.preventDefault();
-
                 if (!validateForm()) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
                     // Focus first errored field
                     var firstError = document.querySelector('.form-input.input-error');
                     if (firstError) firstError.focus();
-                    return;
                 }
-
-                setLoading(true);
-
-                var payload = {
-                    fullName: document.getElementById('fullName').value.trim(),
-                    email: document.getElementById('email').value.trim(),
-                    password: document.getElementById('password').value
-                };
-
-                // Simulated API call — replace with your real endpoint
-                // e.g. fetch('/api/signup', { method: 'POST', headers: {...}, body: JSON.stringify(payload) })
-                var submitSignup = (window.API && typeof window.API.signup === 'function')
-                    ? window.API.signup(payload)
-                    : new Promise(function (resolve, reject) {
-                        setTimeout(function () {
-                            // Demo: simulate server rejection for this email
-                            if (payload.email === 'taken@example.com') {
-                                reject({ message: 'An account with this email already exists.' });
-                            } else {
-                                resolve({ success: true });
-                            }
-                        }, 1600);
-                    });
-
-                submitSignup
-                    .then(function (res) {
-                        setLoading(false);
-                        showToast('Account created successfully! Redirecting…', 'success');
-                        setTimeout(function () {
-                            window.location.href = 'login.html';
-                        }, 1500);
-                    })
-                    .catch(function (err) {
-                        setLoading(false);
-                        var msg = (err && err.message) ? err.message : 'Something went wrong. Please try again.';
-                        showToast(msg, 'error');
-
-                        // Map server errors to fields when possible
-                        if (/email/i.test(msg) && /exist|taken|registered/i.test(msg)) {
-                            showFieldError('email', msg);
-                        }
-                    });
             });
 
             // Live clearing of errors on input
